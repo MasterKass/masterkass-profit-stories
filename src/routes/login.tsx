@@ -43,6 +43,7 @@ function LoginPage() {
   const navigate = useNavigate();
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
+  const [via, setVia] = useState<"call" | "sms">("call");
   const requestFn = useServerFn(requestLoginCode);
   const verifyFn = useServerFn(verifyLoginCode);
 
@@ -56,7 +57,7 @@ function LoginPage() {
     if (step === "code") cells.current[0]?.focus();
   }, [step]);
 
-  const sendCode = async (raw = phone) => {
+  const sendCode = async (raw = phone, how: "call" | "sms" = "call") => {
     const n = normalizePhone(raw);
     if (!n) {
       setPhoneError("Нужен номер из 10 цифр: например, +7 904 123-45-67");
@@ -65,7 +66,7 @@ function LoginPage() {
     setPhoneError("");
     setBusy(true);
     try {
-      const r = await requestFn({ data: { phone: n } });
+      const r = await requestFn({ data: { phone: n, via: how } });
       if (!r.ok) { setPhoneError(r.error); setCodeError(r.error); return; }
       setToken(r.token);
     } catch {
@@ -76,6 +77,7 @@ function LoginPage() {
     setDigits(Array(CODE_LENGTH).fill(""));
     setCodeError("");
     setSeconds(RESEND_SECONDS);
+    setVia(how);
     setStep("code");
   };
 
@@ -84,6 +86,7 @@ function LoginPage() {
     if (!n) return;
     const r = await verifyFn({ data: { phone: n, code, token } }).catch(() => ({ ok: false as const, error: "Нет связи с сервером" }));
     if (r.ok) {
+      if (r.role === "owner") { setRole("owner"); setStep("done"); return; }
       const to = r.role === "cashier" ? "/cashier" : r.role === "owner" ? "/owner" : r.role === "partner" ? "/partner" : r.role === "accountant" ? "/accountant" : r.role === "administrator" ? "/administrator" : r.role === "engineer" ? "/engineer" : "/cabinet";
       navigate({ to });
     } else {
@@ -116,7 +119,7 @@ function LoginPage() {
           {step === "phone" && (
             <>
               <h1 id="login-title" className="mk-login-title">Вход по номеру телефона</h1>
-              <p className="mk-login-note">Пришлём код из 4 цифр. Пароли не нужны: доступ привязан к вашему номеру.</p>
+              <p className="mk-login-note">Вам позвонят — трубку брать не нужно, код это последние 4 цифры номера. Пароли не нужны: доступ привязан к вашему номеру.</p>
               <form className="mk-login-form" onSubmit={(e) => { e.preventDefault(); sendCode(); }} noValidate>
                 <label className="mk-login-field">
                   <span>Телефон</span>
@@ -131,16 +134,16 @@ function LoginPage() {
                   />
                   {phoneError && <em role="alert">{phoneError}</em>}
                 </label>
-                <button type="submit" className="mk-login-btn" disabled={busy}>{busy ? "Отправляем…" : "Получить код"}<ArrowUpRight aria-hidden="true" /></button>
+                <button type="submit" className="mk-login-btn" disabled={busy}>{busy ? "Звоним…" : "Получить звонок"}<ArrowUpRight aria-hidden="true" /></button>
               </form>
             </>
           )}
 
           {step === "code" && (
             <>
-              <h1 id="login-title" className="mk-login-title">Введите код из SMS</h1>
-              <p className="mk-login-note">Отправили на {phone}.</p>
-              <div className="mk-login-code" role="group" aria-label="Код из SMS">
+              <h1 id="login-title" className="mk-login-title">{via === "call" ? "Введите последние 4 цифры номера" : "Введите код из SMS"}</h1>
+              <p className="mk-login-note">{via === "call" ? `Сейчас на ${phone} поступит звонок. Отвечать не нужно.` : `Отправили SMS на ${phone}.`}</p>
+              <div className="mk-login-code" role="group" aria-label="Код входа">
                 {digits.map((d, i) => (
                   <input
                     key={i}
@@ -158,9 +161,12 @@ function LoginPage() {
               {codeError && <p className="mk-login-error" role="alert">{codeError}</p>}
               <div className="mk-login-links">
                 {seconds > 0 ? (
-                  <span>Отправить код повторно через {seconds} с</span>
+                  <span>Повторить через {seconds} с</span>
                 ) : (
-                  <button type="button" onClick={() => sendCode()}>Отправить код повторно</button>
+                  <>
+                    <button type="button" onClick={() => sendCode()}>Позвонить ещё раз</button>
+                    <button type="button" onClick={() => sendCode(phone, "sms")}>Получить код в SMS</button>
+                  </>
                 )}
                 <button type="button" onClick={() => setStep("phone")}>Изменить номер</button>
               </div>
@@ -171,13 +177,20 @@ function LoginPage() {
             <div role="status">
               <span className="mk-login-ok" aria-hidden="true"><Check /></span>
               <h1 id="login-title" className="mk-login-title">Вход выполнен</h1>
-              <p className="mk-login-note">Роль: <b>{ROLE_LABELS[role]}</b>. Кабинет сейчас в разработке, в нём будет:</p>
-              <ul className="mk-login-access">
-                {ROLE_ACCESS[role].map((a) => <li key={a}>{a}</li>)}
-              </ul>
+              {role === "owner" ? (
+                <p className="mk-login-note">Роль: <b>{ROLE_LABELS[role]}</b>. Выберите, куда войти: в своё пространство или в кабинет директора — так, как его видит клиент.</p>
+              ) : (
+                <>
+                  <p className="mk-login-note">Роль: <b>{ROLE_LABELS[role]}</b>. Кабинет сейчас в разработке, в нём будет:</p>
+                  <ul className="mk-login-access">
+                    {ROLE_ACCESS[role].map((a) => <li key={a}>{a}</li>)}
+                  </ul>
+                </>
+              )}
               {role === "director" && <Link to="/cabinet" className="mk-login-btn" style={{ marginTop: "1.5rem" }}>Открыть кабинет директора</Link>}
               {role === "cashier" && <Link to="/cashier" className="mk-login-btn" style={{ marginTop: "1.5rem" }}>Открыть кабинет кассира</Link>}
               {role === "owner" && <Link to="/owner" className="mk-login-btn" style={{ marginTop: "1.5rem" }}>Открыть пространство «Хозяин»</Link>}
+              {role === "owner" && <Link to="/cabinet" className="mk-login-btn mk-login-btn-ghost">Войти как клиент: кабинет директора</Link>}
               <button type="button" className="mk-login-btn mk-login-btn-ghost" onClick={() => { setStep("phone"); setRole(null); setPhone(""); }}>Выйти</button>
             </div>
           )}
@@ -186,7 +199,7 @@ function LoginPage() {
         {step !== "done" && (
           <aside className="mk-login-demo" aria-label="Демонстрационный вход">
             <p className="mk-login-demo-title">Демонстрационный режим</p>
-            <p className="mk-login-demo-note">Для демо-номеров SMS не отправляется. Выберите роль, код: {DEMO_CODE}.</p>
+            <p className="mk-login-demo-note">Для демо-номеров звонка не будет. Выберите роль, код: {DEMO_CODE}.</p>
             <div className="mk-login-demo-grid">
               {DEMO_ACCOUNTS.map((a) => (
                 <button key={a.phone} type="button" onClick={() => sendCode(a.phone)}>

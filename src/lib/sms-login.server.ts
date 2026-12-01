@@ -42,3 +42,20 @@ export async function sendSms(apiId: string, phone: string, text: string): Promi
   }
   return true;
 }
+
+/** Проверочный звонок SMS.ru: номер звонящего оканчивается на 4 цифры кода. Возвращает код или null. */
+export async function requestCall(apiId: string, phone: string, ip = "-1"): Promise<string | null> {
+  const url = new URL("https://sms.ru/code/call");
+  url.searchParams.set("api_id", apiId);
+  url.searchParams.set("phone", phone.replace(/\D/g, ""));
+  url.searchParams.set("ip", ip);
+  const r = await fetch(url, { method: "POST" });
+  if (!r.ok) return null;
+  const j = (await r.json()) as { status?: string; code?: string | number; status_text?: string };
+  const code = j.code == null ? "" : String(j.code).padStart(4, "0");
+  if (j.status !== "OK" || !/^\d{4}$/.test(code)) {
+    console.error("SMS.ru звонок отказ:", j.status_text ?? j.status);
+    return null;
+  }
+  return code;
+}
