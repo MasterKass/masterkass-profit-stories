@@ -22,6 +22,14 @@ describe("вход по SMS", () => {
   it("форматирует номер маской", () => {
     expect(formatPhone("89000000001")).toBe("+7 900 000-00-01");
   });
+  it("код страны +7 не превращается в цифру номера при наборе и стирании", () => {
+    let v = "";
+    for (const c of "9034021777") v = formatPhone(v + c);
+    expect(v).toBe("+7 903 402-17-77");
+    expect(formatPhone("+7 9")).toBe("+7 9");
+    expect(formatPhone("+7 ")).toBe("");
+    expect(formatPhone("+79034021777")).toBe("+7 903 402-17-77");
+  });
   it("код из 4 цифр, повтор через 60 секунд", () => {
     expect(CODE_LENGTH).toBe(4);
     expect(RESEND_SECONDS).toBe(60);

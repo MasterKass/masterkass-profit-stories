@@ -53,8 +53,10 @@ export function normalizePhone(input: string): string | null {
 /** Маска ввода: +7 900 000-00-01. */
 export function formatPhone(input: string): string {
   let d = input.replace(/\D/g, "");
-  if (d.length > 10 && /^[78]/.test(d)) d = d.slice(1);
+  // Поле всегда начинается с +7, поэтому первая 7 или 8 — код страны, а не цифра номера.
+  if (/^[78]/.test(d)) d = d.slice(1);
   d = d.slice(0, 10);
+  if (!d) return "";
   let out = "+7";
   if (d.length) out += " " + d.slice(0, 3);
   if (d.length > 3) out += " " + d.slice(3, 6);
