@@ -15,7 +15,7 @@ import {
   type Role,
 } from "@/lib/login";
 import { useServerFn } from "@tanstack/react-start";
-import { requestLoginCode, verifyLoginCode } from "@/lib/sms-login.functions";
+import { checkLoginCall, requestLoginCode, verifyLoginCode } from "@/lib/sms-login.functions";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -46,6 +46,8 @@ function LoginPage() {
   const [via, setVia] = useState<"call" | "sms">("call");
   const requestFn = useServerFn(requestLoginCode);
   const verifyFn = useServerFn(verifyLoginCode);
+  const checkCallFn = useServerFn(checkLoginCall);
+  const [call, setCall] = useState<{ checkId: string; phone: string; pretty: string } | null>(null);
 
   useEffect(() => {
     if (seconds <= 0) return;
@@ -69,6 +71,7 @@ function LoginPage() {
       const r = await requestFn({ data: { phone: n, via: how } });
       if (!r.ok) { setPhoneError(r.error); setCodeError(r.error); return; }
       setToken(r.token);
+      setCall("checkId" in r && r.checkId ? { checkId: r.checkId, phone: r.callPhone, pretty: r.callPhonePretty } : null);
     } catch {
       setPhoneError("Не удалось отправить код. Попробуйте позже");
       return;
@@ -81,14 +84,33 @@ function LoginPage() {
     setStep("code");
   };
 
+  const enter = (to: Role) => {
+    if (to === "owner") { setRole("owner"); setStep("done"); return; }
+    navigate({ to: to === "cashier" ? "/cashier" : to === "partner" ? "/partner" : to === "accountant" ? "/accountant" : to === "administrator" ? "/administrator" : to === "engineer" ? "/engineer" : "/cabinet" });
+  };
+
+  useEffect(() => {
+    if (step !== "code" || via !== "call" || !call) return;
+    let stop = false;
+    const tick = async () => {
+      if (stop) return;
+      const r = await checkCallFn({ data: { phone: normalizePhone(phone) ?? "", checkId: call.checkId, token } }).catch(() => null);
+      if (stop) return;
+      if (r?.ok) { enter(r.role); return; }
+      if (r && !r.wait) { setCodeError(r.error); return; }
+      setTimeout(tick, 3000);
+    };
+    const t = setTimeout(tick, 3000);
+    return () => { stop = true; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, via, call, token]);
+
   const check = async (code: string) => {
     const n = normalizePhone(phone);
     if (!n) return;
     const r = await verifyFn({ data: { phone: n, code, token } }).catch(() => ({ ok: false as const, error: "Нет связи с сервером" }));
     if (r.ok) {
-      if (r.role === "owner") { setRole("owner"); setStep("done"); return; }
-      const to = r.role === "cashier" ? "/cashier" : r.role === "partner" ? "/partner" : r.role === "accountant" ? "/accountant" : r.role === "administrator" ? "/administrator" : r.role === "engineer" ? "/engineer" : "/cabinet";
-      navigate({ to });
+      enter(r.role);
     } else {
       setCodeError(r.error);
     }
@@ -119,7 +141,7 @@ function LoginPage() {
           {step === "phone" && (
             <>
               <h1 id="login-title" className="mk-login-title">Вход по номеру телефона</h1>
-              <p className="mk-login-note">Вам позвонят — трубку брать не нужно, код это последние 4 цифры номера. Пароли не нужны: доступ привязан к вашему номеру.</p>
+              <p className="mk-login-note">Вы позвоните на бесплатный номер, звонок сбросится сам — и кабинет откроется. Пароли не нужны: доступ привязан к вашему номеру.</p>
               <form className="mk-login-form" onSubmit={(e) => { e.preventDefault(); sendCode(); }} noValidate>
                 <label className="mk-login-field">
                   <span>Телефон</span>
@@ -134,15 +156,28 @@ function LoginPage() {
                   />
                   {phoneError && <em role="alert">{phoneError}</em>}
                 </label>
-                <button type="submit" className="mk-login-btn" disabled={busy}>{busy ? "Звоним…" : "Получить звонок"}<ArrowUpRight aria-hidden="true" /></button>
+                <button type="submit" className="mk-login-btn" disabled={busy}>{busy ? "Готовим номер…" : "Войти по звонку"}<ArrowUpRight aria-hidden="true" /></button>
               </form>
             </>
           )}
 
-          {step === "code" && (
+          {step === "code" && via === "call" && call && (
             <>
-              <h1 id="login-title" className="mk-login-title">{via === "call" ? "Введите последние 4 цифры номера" : "Введите код из SMS"}</h1>
-              <p className="mk-login-note">{via === "call" ? `Сейчас на ${phone} поступит звонок. Отвечать не нужно.` : `Отправили SMS на ${phone}.`}</p>
+              <h1 id="login-title" className="mk-login-title">Позвоните на этот номер</h1>
+              <p className="mk-login-note">Позвоните с номера {phone}. Звонок бесплатный и сбросится сам, после этого кабинет откроется автоматически.</p>
+              <a href={`tel:${call.phone}`} className="mk-login-btn" style={{ marginTop: "1rem" }}>{call.pretty}<ArrowUpRight aria-hidden="true" /></a>
+              {codeError ? <p className="mk-login-error" role="alert">{codeError}</p> : <p className="mk-login-note" role="status">Ждём ваш звонок…</p>}
+              <div className="mk-login-links">
+                <button type="button" onClick={() => sendCode(phone, "sms")}>Получить код в SMS</button>
+                <button type="button" onClick={() => setStep("phone")}>Изменить номер</button>
+              </div>
+            </>
+          )}
+
+          {step === "code" && !(via === "call" && call) && (
+            <>
+              <h1 id="login-title" className="mk-login-title">{via === "call" ? "Введите код" : "Введите код из SMS"}</h1>
+              <p className="mk-login-note">{via === "call" ? `Демо-вход для ${phone}.` : `Отправили SMS на ${phone}.`}</p>
               <div className="mk-login-code" role="group" aria-label="Код входа">
                 {digits.map((d, i) => (
                   <input

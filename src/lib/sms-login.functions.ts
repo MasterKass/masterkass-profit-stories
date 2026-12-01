@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { DEMO_CODE, normalizePhone, roleForPhone } from "./login";
-import { CODE_TTL_MS, checkCode, randomCode, requestCall, sendSms, signCode } from "./sms-login.server";
+import { getRequestIP } from "@tanstack/react-start/server";
+import { CODE_TTL_MS, addCallCheck, callCheckStatus, checkCode, randomCode, sendSms, signCode } from "./sms-login.server";
 
 const isDemo = (phone: string) => /^\+7900000000\d$/.test(phone);
 
@@ -21,9 +22,9 @@ export const requestLoginCode = createServerFn({ method: "POST" })
     const apiId = process.env["SMS_RU_API_ID"];
     if (!apiId) return { ok: false as const, error: "SMS-сервис ещё не подключён" };
     if (data.via === "call") {
-      const code = await requestCall(apiId, phone);
-      if (!code) return { ok: false as const, error: "Не удалось позвонить. Попробуйте получить код в SMS" };
-      return { ok: true as const, token: await signCode(secret, phone, code, exp), demo: false };
+      const c = await addCallCheck(apiId, phone, getRequestIP({ xForwardedFor: true }) || "-1");
+      if (!c) return { ok: false as const, error: "Не удалось подготовить звонок. Попробуйте получить код в SMS" };
+      return { ok: true as const, token: await signCode(secret, phone, `call:${c.checkId}`, exp), demo: false, checkId: c.checkId, callPhone: c.callPhone, callPhonePretty: c.callPhonePretty };
     }
     const code = randomCode();
     const sent = await sendSms(apiId, phone, `Код входа в Мастер Касс: ${code}`);
@@ -43,4 +44,21 @@ export const verifyLoginCode = createServerFn({ method: "POST" })
     if (r === "expired") return { ok: false as const, error: "Код устарел. Запросите новый" };
     if (r === "wrong") return { ok: false as const, error: "Код не подошёл. Проверьте последние 4 цифры номера, с которого звонили" };
     return { ok: true as const, role };
+  });
+
+/** Проверка звонка пользователя: браузер спрашивает раз в несколько секунд, пока SMS.ru не подтвердит номер. */
+export const checkLoginCall = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ phone: z.string().max(30), checkId: z.string().max(60), token: z.string().max(200) }).parse(d))
+  .handler(async ({ data }) => {
+    const phone = normalizePhone(data.phone);
+    const role = phone ? roleForPhone(phone) : null;
+    if (!phone || !role) return { ok: false as const, wait: false, error: "Этот номер пока не подключён к сервису" };
+    const secret = codeSecret();
+    const apiId = process.env["SMS_RU_API_ID"];
+    if (!secret || !apiId) return { ok: false as const, wait: false, error: "SMS-сервис ещё не подключён" };
+    if ((await checkCode(secret, phone, `call:${data.checkId}`, data.token)) !== "ok") return { ok: false as const, wait: false, error: "Время вышло. Запросите вход заново" };
+    const s = await callCheckStatus(apiId, data.checkId);
+    if (s === "ok") return { ok: true as const, role };
+    if (s === "wait") return { ok: false as const, wait: true, error: "" };
+    return { ok: false as const, wait: false, error: "Время вышло. Запросите вход заново" };
   });

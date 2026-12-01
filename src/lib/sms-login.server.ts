@@ -59,3 +59,35 @@ export async function requestCall(apiId: string, phone: string, ip = "-1"): Prom
   }
   return code;
 }
+
+/** Вход звонком пользователя (SMS.ru callcheck): пользователь сам звонит на выданный номер, вызов сбрасывается бесплатно. */
+export async function addCallCheck(apiId: string, phone: string, ip = "-1"): Promise<{ checkId: string; callPhone: string; callPhonePretty: string } | null> {
+  const url = new URL("https://sms.ru/callcheck/add");
+  url.searchParams.set("api_id", apiId);
+  url.searchParams.set("phone", phone.replace(/\D/g, ""));
+  url.searchParams.set("ip", ip);
+  url.searchParams.set("json", "1");
+  const r = await fetch(url, { method: "GET" });
+  if (!r.ok) return null;
+  const j = (await r.json()) as { status?: string; status_text?: string; check_id?: string; call_phone?: string; call_phone_pretty?: string };
+  if (j.status !== "OK" || !j.check_id || !j.call_phone) {
+    console.error("SMS.ru callcheck отказ:", j.status_text ?? j.status);
+    return null;
+  }
+  return { checkId: String(j.check_id), callPhone: j.call_phone, callPhonePretty: j.call_phone_pretty ?? j.call_phone };
+}
+
+/** Статус проверки: "ok" — номер подтверждён (401), "wait" — звонка ещё не было (400), "expired" — время вышло. */
+export async function callCheckStatus(apiId: string, checkId: string): Promise<"ok" | "wait" | "expired"> {
+  const url = new URL("https://sms.ru/callcheck/status");
+  url.searchParams.set("api_id", apiId);
+  url.searchParams.set("check_id", checkId);
+  url.searchParams.set("json", "1");
+  const r = await fetch(url, { method: "GET" });
+  if (!r.ok) return "wait";
+  const j = (await r.json()) as { status?: string; check_status?: string | number };
+  const s = String(j.check_status ?? "");
+  if (s === "401") return "ok";
+  if (s === "400") return "wait";
+  return "expired";
+}
