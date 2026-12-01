@@ -87,7 +87,7 @@ function LoginPage() {
     const r = await verifyFn({ data: { phone: n, code, token } }).catch(() => ({ ok: false as const, error: "Нет связи с сервером" }));
     if (r.ok) {
       if (r.role === "owner") { setRole("owner"); setStep("done"); return; }
-      const to = r.role === "cashier" ? "/cashier" : r.role === "owner" ? "/owner" : r.role === "partner" ? "/partner" : r.role === "accountant" ? "/accountant" : r.role === "administrator" ? "/administrator" : r.role === "engineer" ? "/engineer" : "/cabinet";
+      const to = r.role === "cashier" ? "/cashier" : r.role === "partner" ? "/partner" : r.role === "accountant" ? "/accountant" : r.role === "administrator" ? "/administrator" : r.role === "engineer" ? "/engineer" : "/cabinet";
       navigate({ to });
     } else {
       setCodeError(r.error);
