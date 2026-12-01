@@ -4,7 +4,8 @@ Disallow: /owner
 Disallow: /cabinet
 Disallow: /cashier
 Disallow: /engineer
-Disallow: /partner
+Disallow: /partner$
+Disallow: /partner/
 Disallow: /administrator
 Disallow: /accountant
 Disallow: /digest
