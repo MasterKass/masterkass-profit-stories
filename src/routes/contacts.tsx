@@ -47,20 +47,19 @@ function ContactsPage() {
     <div className="mk-page min-h-screen">
       <BackHome />
       <main className="mk-contacts mx-auto max-w-4xl px-5 pb-20 pt-24">
-        <p className="mk-account-eyebrow">Компания</p>
         <h1 className="mt-2 text-4xl font-semibold leading-tight md:text-5xl">
           Контакты
         </h1>
         <p className="mk-contacts-intro mt-5 text-base leading-relaxed">
           Подключение онлайн-касс, выезд инженера и поддержка
         </p>
-        <a className="mk-req-tel mk-contacts-phone" href={`tel:+${REQUISITES.phoneDigits}`}>
+        <a className="mk-contacts-phone" href={`tel:+${REQUISITES.phoneDigits}`}>
           <Phone size={20} aria-hidden="true" />
           {REQUISITES.phoneShown}
         </a>
         {REGIONS.map((region) => (
           <section key={region.name} className="mk-contacts-region" aria-label={region.name}>
-            <h2 className="text-xl font-semibold">{region.name}</h2>
+            <h2 className="mk-contacts-region-title">{region.name}</h2>
             <div className="mk-contacts-list">
               {region.cities.map((city) => (
                 <Dialog key={city}>
