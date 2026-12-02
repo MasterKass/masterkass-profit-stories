@@ -57,3 +57,22 @@ describe("Legal and return links", () => {
     );
   });
 });
+
+describe("Contacts page", () => {
+  afterEach(cleanup);
+
+  it("shows the real company requisites", async () => {
+    await renderPage("/contacts");
+
+    expect(screen.getByText("ИП Иващенко Д.П.")).toBeInTheDocument();
+    expect(screen.getByText("616843619334")).toBeInTheDocument();
+    expect(screen.getByText("Ростов-на-Дону, ул. Максима Горького 151")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "+7 961 422-33-83" })).toHaveAttribute("href", "tel:+79614223383");
+  });
+
+  it("sends the footer «Контакты» link to the contacts page", async () => {
+    await renderPage("/contacts");
+
+    expect(screen.getByRole("link", { name: "Контакты" })).toHaveAttribute("href", "/contacts");
+  });
+});
