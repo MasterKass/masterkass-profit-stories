@@ -406,6 +406,8 @@ const accountingSections: { n: string; items: string[] }[] = [
 
 import { ARCH_DOC_NAME, archSections } from "./architecture-doc";
 export { ARCH_DOC_NAME };
+import { LINK_DOC_NAME, linkSections } from "./evotor-link-doc";
+export { LINK_DOC_NAME };
 
 export const AUTH_DOC_NAME = "Авторизация клиентов: вход по звонку и постоянная сессия";
 
@@ -450,6 +452,7 @@ const authSections: { n: string; items: string[] }[] = [
 ];
 
 export const OWNER_DOCS: Record<string, Doc> = {
+  [LINK_DOC_NAME]: { title: LINK_DOC_NAME, meta: "Решение «Мастер Касс». Версия 1.0, 2 декабря 2026.", sections: linkSections },
   [ARCH_DOC_NAME]: { title: ARCH_DOC_NAME, meta: "Утверждено Анастасией Иващенко 2 декабря 2026. Версия 1.0.", sections: archSections },
   [AUTH_DOC_NAME]: { title: AUTH_DOC_NAME, meta: "Регламент «Мастер Касс». Версия 1.0, 2 декабря 2026.", sections: authSections },
   [REREG_DOC_NAME]: { title: REREG_DOC_NAME, meta: "Отчёт о проделанной работе «Мастер Касс». Версия 1.0, 16 ноября 2026.", file: "/downloads/kontrol-pereregistracii.docx", sections: reregSections },
