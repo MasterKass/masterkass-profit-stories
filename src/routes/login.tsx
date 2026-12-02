@@ -32,16 +32,22 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
 });
 
-/** Ожидающий звонок хранится в sessionStorage: iPhone и Android могут выгрузить вкладку, пока человек звонит. */
+/** Ожидающий звонок хранится в localStorage: Xiaomi и другие Android выгружают и перезапускают вкладку, пока человек звонит, и sessionStorage при этом стирается. */
 type Pending = { phone: string; token: string; call: { checkId: string; phone: string; pretty: string }; until: number };
 const PENDING_KEY = "mk_login_call";
 const PENDING_MS = 5 * 60 * 1000;
+const PHONE_KEY = "mk_login_phone";
+const isDemoPhone = (n: string) => /^\+7900000000\d$/.test(n);
 function savePending(p: Pending | null) {
-  try { if (p) sessionStorage.setItem(PENDING_KEY, JSON.stringify(p)); else sessionStorage.removeItem(PENDING_KEY); } catch { /* приватный режим */ }
+  try {
+    if (p) localStorage.setItem(PENDING_KEY, JSON.stringify(p)); else localStorage.removeItem(PENDING_KEY);
+    sessionStorage.removeItem(PENDING_KEY);
+  } catch { /* приватный режим */ }
 }
 function loadPending(): Pending | null {
   try {
-    const p = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? "null") as Pending | null;
+    const raw = localStorage.getItem(PENDING_KEY) ?? sessionStorage.getItem(PENDING_KEY);
+    const p = JSON.parse(raw ?? "null") as Pending | null;
     if (p && p.until > Date.now() && p.call?.checkId) return p;
   } catch { /* повреждённая запись */ }
   savePending(null);
@@ -69,6 +75,9 @@ function LoginPage() {
   const logoutFn = useServerFn(logoutSession);
   const othersFn = useServerFn(logoutOtherDevices);
   const [othersNote, setOthersNote] = useState("");
+  /** Вкладку перезапустили во время звонка — проверяем сразу, без паузы. */
+  const resumed = useRef(false);
+  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
     if (seconds <= 0) return;
@@ -95,6 +104,7 @@ function LoginPage() {
       const c = "checkId" in r && r.checkId ? { checkId: r.checkId, phone: r.callPhone, pretty: r.callPhonePretty } : null;
       setCall(c);
       savePending(c ? { phone: n, token: r.token, call: c, until: Date.now() + PENDING_MS } : null);
+      if (!isDemoPhone(n)) { try { localStorage.setItem(PHONE_KEY, n); } catch { /* приватный режим */ } }
     } catch {
       setPhoneError("Не удалось отправить код. Попробуйте позже");
       return;
@@ -118,7 +128,12 @@ function LoginPage() {
     // Если телефон перезагрузил вкладку во время звонка, продолжаем ждать подтверждения того же звонка.
     const resume = () => {
       const p = loadPending();
-      if (!p) return;
+      if (!p) {
+        // Номер запоминается на устройстве, чтобы после сбоя не вводить его заново.
+        try { const last = localStorage.getItem(PHONE_KEY); if (last) setPhone((cur) => cur || formatPhone(last)); } catch { /* приватный режим */ }
+        return;
+      }
+      resumed.current = true;
       setPhone(formatPhone(p.phone)); setToken(p.token); setCall(p.call); setVia("call"); setStep("code");
     };
     sessionFn().then((s) => { if (s) { setPhone(formatPhone(s.phone)); enter(s.role); } else resume(); }).catch(resume);
@@ -147,16 +162,21 @@ function LoginPage() {
         limit,
       ]);
       if (stop || mine !== round) return;
+      setChecking(false);
       if (r?.ok) { stop = true; enter(r.role); return; }
       if (r && !r.wait) { savePending(null); setCodeError(r.error); return; }
       schedule(document.visibilityState === "visible" ? 2000 : 3000);
     }
-    const wake = () => { if (document.visibilityState === "visible") { round++; schedule(0); } };
+    const wake = () => { if (document.visibilityState === "visible") { round++; setChecking(true); schedule(0); } };
     document.addEventListener("visibilitychange", wake);
     window.addEventListener("focus", wake);
     window.addEventListener("pageshow", wake);
     window.addEventListener("online", wake);
-    schedule(3000);
+    window.addEventListener("storage", wake);
+    // После перезапуска вкладки (Xiaomi) или возврата из звонилки звонок мог уже пройти — спрашиваем сразу.
+    if (resumed.current) setChecking(true);
+    schedule(resumed.current ? 0 : 3000);
+    resumed.current = false;
     return () => {
       stop = true;
       clearTimeout(timer);
@@ -164,6 +184,7 @@ function LoginPage() {
       window.removeEventListener("focus", wake);
       window.removeEventListener("pageshow", wake);
       window.removeEventListener("online", wake);
+      window.removeEventListener("storage", wake);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, via, call, token]);
@@ -227,9 +248,9 @@ function LoginPage() {
           {step === "code" && via === "call" && call && (
             <>
               <h1 id="login-title" className="mk-login-title">Позвоните на этот номер</h1>
-              <p className="mk-login-note">Позвоните с номера {phone}. Звонок бесплатный. Как только робот скажет «Вы авторизованы», сбросьте звонок и вернитесь в браузер — кабинет откроется автоматически.</p>
+              <p className="mk-login-note">Позвоните с номера {phone}. Звонок бесплатный. Как только робот скажет «Вы авторизованы», сбросьте звонок и вернитесь в браузер — кабинет откроется сам. Если телефон закрыл страницу, просто откройте мастеркасс.рф/login снова: вход продолжится.</p>
               <a href={`tel:${call.phone}`} className="mk-login-btn" style={{ marginTop: "1rem" }}>{call.pretty}<ArrowUpRight aria-hidden="true" /></a>
-              {codeError ? <p className="mk-login-error" role="alert">{codeError}</p> : <p className="mk-login-note" role="status">Ждём ваш звонок…</p>}
+              {codeError ? <p className="mk-login-error" role="alert">{codeError}</p> : <p className="mk-login-note" role="status">{checking ? "Проверяем звонок…" : "Ждём ваш звонок…"}</p>}
               <div className="mk-login-links">
                 <button type="button" onClick={() => sendCode(phone, "sms")}>Получить код в SMS</button>
                 <button type="button" onClick={() => { savePending(null); setStep("phone"); }}>Изменить номер</button>
