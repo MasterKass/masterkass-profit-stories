@@ -26,6 +26,13 @@
 .mk-account-link, .mk-account-profile-link { color: var(--mk-fg); border-color: var(--mk-border); background: transparent; box-shadow: none; }
 .mk-account-link:hover, .mk-account-profile-link:hover { background: var(--mk-surface); color: var(--mk-fg); }
 .mk-account-profile-link { border-radius: 50%; border: 1px solid var(--mk-border); flex-shrink: 0; }
+.mk-account-access { margin-top: 24px; display: grid; gap: 10px; }
+.mk-account-access p { font-size: 13px; line-height: 1.5; color: var(--mk-muted); }
+.mk-account-logout { display: inline-flex; align-items: center; gap: 8px; width: fit-content; height: 42px; padding-inline: 18px; border-radius: 12px; border: 1px solid var(--mk-border); background: transparent; color: var(--mk-fg); font-size: 14px; font-weight: 600; letter-spacing: -0.01em; cursor: pointer; transition: background 200ms ease; }
+.mk-account-logout svg { width: 16px; height: 16px; }
+.mk-account-logout:hover { background: var(--mk-surface); }
+.mk-account-logout:active { transform: scale(0.98); }
+.mk-account-logout:focus-visible { outline: 2px solid var(--mk-fg); outline-offset: 3px; }
 @media (max-width: 480px) {
   .mk-account-title h1 { font-size: 26px; }
   .mk-account-title { gap: 12px; }

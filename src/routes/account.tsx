@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Building2, CreditCard, MonitorSmartphone, ShieldCheck, UserRound, ArrowUpRight } from "lucide-react";
-import { BackHome } from "@/components/back-home";
+import { BackHome, LogoutButton } from "@/components/back-home";
 import { BrandMark } from "@/components/brand-mark";
 import { Button } from "@/components/ui/button";
 
@@ -71,6 +71,10 @@ function AccountPage() {
         <section className="mk-account-section" id="access">
           <h2><ShieldCheck size={20} aria-hidden="true" />Вход и доступ</h2>
           <dl className="mk-account-details"><div><dt>Способ входа</dt><dd className="mk-account-value">Звонок через SMS.ru</dd></div><div><dt>Доступы сотрудников</dt><dd>Нет данных</dd></div></dl>
+          <div className="mk-account-access">
+            <LogoutButton className="mk-account-logout" />
+            <p>После выхода вход на этом устройстве придётся проходить заново — по звонку.</p>
+          </div>
           <Button asChild variant="ghost" className="mk-account-link mt-5"><Link to="/login">Перейти на страницу входа<ArrowUpRight /></Link></Button>
         </section>
       </div>

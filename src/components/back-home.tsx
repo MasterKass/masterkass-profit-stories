@@ -43,11 +43,11 @@ export function BackHome({
 }
 
 /** Выход с этого устройства: сервер удаляет сессию, следующий вход — снова по звонку. */
-function LogoutButton() {
+export function LogoutButton({ className = "mk-veil-login" }: { className?: string }) {
   const logout = useServerFn(logoutSession);
   const navigate = useNavigate();
   return (
-    <button type="button" className="mk-veil-login" onClick={async () => { await logout().catch(() => null); navigate({ to: "/login" }); }}>
+    <button type="button" className={className} onClick={async () => { await logout().catch(() => null); navigate({ to: "/login" }); }}>
       <LogOut aria-hidden="true" />
       Выйти
     </button>
