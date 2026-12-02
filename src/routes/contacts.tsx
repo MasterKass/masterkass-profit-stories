@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { MapPin, Phone, Building2 } from "lucide-react";
+import { MapPin, Phone, ArrowUpRight } from "lucide-react";
 import { BackHome } from "@/components/back-home";
 import { SiteFooter } from "@/components/home-sections";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
-/** Наши настоящие данные: они же стоят в подвале и в письмах клиентам. */
 const REQUISITES = {
   entity: "ИП Иващенко Д.П.",
   inn: "616843619334",
@@ -12,19 +13,27 @@ const REQUISITES = {
   phoneShown: "+7 961 422-33-83",
 };
 
+const REGIONS = [
+  {
+    name: "Ростовская область",
+    cities: ["Ростов-на-Дону", "Батайск", "Аксай", "Азов", "Таганрог", "Новочеркасск", "Шахты", "Новошахтинск", "Каменск-Шахтинский", "Белая Калитва", "Волгодонск", "Сальск", "Зерноград", "Егорлыкская", "Семикаракорск"],
+  },
+  { name: "Краснодарский край", cities: ["Кущёвская", "Каневская", "Ейск", "Краснодар"] },
+];
+
 export const Route = createFileRoute("/contacts")({
   head: () => ({
     meta: [
-      { title: "Контакты и реквизиты · Мастер Касс" },
+      { title: "Контакты · Мастер Касс — города и станицы" },
       {
         name: "description",
         content:
-          "Мастер Касс, ИП Иващенко Д.П.: ИНН 616843619334, Ростов-на-Дону, ул. Максима Горького 151, телефон +7 961 422-33-83.",
+          "Контакты Мастер Касс в Ростовской области и Краснодарском крае. Подключение онлайн-касс, выезд инженера и поддержка. Телефон +7 961 422-33-83.",
       },
-      { property: "og:title", content: "Контакты и реквизиты · Мастер Касс" },
+      { property: "og:title", content: "Контакты · Мастер Касс — города и станицы" },
       {
         property: "og:description",
-        content: "ИП Иващенко Д.П., ИНН 616843619334, Ростов-на-Дону, улица Максима Горького 151, телефон +7 961 422-33-83.",
+        content: "Ростовская область и Краснодарский край. Подключение онлайн-касс, выезд инженера и поддержка. Телефон +7 961 422-33-83.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -37,46 +46,56 @@ function ContactsPage() {
   return (
     <div className="mk-page min-h-screen">
       <BackHome />
-      <main className="mx-auto max-w-3xl px-5 pb-20 pt-24">
+      <main className="mk-contacts mx-auto max-w-4xl px-5 pb-20 pt-24">
         <p className="mk-account-eyebrow">Компания</p>
-        <h1 className="mt-2 text-[2.25rem] font-semibold leading-[1.08] tracking-[-0.035em] md:text-5xl">
-          Контакты и реквизиты
+        <h1 className="mt-2 text-4xl font-semibold leading-tight md:text-5xl">
+          Контакты
         </h1>
-        <p className="mt-5 text-[15px] leading-relaxed" style={{ color: "var(--mk-muted)" }}>
-          Сервисный центр «Мастер Касс» работает в Ростове-на-Дону. Позвоните — подскажем по подключению касс
-          Эвотор, обслуживанию и тарифам.
+        <p className="mk-contacts-intro mt-5 text-base leading-relaxed">
+          Подключение онлайн-касс, выезд инженера и поддержка
         </p>
-
-        <section className="mk-card mt-10" aria-label="Реквизиты">
-          <h2 className="flex items-center gap-2 text-xl font-semibold tracking-[-0.02em]">
-            <Building2 size={20} aria-hidden="true" />
-            Реквизиты
-          </h2>
-          <p className="mt-5 text-[17px] font-semibold">{REQUISITES.entity}</p>
-          <dl className="mk-req-list">
-            <div>
-              <dt>ИНН</dt>
-              <dd className="mk-req-mono">{REQUISITES.inn}</dd>
+        <a className="mk-req-tel mk-contacts-phone" href={`tel:+${REQUISITES.phoneDigits}`}>
+          <Phone size={20} aria-hidden="true" />
+          {REQUISITES.phoneShown}
+        </a>
+        {REGIONS.map((region) => (
+          <section key={region.name} className="mk-contacts-region" aria-label={region.name}>
+            <h2 className="text-xl font-semibold">{region.name}</h2>
+            <div className="mk-contacts-grid">
+              {region.cities.map((city) => (
+                <Dialog key={city}>
+                  <DialogTrigger asChild>
+                    <Button variant="outline" className="mk-contacts-city">
+                      <MapPin aria-hidden="true" />
+                      <span>{city}</span>
+                      <ArrowUpRight aria-hidden="true" />
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="mk-page mk-contacts-dialog">
+                    <DialogTitle className="mk-contacts-dialog-title">{city}</DialogTitle>
+                    <DialogDescription className="mk-contacts-intro">
+                      Подключение онлайн-касс, выезд инженера и поддержка
+                    </DialogDescription>
+                    {city === "Ростов-на-Дону" && (
+                      <div className="mk-contacts-address">
+                        <MapPin size={20} aria-hidden="true" />
+                        <p>{REQUISITES.address}</p>
+                      </div>
+                    )}
+                    <Button asChild variant="outline" className="mk-contacts-call">
+                      <a href={`tel:+${REQUISITES.phoneDigits}`}>
+                        <Phone aria-hidden="true" /> {REQUISITES.phoneShown}
+                      </a>
+                    </Button>
+                  </DialogContent>
+                </Dialog>
+              ))}
             </div>
-            <div>
-              <dt>Адрес</dt>
-              <dd>
-                <span className="mk-req-line">
-                  <MapPin size={16} aria-hidden="true" />
-                  {REQUISITES.address}
-                </span>
-              </dd>
-            </div>
-            <div>
-              <dt>Телефон</dt>
-              <dd>
-                <a className="mk-req-tel" href={`tel:+${REQUISITES.phoneDigits}`}>
-                  <Phone size={16} aria-hidden="true" />
-                  {REQUISITES.phoneShown}
-                </a>
-              </dd>
-            </div>
-          </dl>
+          </section>
+        ))}
+        <section className="mk-contacts-requisites" aria-label="Реквизиты">
+          <p>{REQUISITES.entity}</p>
+          <p>ИНН <span className="mk-req-mono">{REQUISITES.inn}</span></p>
         </section>
       </main>
       <div className="px-4 pb-6">

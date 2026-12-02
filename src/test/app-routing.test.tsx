@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, rootRouteId, RouterProvider } from "@tanstack/react-router";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { routeTree } from "@/routeTree.gen";
@@ -66,8 +66,10 @@ describe("Contacts page", () => {
 
     expect(screen.getByText("ИП Иващенко Д.П.")).toBeInTheDocument();
     expect(screen.getByText("616843619334")).toBeInTheDocument();
-    expect(screen.getByText("Ростов-на-Дону, ул. Максима Горького 151")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "+7 961 422-33-83" })).toHaveAttribute("href", "tel:+79614223383");
+    fireEvent.click(screen.getByRole("button", { name: "Ростов-на-Дону" }));
+    expect(screen.getByText("Ростов-на-Дону, ул. Максима Горького 151")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("sends the footer «Контакты» link to the contacts page", async () => {
