@@ -1109,9 +1109,9 @@ a.mk-tariff-cta { text-decoration: none; }
 /* Региональные контакты: города и компактное окно связи. */
 .mk-contacts h1, .mk-contacts p, .mk-contacts-dialog p, .mk-contacts-dialog-title { letter-spacing: 0; }
 .mk-contacts-intro { color: var(--mk-muted); line-height: 1.65; }
-.mk-contacts-phone { display: inline-flex; align-items: center; gap: 10px; margin-top: 1.5rem; height: 52px; padding-inline: 22px; border-radius: 12px; background: var(--mk-fg); color: var(--mk-surface); font-size: 1.15rem; font-weight: 600; letter-spacing: -0.01em; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-.mk-contacts-phone svg { width: 20px; height: 20px; flex-shrink: 0; color: var(--mk-surface); }
-.mk-contacts-phone:hover { transform: translateY(-1px); }
+.mk-contacts-phone { display: inline-flex; align-items: center; gap: 10px; margin-top: 1.5rem; height: 52px; padding-inline: 22px; border-radius: 12px; background: var(--mk-surface); border: 1px solid var(--mk-border); color: var(--mk-fg); font-size: 1.15rem; font-weight: 600; letter-spacing: -0.01em; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 200ms, border-color 200ms, transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.mk-contacts-phone svg { width: 20px; height: 20px; flex-shrink: 0; color: var(--mk-fg); }
+.mk-contacts-phone:hover { background: var(--mk-bubble); border-color: var(--mk-fg); }
 .mk-contacts-phone:active { transform: scale(.98); }
 .mk-contacts-phone:focus-visible { outline: 2px solid var(--mk-fg); outline-offset: 3px; }
 .mk-contacts-region { margin-top: 2.5rem; }
