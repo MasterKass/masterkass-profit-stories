@@ -92,16 +92,34 @@ function LoginPage() {
   useEffect(() => {
     if (step !== "code" || via !== "call" || !call) return;
     let stop = false;
-    const tick = async () => {
+    let busyCheck = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const schedule = (ms: number) => { clearTimeout(timer); timer = setTimeout(tick, ms); };
+    // Смартфон замораживает вкладку на время звонка, поэтому при возврате в браузер проверяем сразу.
+    async function tick() {
+      if (stop || busyCheck) return;
+      busyCheck = true;
+      const r = await checkCallFn({ data: { phone: normalizePhone(phone) ?? "", checkId: call!.checkId, token } }).catch(() => null);
+      busyCheck = false;
       if (stop) return;
-      const r = await checkCallFn({ data: { phone: normalizePhone(phone) ?? "", checkId: call.checkId, token } }).catch(() => null);
-      if (stop) return;
-      if (r?.ok) { enter(r.role); return; }
+      if (r?.ok) { stop = true; enter(r.role); return; }
       if (r && !r.wait) { setCodeError(r.error); return; }
-      setTimeout(tick, 3000);
+      schedule(3000);
+    }
+    const wake = () => { if (document.visibilityState === "visible") schedule(0); };
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("focus", wake);
+    window.addEventListener("pageshow", wake);
+    window.addEventListener("online", wake);
+    schedule(3000);
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("focus", wake);
+      window.removeEventListener("pageshow", wake);
+      window.removeEventListener("online", wake);
     };
-    const t = setTimeout(tick, 3000);
-    return () => { stop = true; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, via, call, token]);
 
