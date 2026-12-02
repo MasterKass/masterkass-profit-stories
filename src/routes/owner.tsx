@@ -117,12 +117,12 @@ function OwnerPage() {
 
         <section className="mk-card mk-cab-pulse" aria-label="Выручка компании">
           <p className="mk-cab-kicker">Выручка сегодня · все клиенты</p>
-          <p className="mk-cab-big">186 400 ₽</p>
-          <p className="mk-cab-up">+9% к прошлому вторнику</p>
+          <p className="mk-cab-big">0 ₽</p>
+          <p className="mk-cab-up">Оплат пока нет: приём оплат по карте подключается</p>
           <dl className="mk-cab-stats">
-            <div><dt>За месяц</dt><dd>1,42 млн ₽</dd></div>
-            <div><dt>План месяца</dt><dd>76%</dd></div>
-            <div><dt>Клиентов</dt><dd>58</dd></div>
+            <div><dt>За месяц</dt><dd>0 ₽</dd></div>
+            <div><dt>План месяца</dt><dd>0%</dd></div>
+            <div><dt>Платящих клиентов</dt><dd>0</dd></div>
           </dl>
         </section>
 
