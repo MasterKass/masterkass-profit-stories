@@ -110,7 +110,7 @@ function OwnerPage() {
 
   return (
     <div className="mk-page min-h-screen">
-      <BackHome brand />
+      <BackHome brand showLogout />
       <main className="mk-own">
         <h1 className="mk-own-title">Польза - Диалог - Развитие</h1>
 

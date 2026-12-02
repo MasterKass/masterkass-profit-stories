@@ -58,7 +58,7 @@ function Accountant() {
 
   return (
     <main className="mk-page mk-cab min-h-screen">
-      <BackHome />
+      <BackHome showLogout />
       <div className="mx-auto max-w-3xl px-5 pb-20 pt-24">
         <header className="mk-cab-head">
           <div>

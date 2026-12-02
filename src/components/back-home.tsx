@@ -1,5 +1,7 @@
-import { Link } from "@tanstack/react-router";
-import { ChevronLeft, LogIn } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { ChevronLeft, LogIn, LogOut } from "lucide-react";
+import { logoutSession } from "@/lib/session.functions";
 import { BrandMark } from "@/components/brand-mark";
 
 /**
@@ -10,7 +12,9 @@ export function BackHome({
   showLogin = false,
   destination = "home",
   brand = false,
+  showLogout = false,
 }: {
+  showLogout?: boolean;
   brand?: boolean;
   showLogin?: boolean;
   destination?: "home" | "request";
@@ -33,6 +37,19 @@ export function BackHome({
           Войти
         </Link>
       )}
+      {showLogout && <LogoutButton />}
     </div>
+  );
+}
+
+/** Выход с этого устройства: сервер удаляет сессию, следующий вход — снова по звонку. */
+function LogoutButton() {
+  const logout = useServerFn(logoutSession);
+  const navigate = useNavigate();
+  return (
+    <button type="button" className="mk-veil-login" onClick={async () => { await logout().catch(() => null); navigate({ to: "/login" }); }}>
+      <LogOut aria-hidden="true" />
+      Выйти
+    </button>
   );
 }

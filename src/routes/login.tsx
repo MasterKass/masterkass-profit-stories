@@ -16,6 +16,7 @@ import {
 } from "@/lib/login";
 import { useServerFn } from "@tanstack/react-start";
 import { checkLoginCall, requestLoginCode, verifyLoginCode } from "@/lib/sms-login.functions";
+import { getMySession, logoutOtherDevices, logoutSession } from "@/lib/session.functions";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -48,6 +49,10 @@ function LoginPage() {
   const verifyFn = useServerFn(verifyLoginCode);
   const checkCallFn = useServerFn(checkLoginCall);
   const [call, setCall] = useState<{ checkId: string; phone: string; pretty: string } | null>(null);
+  const sessionFn = useServerFn(getMySession);
+  const logoutFn = useServerFn(logoutSession);
+  const othersFn = useServerFn(logoutOtherDevices);
+  const [othersNote, setOthersNote] = useState("");
 
   useEffect(() => {
     if (seconds <= 0) return;
@@ -87,6 +92,17 @@ function LoginPage() {
   const enter = (to: Role) => {
     if (to === "owner") { setRole("owner"); setStep("done"); return; }
     navigate({ to: to === "cashier" ? "/cashier" : to === "partner" ? "/partner" : to === "accountant" ? "/accountant" : to === "administrator" ? "/administrator" : to === "engineer" ? "/engineer" : "/cabinet" });
+  };
+
+  // Постоянная сессия: если устройство уже входило, звонок не нужен — сразу в кабинет.
+  useEffect(() => {
+    sessionFn().then((s) => { if (s) { setPhone(formatPhone(s.phone)); enter(s.role); } }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const logout = async () => {
+    await logoutFn().catch(() => null);
+    setStep("phone"); setRole(null); setPhone(""); setOthersNote("");
   };
 
   useEffect(() => {
@@ -248,7 +264,9 @@ function LoginPage() {
               {role === "cashier" && <Link to="/cashier" className="mk-login-btn" style={{ marginTop: "1.5rem" }}>Открыть кабинет кассира</Link>}
               {role === "owner" && <Link to="/owner" className="mk-login-btn" style={{ marginTop: "1.5rem" }}>Открыть пространство «Хозяин»</Link>}
               {role === "owner" && <Link to="/cabinet" className="mk-login-btn mk-login-btn-ghost">Войти как клиент: кабинет директора</Link>}
-              <button type="button" className="mk-login-btn mk-login-btn-ghost" onClick={() => { setStep("phone"); setRole(null); setPhone(""); }}>Выйти</button>
+              <button type="button" className="mk-login-btn mk-login-btn-ghost" onClick={async () => { const r = await othersFn().catch(() => null); setOthersNote(r ? (r.closed ? `Завершено сеансов: ${r.closed}` : "Других активных устройств нет") : "Нет связи с сервером"); }}>Выйти на других устройствах</button>
+              {othersNote && <p className="mk-login-note" role="status">{othersNote}</p>}
+              <button type="button" className="mk-login-btn mk-login-btn-ghost" onClick={logout}>Выйти</button>
             </div>
           )}
         </section>

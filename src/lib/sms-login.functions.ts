@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { DEMO_CODE, normalizePhone, roleForPhone } from "./login";
 import { getRequestIP } from "@tanstack/react-start/server";
+import { startSession } from "./session.server";
 import { CODE_TTL_MS, addCallCheck, callCheckStatus, checkCode, randomCode, sendSms, signCode } from "./sms-login.server";
 
 const isDemo = (phone: string) => /^\+7900000000\d$/.test(phone);
@@ -43,6 +44,7 @@ export const verifyLoginCode = createServerFn({ method: "POST" })
     const r = await checkCode(secret, phone, data.code, data.token);
     if (r === "expired") return { ok: false as const, error: "Код устарел. Запросите новый" };
     if (r === "wrong") return { ok: false as const, error: "Код не подошёл. Проверьте последние 4 цифры номера, с которого звонили" };
+    await startSession(phone, role);
     return { ok: true as const, role };
   });
 
@@ -58,7 +60,7 @@ export const checkLoginCall = createServerFn({ method: "POST" })
     if (!secret || !apiId) return { ok: false as const, wait: false, error: "SMS-сервис ещё не подключён" };
     if ((await checkCode(secret, phone, `call:${data.checkId}`, data.token)) !== "ok") return { ok: false as const, wait: false, error: "Время вышло. Запросите вход заново" };
     const s = await callCheckStatus(apiId, data.checkId);
-    if (s === "ok") return { ok: true as const, role };
+    if (s === "ok") { await startSession(phone, role); return { ok: true as const, role }; }
     if (s === "wait") return { ok: false as const, wait: true, error: "" };
     return { ok: false as const, wait: false, error: "Время вышло. Запросите вход заново" };
   });

@@ -26,6 +26,7 @@ export type Database = {
           receipt_id: string
           store_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           created_at?: string
@@ -61,6 +62,7 @@ export type Database = {
           store_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           device_id: string
           evotor_user_id?: string | null
@@ -96,6 +98,7 @@ export type Database = {
           removed_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           api_token?: string | null
           deal_id?: number | null
@@ -131,6 +134,7 @@ export type Database = {
           name: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           balance?: number
           created_at?: string
@@ -146,6 +150,40 @@ export type Database = {
           id?: string
           name?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      mk_sessions: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          last_active_at: string
+          phone: string
+          role: string
+          token_hash: string
+          user_agent: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          last_active_at?: string
+          phone: string
+          role: string
+          token_hash: string
+          user_agent?: string | null
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          last_active_at?: string
+          phone?: string
+          role?: string
+          token_hash?: string
+          user_agent?: string | null
         }
         Relationships: []
       }
