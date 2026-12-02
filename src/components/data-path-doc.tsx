@@ -56,7 +56,7 @@ const sections: { n: string; items: string[] }[] = [
   },
 ];
 
-type Doc = { title: string; meta: string; file?: string; sections: { n: string; items: string[] }[] };
+type Doc = { title: string; meta: string; file?: string; sections: { n: string; items: string[]; pre?: string }[] };
 
 export const OFD_DOC_NAME = "Партнёрский API ОФД и изоляция клиентов";
 
@@ -404,6 +404,9 @@ const accountingSections: { n: string; items: string[] }[] = [
   ]},
 ];
 
+import { ARCH_DOC_NAME, archSections } from "./architecture-doc";
+export { ARCH_DOC_NAME };
+
 export const AUTH_DOC_NAME = "Авторизация клиентов: вход по звонку и постоянная сессия";
 
 const authSections: { n: string; items: string[] }[] = [
@@ -447,6 +450,7 @@ const authSections: { n: string; items: string[] }[] = [
 ];
 
 export const OWNER_DOCS: Record<string, Doc> = {
+  [ARCH_DOC_NAME]: { title: ARCH_DOC_NAME, meta: "Утверждено Анастасией Иващенко 2 декабря 2026. Версия 1.0.", sections: archSections },
   [AUTH_DOC_NAME]: { title: AUTH_DOC_NAME, meta: "Регламент «Мастер Касс». Версия 1.0, 2 декабря 2026.", sections: authSections },
   [REREG_DOC_NAME]: { title: REREG_DOC_NAME, meta: "Отчёт о проделанной работе «Мастер Касс». Версия 1.0, 16 ноября 2026.", file: "/downloads/kontrol-pereregistracii.docx", sections: reregSections },
   [ACCOUNTING_DOC_NAME]: { title: ACCOUNTING_DOC_NAME, meta: "Архитектурное решение «Мастер Касс». Версия 1.0, 6 ноября 2026.", sections: accountingSections },
@@ -477,6 +481,7 @@ async function buildDocx(doc: Doc): Promise<Blob> {
   ];
   for (const s of doc.sections) {
     children.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(s.n)] }));
+    if (s.pre) for (const line of s.pre.split("\n")) children.push(new Paragraph({ children: [new TextRun({ text: line, font: "Courier New", size: 16 })] }));
     for (const i of s.items) children.push(new Paragraph({ numbering: { reference: "b", level: 0 }, children: [new TextRun(i)] }));
   }
   const d = new Document({
@@ -565,6 +570,7 @@ export function DataPathDoc({ name, onClose }: { name: string | null; onClose: (
           {(doc?.sections ?? []).map((s) => (
             <section key={s.n}>
               <h3 className="text-base font-semibold">{s.n}</h3>
+              {s.pre && <pre className="mt-2 overflow-x-auto rounded-lg bg-muted p-3 text-[10px] leading-snug">{s.pre}</pre>}
               <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground">
                 {s.items.map((i) => <li key={i}>{i}</li>)}
               </ul>

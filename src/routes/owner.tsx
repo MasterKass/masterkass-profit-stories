@@ -4,7 +4,7 @@ import { FileText, Keyboard, Mic, Paperclip, Plus, Send, X } from "lucide-react"
 import { BackHome, LogoutButton } from "@/components/back-home";
 import { OwnerBoard } from "@/components/owner-dashboards";
 import { BreakevenPanel } from "@/components/breakeven-panel";
-import { DataPathDoc, FileDownload, ACCOUNTING_DOC_NAME, AUTH_DOC_NAME, REREG_DOC_NAME, AGENT_DOC_NAME, DIAG_DOC_NAME, LOYALTY_DOC_NAME, DATA_PATH_DOC_NAME, EVOTOR_DOC_NAME, FN_DOC_NAME, OFD_DOC_NAME, OWNER_DOCS } from "@/components/data-path-doc";
+import { DataPathDoc, FileDownload, ARCH_DOC_NAME, ACCOUNTING_DOC_NAME, AUTH_DOC_NAME, REREG_DOC_NAME, AGENT_DOC_NAME, DIAG_DOC_NAME, LOYALTY_DOC_NAME, DATA_PATH_DOC_NAME, EVOTOR_DOC_NAME, FN_DOC_NAME, OFD_DOC_NAME, OWNER_DOCS } from "@/components/data-path-doc";
 import { useServerFn } from "@tanstack/react-start";
 import { createFnReplacementTask, createLinkSilenceTask, getEvotorCabinet, troubleshootCashRegister } from "@/lib/evotor.functions";
 import { linkStatus, linkNeedsTask } from "@/lib/evotor";
@@ -41,6 +41,7 @@ const SECTIONS: Record<string, Doc[]> = {
     { name: "Фонд «Новая касса».pdf", date: "20 окт", note: "Модель накопления 750 ₽ в месяц" },
   ],
   Интеграции: [
+    { name: ARCH_DOC_NAME, date: "2 дек", note: "Утверждено: своя сервисная среда без Битрикс24, 3 потока продаж, 4 этапа внедрения" },
     { name: AUTH_DOC_NAME, date: "2 дек", note: "Первый вход по звонку SMS.ru, сессия на 365 дней, роли, выход" },
     { name: REREG_DOC_NAME, date: "16 ноя", note: "48 часов контроля после замены ФН, отказ ФНС, ФИАС, реквизиты и коды" },
     { name: ACCOUNTING_DOC_NAME, date: "6 ноя", note: "1С, «Управление ассортиментом» и «МойСклад»: только чтение, какие данные берём" },
