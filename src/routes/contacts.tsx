@@ -52,11 +52,8 @@ function ContactsPage() {
             <Building2 size={20} aria-hidden="true" />
             Реквизиты
           </h2>
+          <p className="mt-5 text-[17px] font-semibold">{REQUISITES.entity}</p>
           <dl className="mk-req-list">
-            <div>
-              <dt>ИП или ООО</dt>
-              <dd>{REQUISITES.entity}</dd>
-            </div>
             <div>
               <dt>ИНН</dt>
               <dd className="mk-req-mono">{REQUISITES.inn}</dd>
@@ -81,11 +78,6 @@ function ContactsPage() {
             </div>
           </dl>
         </section>
-
-        <p className="mt-8 text-[14px] leading-relaxed" style={{ color: "var(--mk-muted)" }}>
-          Эти же данные указаны в подвале сайта. Если нужно получить договор, счёт или закрывающие документы,
-          назовите номер телефона при звонке — подготовим и пришлём.
-        </p>
       </main>
       <div className="px-4 pb-6">
         <SiteFooter />
