@@ -116,13 +116,19 @@ function OwnerPage() {
         <h1 className="mk-own-title">Польза - Диалог - Развитие</h1>
 
         <section className="mk-card mk-cab-pulse" aria-label="Выручка компании">
-          <p className="mk-cab-kicker">Выручка сегодня · все клиенты</p>
+          <p className="mk-cab-kicker">Выручка за месяц · все клиенты</p>
           <p className="mk-cab-big">0 ₽</p>
           <p className="mk-cab-up">Оплат пока нет: приём оплат по карте подключается</p>
           <dl className="mk-cab-stats">
-            <div><dt>За месяц</dt><dd>0 ₽</dd></div>
+            <div><dt>Сегодня</dt><dd>0 ₽</dd></div>
             <div><dt>План месяца</dt><dd>0%</dd></div>
             <div><dt>Платящих клиентов</dt><dd>0</dd></div>
+          </dl>
+          <p className="mk-cab-kicker mt-5">На бесплатном периоде</p>
+          <dl className="mk-cab-stats mt-2">
+            <div><dt>Просто</dt><dd>0</dd></div>
+            <div><dt>Учёт</dt><dd>0</dd></div>
+            <div><dt>Контроль</dt><dd>0</dd></div>
           </dl>
         </section>
 
