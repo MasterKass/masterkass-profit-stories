@@ -2,13 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { DEMO_CODE, normalizePhone, roleForPhone } from "./login";
 import { getRequestIP } from "@tanstack/react-start/server";
-import { startSession } from "./session.server";
+import { loginSecret, startSession } from "./session.server";
 import { CODE_TTL_MS, addCallCheck, callCheckStatus, checkCode, randomCode, sendSms, signCode } from "./sms-login.server";
 
 const isDemo = (phone: string) => /^\+7900000000\d$/.test(phone);
 
 /** Ключ подписи кода: LOGIN_CODE_SECRET, а если его нет на сервере — выводится из SMS_RU_API_ID. */
-const codeSecret = () => process.env["LOGIN_CODE_SECRET"] || (process.env["SMS_RU_API_ID"] ? `mk-login|${process.env["SMS_RU_API_ID"]}` : "");
+const codeSecret = loginSecret;
 
 export const requestLoginCode = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ phone: z.string().max(30), via: z.enum(["call", "sms"]).default("call") }).parse(d))

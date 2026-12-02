@@ -32,6 +32,22 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
 });
 
+/** Ожидающий звонок хранится в sessionStorage: iPhone и Android могут выгрузить вкладку, пока человек звонит. */
+type Pending = { phone: string; token: string; call: { checkId: string; phone: string; pretty: string }; until: number };
+const PENDING_KEY = "mk_login_call";
+const PENDING_MS = 5 * 60 * 1000;
+function savePending(p: Pending | null) {
+  try { if (p) sessionStorage.setItem(PENDING_KEY, JSON.stringify(p)); else sessionStorage.removeItem(PENDING_KEY); } catch { /* приватный режим */ }
+}
+function loadPending(): Pending | null {
+  try {
+    const p = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? "null") as Pending | null;
+    if (p && p.until > Date.now() && p.call?.checkId) return p;
+  } catch { /* повреждённая запись */ }
+  savePending(null);
+  return null;
+}
+
 function LoginPage() {
   const [step, setStep] = useState<"phone" | "code" | "done">("phone");
   const [phone, setPhone] = useState("");
@@ -76,7 +92,9 @@ function LoginPage() {
       const r = await requestFn({ data: { phone: n, via: how } });
       if (!r.ok) { setPhoneError(r.error); setCodeError(r.error); return; }
       setToken(r.token);
-      setCall("checkId" in r && r.checkId ? { checkId: r.checkId, phone: r.callPhone, pretty: r.callPhonePretty } : null);
+      const c = "checkId" in r && r.checkId ? { checkId: r.checkId, phone: r.callPhone, pretty: r.callPhonePretty } : null;
+      setCall(c);
+      savePending(c ? { phone: n, token: r.token, call: c, until: Date.now() + PENDING_MS } : null);
     } catch {
       setPhoneError("Не удалось отправить код. Попробуйте позже");
       return;
@@ -90,13 +108,20 @@ function LoginPage() {
   };
 
   const enter = (to: Role) => {
+    savePending(null);
     if (to === "owner") { setRole("owner"); setStep("done"); return; }
     navigate({ to: to === "cashier" ? "/cashier" : to === "partner" ? "/partner" : to === "accountant" ? "/accountant" : to === "administrator" ? "/administrator" : to === "engineer" ? "/engineer" : "/cabinet" });
   };
 
   // Постоянная сессия: если устройство уже входило, звонок не нужен — сразу в кабинет.
   useEffect(() => {
-    sessionFn().then((s) => { if (s) { setPhone(formatPhone(s.phone)); enter(s.role); } }).catch(() => {});
+    // Если телефон перезагрузил вкладку во время звонка, продолжаем ждать подтверждения того же звонка.
+    const resume = () => {
+      const p = loadPending();
+      if (!p) return;
+      setPhone(formatPhone(p.phone)); setToken(p.token); setCall(p.call); setVia("call"); setStep("code");
+    };
+    sessionFn().then((s) => { if (s) { setPhone(formatPhone(s.phone)); enter(s.role); } else resume(); }).catch(resume);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -123,7 +148,7 @@ function LoginPage() {
       ]);
       if (stop || mine !== round) return;
       if (r?.ok) { stop = true; enter(r.role); return; }
-      if (r && !r.wait) { setCodeError(r.error); return; }
+      if (r && !r.wait) { savePending(null); setCodeError(r.error); return; }
       schedule(document.visibilityState === "visible" ? 2000 : 3000);
     }
     const wake = () => { if (document.visibilityState === "visible") { round++; schedule(0); } };
@@ -207,7 +232,7 @@ function LoginPage() {
               {codeError ? <p className="mk-login-error" role="alert">{codeError}</p> : <p className="mk-login-note" role="status">Ждём ваш звонок…</p>}
               <div className="mk-login-links">
                 <button type="button" onClick={() => sendCode(phone, "sms")}>Получить код в SMS</button>
-                <button type="button" onClick={() => setStep("phone")}>Изменить номер</button>
+                <button type="button" onClick={() => { savePending(null); setStep("phone"); }}>Изменить номер</button>
               </div>
             </>
           )}
@@ -241,7 +266,7 @@ function LoginPage() {
                     <button type="button" onClick={() => sendCode(phone, "sms")}>Получить код в SMS</button>
                   </>
                 )}
-                <button type="button" onClick={() => setStep("phone")}>Изменить номер</button>
+                <button type="button" onClick={() => { savePending(null); setStep("phone"); }}>Изменить номер</button>
               </div>
             </>
           )}
@@ -264,7 +289,7 @@ function LoginPage() {
               {role === "cashier" && <Link to="/cashier" className="mk-login-btn" style={{ marginTop: "1.5rem" }}>Открыть кабинет кассира</Link>}
               {role === "owner" && <Link to="/owner" className="mk-login-btn" style={{ marginTop: "1.5rem" }}>Открыть пространство «Хозяин»</Link>}
               {role === "owner" && <Link to="/cabinet" className="mk-login-btn mk-login-btn-ghost">Войти как клиент: кабинет директора</Link>}
-              <button type="button" className="mk-login-btn mk-login-btn-ghost" onClick={async () => { const r = await othersFn().catch(() => null); setOthersNote(r ? (r.closed ? `Завершено сеансов: ${r.closed}` : "Других активных устройств нет") : "Нет связи с сервером"); }}>Выйти на других устройствах</button>
+              <button type="button" className="mk-login-btn mk-login-btn-ghost" onClick={async () => { const r = await othersFn().catch(() => null); setOthersNote(!r ? "Нет связи с сервером" : r.closed === null ? "Не удалось завершить другие сеансы, попробуйте позже" : r.closed ? `Завершено сеансов: ${r.closed}` : "Других активных устройств нет"); }}>Выйти на других устройствах</button>
               {othersNote && <p className="mk-login-note" role="status">{othersNote}</p>}
               <button type="button" className="mk-login-btn mk-login-btn-ghost" onClick={logout}>Выйти</button>
             </div>
