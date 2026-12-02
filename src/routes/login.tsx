@@ -92,21 +92,25 @@ function LoginPage() {
   useEffect(() => {
     if (step !== "code" || via !== "call" || !call) return;
     let stop = false;
-    let busyCheck = false;
+    let round = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const schedule = (ms: number) => { clearTimeout(timer); timer = setTimeout(tick, ms); };
-    // Смартфон замораживает вкладку на время звонка, поэтому при возврате в браузер проверяем сразу.
+    // Смартфон замораживает вкладку на время звонка: запрос, начатый перед звонком, может «повиснуть».
+    // Поэтому каждый запрос ограничен по времени, а при возврате в браузер старый запрос забывается и проверка идёт заново.
     async function tick() {
-      if (stop || busyCheck) return;
-      busyCheck = true;
-      const r = await checkCallFn({ data: { phone: normalizePhone(phone) ?? "", checkId: call!.checkId, token } }).catch(() => null);
-      busyCheck = false;
       if (stop) return;
+      const mine = ++round;
+      const limit = new Promise<null>((res) => setTimeout(() => res(null), 6000));
+      const r = await Promise.race([
+        checkCallFn({ data: { phone: normalizePhone(phone) ?? "", checkId: call!.checkId, token } }).catch(() => null),
+        limit,
+      ]);
+      if (stop || mine !== round) return;
       if (r?.ok) { stop = true; enter(r.role); return; }
       if (r && !r.wait) { setCodeError(r.error); return; }
-      schedule(3000);
+      schedule(document.visibilityState === "visible" ? 2000 : 3000);
     }
-    const wake = () => { if (document.visibilityState === "visible") schedule(0); };
+    const wake = () => { if (document.visibilityState === "visible") { round++; schedule(0); } };
     document.addEventListener("visibilitychange", wake);
     window.addEventListener("focus", wake);
     window.addEventListener("pageshow", wake);
@@ -182,7 +186,7 @@ function LoginPage() {
           {step === "code" && via === "call" && call && (
             <>
               <h1 id="login-title" className="mk-login-title">Позвоните на этот номер</h1>
-              <p className="mk-login-note">Позвоните с номера {phone}. Звонок бесплатный и сбросится сам, после этого кабинет откроется автоматически.</p>
+              <p className="mk-login-note">Позвоните с номера {phone}. Звонок бесплатный. Как только робот скажет «Вы авторизованы», сбросьте звонок и вернитесь в браузер — кабинет откроется автоматически.</p>
               <a href={`tel:${call.phone}`} className="mk-login-btn" style={{ marginTop: "1rem" }}>{call.pretty}<ArrowUpRight aria-hidden="true" /></a>
               {codeError ? <p className="mk-login-error" role="alert">{codeError}</p> : <p className="mk-login-note" role="status">Ждём ваш звонок…</p>}
               <div className="mk-login-links">
