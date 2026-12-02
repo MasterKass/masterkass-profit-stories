@@ -1111,20 +1111,17 @@ a.mk-tariff-cta { text-decoration: none; }
 .mk-contacts-intro { color: var(--mk-muted); line-height: 1.65; }
 .mk-contacts-phone { margin-top: 1.25rem; font-size: 1.25rem; font-weight: 600; }
 .mk-contacts-region { margin-top: 2.5rem; }
-.mk-contacts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin-top: 1rem; }
-.mk-contacts-city { height: auto; min-height: 4.5rem; padding: .9rem .75rem; justify-content: flex-start; white-space: normal; text-align: left; border: 1px solid var(--mk-border); border-radius: 8px; background: var(--mk-surface); color: var(--mk-fg); box-shadow: none; }
-.mk-contacts-city span { min-width: 0; overflow-wrap: anywhere; line-height: 1.45; }
-.mk-contacts-city svg { color: var(--mk-muted); }
-.mk-contacts-city svg:last-child { margin-left: auto; }
-.mk-contacts-city:hover, .mk-contacts-call:hover { background: var(--mk-bubble); color: var(--mk-fg); border-color: var(--mk-fg); }
+.mk-contacts-list { display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; margin-top: .9rem; }
+.mk-contacts-city { appearance: none; background: none; border: 0; padding: .5rem 0; font: inherit; font-size: 1.05rem; font-weight: 700; letter-spacing: -.015em; color: var(--mk-fg); text-align: left; cursor: pointer; border-radius: 6px; }
+.mk-contacts-city:hover { text-decoration: underline; text-underline-offset: 4px; }
+.mk-contacts-city:focus-visible { outline: 2px solid var(--mk-fg); outline-offset: 3px; }
+.mk-contacts-call:hover { background: var(--mk-bubble); color: var(--mk-fg); border-color: var(--mk-fg); }
 .mk-contacts-dialog { width: calc(100% - 2rem); max-width: 28rem; border: 1px solid var(--mk-border); border-radius: 8px; padding: 2rem 1.5rem 1.5rem; }
 .mk-contacts-dialog-title { font-size: 1.5rem; line-height: 1.3; padding-right: 1.25rem; }
-.mk-contacts-address { display: flex; align-items: flex-start; gap: .65rem; padding: 1rem 0; border-top: 1px solid var(--mk-border); }
-.mk-contacts-address svg { flex-shrink: 0; margin-top: .2rem; color: var(--mk-muted); }
+.mk-contacts-address { padding: 1rem 0; border-top: 1px solid var(--mk-border); font-weight: 600; }
 .mk-contacts-call { height: 3rem; background: var(--mk-surface); border-color: var(--mk-border); color: var(--mk-fg); box-shadow: none; }
 .mk-contacts-requisites { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--mk-border); color: var(--mk-muted); font-size: .8rem; line-height: 1.8; }
 @media (min-width: 768px) {
-  .mk-contacts-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .mk-contacts-city { padding: 1rem; }
+  .mk-contacts-list { gap: .2rem 2rem; }
   .mk-contacts-requisites { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
 }

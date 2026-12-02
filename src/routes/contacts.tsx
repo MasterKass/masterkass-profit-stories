@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { MapPin, Phone, ArrowUpRight } from "lucide-react";
+import { Phone } from "lucide-react";
 import { BackHome } from "@/components/back-home";
 import { SiteFooter } from "@/components/home-sections";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,7 @@ const REGIONS = [
     name: "Ростовская область",
     cities: ["Ростов-на-Дону", "Батайск", "Аксай", "Азов", "Таганрог", "Новочеркасск", "Шахты", "Новошахтинск", "Каменск-Шахтинский", "Белая Калитва", "Волгодонск", "Сальск", "Зерноград", "Егорлыкская", "Семикаракорск"],
   },
-  { name: "Краснодарский край", cities: ["Кущёвская", "Каневская", "Ейск", "Краснодар"] },
+  { name: "Краснодарский край", cities: ["Краснодар", "Ейск", "Каневская", "Кущёвская"] },
 ];
 
 export const Route = createFileRoute("/contacts")({
@@ -61,15 +61,13 @@ function ContactsPage() {
         {REGIONS.map((region) => (
           <section key={region.name} className="mk-contacts-region" aria-label={region.name}>
             <h2 className="text-xl font-semibold">{region.name}</h2>
-            <div className="mk-contacts-grid">
+            <div className="mk-contacts-list">
               {region.cities.map((city) => (
                 <Dialog key={city}>
                   <DialogTrigger asChild>
-                    <Button variant="outline" className="mk-contacts-city">
-                      <MapPin aria-hidden="true" />
-                      <span>{city}</span>
-                      <ArrowUpRight aria-hidden="true" />
-                    </Button>
+                    <button type="button" className="mk-contacts-city">
+                      {city}
+                    </button>
                   </DialogTrigger>
                   <DialogContent className="mk-page mk-contacts-dialog">
                     <DialogTitle className="mk-contacts-dialog-title">{city}</DialogTitle>
@@ -77,10 +75,7 @@ function ContactsPage() {
                       Подключение онлайн-касс, выезд инженера и поддержка
                     </DialogDescription>
                     {city === "Ростов-на-Дону" && (
-                      <div className="mk-contacts-address">
-                        <MapPin size={20} aria-hidden="true" />
-                        <p>{REQUISITES.address}</p>
-                      </div>
+                      <p className="mk-contacts-address">{REQUISITES.address}</p>
                     )}
                     <Button asChild variant="outline" className="mk-contacts-call">
                       <a href={`tel:+${REQUISITES.phoneDigits}`}>
