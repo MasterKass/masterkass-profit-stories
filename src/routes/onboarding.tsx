@@ -10,6 +10,7 @@ import { SERVICE_TARIFFS } from "@/lib/tariffs";
 import { validateRequest, type RequestErrors } from "@/lib/request";
 import { submitServiceRequest, updateTrialDeal } from "@/lib/request.functions";
 import { linkEvotorInstall } from "@/lib/evotor-link.functions";
+import { saveOnboardingClient } from "@/lib/clients.functions";
 
 type Search = { tariff?: string | undefined; ref?: string | undefined };
 
@@ -53,6 +54,8 @@ function Onboarding() {
   const submit = useServerFn(submitServiceRequest);
   const update = useServerFn(updateTrialDeal);
   const link = useServerFn(linkEvotorInstall);
+  const saveClient = useServerFn(saveOnboardingClient);
+  const asTone = (t?: string) => (t === "cyan" || t === "lime" || t === "amber" ? t : undefined);
   const [checking, setChecking] = useState(false);
   const [linkErr, setLinkErr] = useState("");
   const checkLink = async () => {
@@ -89,6 +92,7 @@ function Onboarding() {
     const r = validateRequest({ phone, email });
     if (!r.ok) return setErrors(r.errors);
     setErrors({}); setFailed(false); setSending(true);
+    saveClient({ data: { phone: r.value.phone, email: r.value.email, tariff: asTone(tone), source: tone ? "Карточка тарифа" : "Подключение с сайта" } }).catch(() => {});
     try {
       const res = await submit({ data: { phone, email, tariff: tone ? findTariff(tone).name : undefined, source: tone ? "Карточка тарифа" : "Подключение с сайта", ref: ref ?? undefined } });
       // ВРЕМЕННО: пока Битрикс24 отклоняет запись, пропускаем клиента дальше без сделки.
@@ -107,7 +111,7 @@ function Onboarding() {
     } finally { setSending(false); }
   };
 
-  const pickTariff = (t: string) => { setTone(t); move("tariff", t); setStep(2); };
+  const pickTariff = (t: string) => { setTone(t); move("tariff", t); if (phone) saveClient({ data: { phone, tariff: asTone(t) } }).catch(() => {}); setStep(2); };
   const openAccess = () => setCash("access");
   const waitInstall = () => setCash("linking");
   const finish = () => { move("started", tone); sessionStorage.removeItem(TRIAL_KEY); setStep(3); };

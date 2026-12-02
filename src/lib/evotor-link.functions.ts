@@ -26,5 +26,7 @@ export const linkEvotorInstall = createServerFn({ method: "POST" })
         .eq("evotor_user_id", hit.evotor_user_id).is("phone", null);
       if (e) { console.error("link update", e); return { ok: false as const, error: "Не удалось сохранить привязку" }; }
     }
+    try { const { startTrial } = await import("./clients.server"); await startTrial(data.phone, hit.evotor_user_id); }
+    catch (e) { console.error("start trial", e instanceof Error ? e.message : e); }
     return { ok: true as const };
   });

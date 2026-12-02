@@ -51,6 +51,31 @@ export type Database = {
         }
         Relationships: []
       }
+      mk_clients: {
+        Row: {
+          created_at: string
+          email: string | null
+          phone: string
+          source: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email?: string | null
+          phone: string
+          source?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          phone?: string
+          source?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       mk_devices: {
         Row: {
           device_id: string
@@ -186,6 +211,51 @@ export type Database = {
           user_agent?: string | null
         }
         Relationships: []
+      }
+      mk_subscriptions: {
+        Row: {
+          client_phone: string
+          created_at: string
+          evotor_user_id: string | null
+          id: string
+          status: string
+          tariff: string
+          trial_ends_at: string | null
+          trial_started_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_phone: string
+          created_at?: string
+          evotor_user_id?: string | null
+          id?: string
+          status?: string
+          tariff?: string
+          trial_ends_at?: string | null
+          trial_started_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          client_phone?: string
+          created_at?: string
+          evotor_user_id?: string | null
+          id?: string
+          status?: string
+          tariff?: string
+          trial_ends_at?: string | null
+          trial_started_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mk_subscriptions_client_phone_fkey"
+            columns: ["client_phone"]
+            isOneToOne: true
+            referencedRelation: "mk_clients"
+            referencedColumns: ["phone"]
+          },
+        ]
       }
     }
     Views: {

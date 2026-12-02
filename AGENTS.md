@@ -29,3 +29,4 @@
 - Pending call-login state and the last entered phone live in localStorage (not sessionStorage), and a restored pending call is checked immediately, because Xiaomi/MIUI kills the browser tab while the dialer is open.
 - The owner space (/owner, src/components/owner-dashboards.tsx) shows only real figures; until a data source is wired (Bitrix24, Evotor, card payments) values stay at zero, never invented, so the owners see the true picture.
 - Regional contacts use a declarative city list and shared dialog on /contacts; render office addresses only when provided so expansion needs no page redesign or fabricated locations.
+- Clients and subscriptions live in mk_clients/mk_subscriptions (phone digits-only via normPhone); onboarding saves tariff, linkEvotorInstall starts the 30-day period once via src/lib/clients.server.ts, and /owner reads counts through owner-session-checked getOwnerTrialCounts, so the funnel no longer depends on Bitrix24.

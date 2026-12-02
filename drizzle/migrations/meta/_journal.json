@@ -36,6 +36,13 @@
       "when": 1796203142604,
       "tag": "0004_create_mk_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796235335477,
+      "tag": "0005_clients_subscriptions",
+      "breakpoints": true
     }
   ]
 }

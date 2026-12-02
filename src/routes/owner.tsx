@@ -9,6 +9,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { createFnReplacementTask, createLinkSilenceTask, getEvotorCabinet, troubleshootCashRegister } from "@/lib/evotor.functions";
 import { linkStatus, linkNeedsTask } from "@/lib/evotor";
 import { useQuery } from "@tanstack/react-query";
+import { getOwnerTrialCounts } from "@/lib/clients.functions";
 
 export const Route = createFileRoute("/owner")({
   head: () => ({
@@ -89,6 +90,9 @@ const SECTIONS: Record<string, Doc[]> = {
 };
 
 function OwnerPage() {
+  const loadTrials = useServerFn(getOwnerTrialCounts);
+  const { data: trialRes } = useQuery({ queryKey: ["owner-trials"], queryFn: () => loadTrials(), refetchInterval: 60000 });
+  const trials = trialRes?.counts;
   const [docs, setDocs] = useState(SECTIONS);
   const [tab, setTab] = useState("Маркетинг");
   const [docOpen, setDocOpen] = useState<string | null>(null);
@@ -127,9 +131,9 @@ function OwnerPage() {
           </dl>
           <p className="mk-cab-kicker mt-5">На бесплатном периоде</p>
           <dl className="mk-cab-stats mt-2">
-            <div><dt>Просто</dt><dd>0</dd></div>
-            <div><dt>Учёт</dt><dd>0</dd></div>
-            <div><dt>Контроль</dt><dd>0</dd></div>
+            <div><dt>Просто</dt><dd>{trials?.cyan ?? 0}</dd></div>
+            <div><dt>Учёт</dt><dd>{trials?.lime ?? 0}</dd></div>
+            <div><dt>Контроль</dt><dd>{trials?.amber ?? 0}</dd></div>
           </dl>
         </section>
 
