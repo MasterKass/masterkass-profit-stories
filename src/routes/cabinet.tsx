@@ -4,6 +4,8 @@ import {
   ChevronDown, Wallet, HeartHandshake, FileSignature, Package, Users, MonitorSmartphone, Landmark, Mic, Sparkles,  Settings2, ShieldCheck,
 } from "lucide-react";
 import { LoyaltyAdmin, LoyaltySettings } from "@/components/loyalty-admin";
+import { DirectorFinance, useStoreCosts } from "@/components/director-finance";
+import { storeBreakeven, breakevenDay } from "@/lib/store-breakeven";
 import { CareHistory } from "@/components/care-history";
 import { BackHome } from "@/components/back-home";
 import { BrandMark } from "@/components/brand-mark";
@@ -36,7 +38,7 @@ export const Route = createFileRoute("/cabinet")({
 type Section = { id: string; title: string; icon: typeof Wallet; summary: string; rows: [string, string][] };
 
 const SECTIONS: Section[] = [
-  { id: "finance", title: "Финансы", icon: Wallet, summary: "Месяц: 1 240 000 ₽ · план выполнен на 82%", rows: [
+  { id: "finance", title: "Финансы", icon: Wallet, summary: "Периоды, наличные и безнал, точка безубыточности", rows: [
     ["Выручка за месяц", "1 240 000 ₽"], ["План на месяц", "1 510 000 ₽"], ["Средний чек за неделю", "648 ₽"],
     ["Ближайший платёж", "ОФД, 1 800 ₽ · 12 ноября"], ["Фонд «Новая касса»", "накоплено 4 500 ₽"],
   ] },
@@ -70,6 +72,14 @@ function Cabinet() {
   const linkBad = !!link && link.level !== "ok";
   // Реальная касса: тревога только по реальным данным. Демо: примеры всегда показывают тревогу.
   const attn = live?.ok ? fnAlert || linkBad : true;
+  const [costs] = useStoreCosts();
+  const now = new Date();
+  const dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const dom = now.getDate();
+  const monthName = ["январе","феврале","марте","апреле","мае","июне","июле","августе","сентябре","октябре","ноябре","декабре"][now.getMonth()];
+  const MONTH_REV = 1240000, MONTH_PLAN = 1510000, TODAY_REV = 48650;
+  const be = storeBreakeven(costs, dim);
+  const beWhen = be.month ? breakevenDay(MONTH_REV, dom, be.month, dim) : null;
   return (
     <main className="mk-page mk-cab min-h-screen">
       <BackHome />
@@ -97,6 +107,7 @@ function Cabinet() {
               {live.summary.day ? `Выручка за ${fmtDay(live.summary.day)}` : "Продаж за 14 дней нет"}
               {live.summary.refunds ? ` · возвратов: ${live.summary.refunds}` : ""}
             </p>
+            {be.day && <p className="mk-cab-beday">{live.summary.revenue >= be.day ? `Порог дня ${rub(be.day)} пройден — дальше чистая прибыль` : `До порога дня ${rub(be.day)} осталось ${rub(be.day - live.summary.revenue)}`}</p>}
             <dl className="mk-cab-stats">
               <div><dt>Чеков</dt><dd className="mk-cab-num">{live.summary.receipts}</dd></div>
               <div><dt>Средний чек</dt><dd className="mk-cab-num">{rub(live.summary.avgCheck)}</dd></div>
@@ -108,6 +119,12 @@ function Cabinet() {
             {isLoading && <p className="mk-cab-kicker">Загружаем данные кассы…</p>}
             <p className="mk-cab-big">48 650 ₽</p>
             <p className="mk-cab-up">{live && !live.ok ? live.error : "+12% к прошлому вторнику"}</p>
+            {be.day && <p className="mk-cab-beday">{TODAY_REV >= be.day ? `Порог дня ${rub(be.day)} пройден — дальше чистая прибыль` : `До порога дня ${rub(be.day)} осталось ${rub(be.day - TODAY_REV)}`}</p>}
+            <div className="mk-cab-month">
+              <p>В {monthName}: <b>{rub(MONTH_REV)}</b> из {rub(MONTH_PLAN)} · {Math.round((MONTH_REV / MONTH_PLAN) * 100)}% плана</p>
+              <div className="mk-fin-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, (MONTH_REV / MONTH_PLAN) * 100)}%` }} /></div>
+              {be.month && beWhen && <p className="mk-cab-muted">{beWhen.reached ? `Точка безубыточности ${rub(be.month)} пройдена — месяц уже в плюсе` : beWhen.day ? `Безубыточность ${rub(be.month)}: при текущем темпе выйдете в плюс ${beWhen.day}-го` : `Безубыточность ${rub(be.month)}: при текущем темпе в этом месяце не достигается`}</p>}
+            </div>
             <dl className="mk-cab-stats">
               <div><dt>Чеков</dt><dd className="mk-cab-num">73</dd></div>
               <div><dt>Средний чек</dt><dd className="mk-cab-num">665 ₽</dd></div>
@@ -183,7 +200,8 @@ function Cabinet() {
                 </button>
                 {isOpen && s.id === "loyalty" && <LoyaltyAdmin />}
                 {isOpen && s.id === "settings" && <LoyaltySettings />}
-                {isOpen && s.id !== "loyalty" && s.id !== "settings" && (
+                {isOpen && s.id === "finance" && <DirectorFinance demo={!!live?.ok} daysInMonth={dim} dayOfMonth={dom} monthRevenue={MONTH_REV} />}
+                {isOpen && s.id !== "loyalty" && s.id !== "settings" && s.id !== "finance" && (
                   <dl className="mk-cab-rows">
                     {s.id === "equipment" && live?.ok && (<>
               {live.devices.map((d) => (

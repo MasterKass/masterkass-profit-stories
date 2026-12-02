@@ -1036,3 +1036,20 @@ a.mk-tariff-cta { text-decoration: none; }
   .welcome-brand { font-size: 30px; }
   .welcome-brand .welcome-logo { width: 56px; height: 56px; }
 }
+
+/* Кабинет директора: финансы и безубыточность */
+.mk-fin-tabs { display: flex; gap: 4px; margin: 0 1.1rem .5rem; padding: 4px; border-radius: 12px; background: var(--mk-bg); overflow-x: auto; }
+.mk-fin-tabs button { flex: 1; padding: .5rem .6rem; border-radius: 9px; font-size: 13.5px; font-weight: 600; color: var(--mk-muted); white-space: nowrap; }
+.mk-fin-tabs button[aria-selected="true"] { background: var(--mk-surface); color: var(--mk-fg); box-shadow: 0 1px 3px oklch(0 0 0 / .12); }
+.mk-fin-be { margin: 0 1.1rem 1rem; padding: 1rem; border-radius: 14px; background: var(--mk-bg); }
+.mk-fin-be-big { font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+.mk-fin-be-big small { font-size: 13px; font-weight: 500; color: var(--mk-muted); }
+.mk-fin-bar { height: 8px; margin: .6rem 0 .4rem; border-radius: 99px; background: var(--mk-border); overflow: hidden; }
+.mk-fin-bar span { display: block; height: 100%; border-radius: inherit; background: var(--mk-fg); }
+.mk-fin-form { display: grid; gap: .6rem; margin-top: .75rem; }
+.mk-fin-form label { display: grid; gap: 4px; font-size: 13px; color: var(--mk-muted); }
+.mk-fin-form input { padding: .6rem .75rem; border-radius: 10px; border: 1px solid var(--mk-border); background: var(--mk-surface); color: var(--mk-fg); font-size: 16px; }
+.mk-cab-month { margin-top: 1rem; padding: .75rem; border-radius: 12px; background: var(--mk-surface); }
+.mk-cab-month p { font-size: 14px; }
+.mk-cab-month .mk-fin-bar { background: var(--mk-bg); }
+.mk-cab-beday { margin-top: .5rem; font-size: 13.5px; font-weight: 600; }
