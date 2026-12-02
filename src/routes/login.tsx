@@ -33,7 +33,7 @@ export const Route = createFileRoute("/login")({
 });
 
 /** Ожидающий звонок хранится в localStorage: Xiaomi и другие Android выгружают и перезапускают вкладку, пока человек звонит, и sessionStorage при этом стирается. */
-type Pending = { phone: string; token: string; call: { checkId: string; phone: string; pretty: string }; until: number };
+type Pending = { phone: string; token: string; via?: "call" | "sms"; call: { checkId: string; phone: string; pretty: string } | null; until: number };
 const PENDING_KEY = "mk_login_call";
 const PENDING_MS = 5 * 60 * 1000;
 const PHONE_KEY = "mk_login_phone";
@@ -48,7 +48,7 @@ function loadPending(): Pending | null {
   try {
     const raw = localStorage.getItem(PENDING_KEY) ?? sessionStorage.getItem(PENDING_KEY);
     const p = JSON.parse(raw ?? "null") as Pending | null;
-    if (p && p.until > Date.now() && p.call?.checkId) return p;
+    if (p && p.until > Date.now() && p.token && (p.call?.checkId || p.via === "sms")) return p;
   } catch { /* повреждённая запись */ }
   savePending(null);
   return null;
@@ -103,7 +103,8 @@ function LoginPage() {
       setToken(r.token);
       const c = "checkId" in r && r.checkId ? { checkId: r.checkId, phone: r.callPhone, pretty: r.callPhonePretty } : null;
       setCall(c);
-      savePending(c ? { phone: n, token: r.token, call: c, until: Date.now() + PENDING_MS } : null);
+      // SMS-код тоже переживает выгрузку вкладки, пока человек открывает сообщения.
+      savePending(c || how === "sms" ? { phone: n, token: r.token, via: c ? "call" : "sms", call: c, until: Date.now() + PENDING_MS } : null);
       if (!isDemoPhone(n)) { try { localStorage.setItem(PHONE_KEY, n); } catch { /* приватный режим */ } }
     } catch {
       setPhoneError("Не удалось отправить код. Попробуйте позже");
@@ -133,8 +134,8 @@ function LoginPage() {
         try { const last = localStorage.getItem(PHONE_KEY); if (last) setPhone((cur) => cur || formatPhone(last)); } catch { /* приватный режим */ }
         return;
       }
-      resumed.current = true;
-      setPhone(formatPhone(p.phone)); setToken(p.token); setCall(p.call); setVia("call"); setStep("code");
+      resumed.current = Boolean(p.call);
+      setPhone(formatPhone(p.phone)); setToken(p.token); setCall(p.call); setVia(p.call ? "call" : "sms"); setStep("code");
     };
     sessionFn().then((s) => { if (s) { setPhone(formatPhone(s.phone)); enter(s.role); } else resume(); }).catch(resume);
     // eslint-disable-next-line react-hooks/exhaustive-deps
