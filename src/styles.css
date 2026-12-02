@@ -4,6 +4,35 @@
 
 @custom-variant dark (&:is(.dark *));
 
+.mk-account { letter-spacing: 0; }
+.mk-account p { letter-spacing: 0; }
+.mk-account-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-bottom: 32px; font-weight: 600; }
+.mk-account-title { display: flex; align-items: center; gap: 18px; padding: 12px 0 32px; }
+.mk-account-title h1 { font-size: 32px; line-height: 1.15; font-weight: 600; }
+.mk-account-eyebrow { color: var(--mk-muted); font-size: 13px; margin-bottom: 8px; }
+.mk-account-avatar { display: grid; place-items: center; width: 60px; height: 60px; flex-shrink: 0; border: 1px solid var(--mk-border); border-radius: 50%; background: var(--mk-surface); }
+.mk-account-nav { display: flex; flex-wrap: wrap; gap: 24px; padding: 16px 0; border-block: 1px solid var(--mk-border); font-size: 14px; }
+.mk-account-nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
+.mk-account-section { padding: 32px 0; border-bottom: 1px solid var(--mk-border); scroll-margin-top: 24px; }
+.mk-account-section h2 { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 600; margin-bottom: 22px; }
+.mk-account-details { display: grid; gap: 18px; }
+.mk-account-details > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; font-size: 14px; }
+.mk-account-details dt { color: var(--mk-fg); }
+.mk-account-details dd { color: var(--mk-muted); overflow-wrap: anywhere; }
+.mk-account-details .mk-account-value { color: var(--mk-fg); }
+.mk-account-empty { padding: 20px 0 24px; }
+.mk-account-empty p { color: var(--mk-muted); font-size: 14px; margin-bottom: 12px; }
+.mk-account-empty .mk-account-empty-title { color: var(--mk-fg); font-size: 18px; font-weight: 500; }
+.mk-account-link, .mk-account-profile-link { color: var(--mk-fg); border-color: var(--mk-border); background: transparent; box-shadow: none; }
+.mk-account-link:hover, .mk-account-profile-link:hover { background: var(--mk-surface); color: var(--mk-fg); }
+.mk-account-profile-link { border-radius: 50%; border: 1px solid var(--mk-border); flex-shrink: 0; }
+@media (max-width: 480px) {
+  .mk-account-title h1 { font-size: 26px; }
+  .mk-account-title { gap: 12px; }
+  .mk-account-nav { gap: 18px; }
+  .mk-account-details > div { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+}
+
 /*
  * Design system definition.
  *

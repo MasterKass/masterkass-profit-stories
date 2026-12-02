@@ -1,13 +1,14 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
-  ChevronDown, Wallet, HeartHandshake, FileSignature, Package, Users, MonitorSmartphone, Landmark, Mic, Sparkles,  Settings2, ShieldCheck,
+  ChevronDown, Wallet, HeartHandshake, FileSignature, Package, Users, MonitorSmartphone, Landmark, Mic, Sparkles,  Settings2, ShieldCheck, UserRound,
 } from "lucide-react";
 import { LoyaltyAdmin, LoyaltySettings } from "@/components/loyalty-admin";
 import { DirectorFinance, useStoreCosts } from "@/components/director-finance";
 import { storeBreakeven, breakevenDay } from "@/lib/store-breakeven";
 import { CareHistory } from "@/components/care-history";
 import { BackHome } from "@/components/back-home";
+import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/brand-mark";
 import { useQuery } from "@tanstack/react-query";
 import { getEvotorCabinet } from "@/lib/evotor.functions";
@@ -93,6 +94,7 @@ function Cabinet() {
             </div>
           </div>
           <div className="mk-cab-headr">
+            <Button asChild variant="ghost" size="icon" className="mk-account-profile-link"><Link to="/account" aria-label="Учётная запись" title="Учётная запись"><UserRound /></Link></Button>
             <span className="mk-cab-units"><Sparkles size={14} aria-hidden="true" />1 300 AI-юнитов</span>
             <button type="button" className="mk-cab-light" data-level={attn ? "warn" : "ok"} onClick={() => document.getElementById("attn")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
               <span className="mk-link-dot" data-level={attn ? "warn" : "ok"} aria-hidden="true" />{attn ? "Требует внимания" : "Всё в порядке"}

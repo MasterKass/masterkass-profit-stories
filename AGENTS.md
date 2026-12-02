@@ -24,3 +24,4 @@
 - Эвотор: чеки на /api/public/evotor/receipts (токен EVOTOR_WEBHOOK_TOKEN), расчёт баллов в src/lib/evotor-receipt.ts; балансы МК Бонус хранятся в mk_guests, история в mk_bonus_ops; один чек меняет баланс один раз (функция mk_apply_bonus); баланс для кассы — /api/public/mk-bonus/balance.
 - МК Бонус для кассы: списание через /api/public/mk-bonus/redeem (функция mk_redeem_bonus, requestId защищает от двойного списания), лимит в src/lib/mk-bonus.ts; подключения Эвотора — /api/public/evotor/events (mk_evotor_accounts), кассы — /api/public/evotor/devices (mk_devices); все адреса проверяют EVOTOR_WEBHOOK_TOKEN.
 - Persist validated, normalized contacts in trial sessions and resume past contacts only with a valid phone; this keeps every signup entry path compatible with Evotor link validation.
+- Keep the client account presentation separate from the director dashboard; unavailable personal, billing and device data must stay empty rather than inherit shared demo values.
