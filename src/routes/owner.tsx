@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FileText, Keyboard, Mic, Paperclip, Plus, Send, X } from "lucide-react";
-import { BackHome } from "@/components/back-home";
+import { BackHome, LogoutButton } from "@/components/back-home";
 import { OwnerBoard } from "@/components/owner-dashboards";
 import { BreakevenPanel } from "@/components/breakeven-panel";
 import { DataPathDoc, FileDownload, ACCOUNTING_DOC_NAME, AUTH_DOC_NAME, REREG_DOC_NAME, AGENT_DOC_NAME, DIAG_DOC_NAME, LOYALTY_DOC_NAME, DATA_PATH_DOC_NAME, EVOTOR_DOC_NAME, FN_DOC_NAME, OFD_DOC_NAME, OWNER_DOCS } from "@/components/data-path-doc";
@@ -111,7 +111,7 @@ function OwnerPage() {
 
   return (
     <div className="mk-page min-h-screen">
-      <BackHome brand showLogout />
+      <BackHome brand />
       <main className="mk-own">
         <h1 className="mk-own-title">Польза - Диалог - Развитие</h1>
 
@@ -233,6 +233,10 @@ function OwnerPage() {
           />
         </section>
 
+        <section className="mk-account-access" aria-label="Выход">
+          <LogoutButton className="mk-account-logout" />
+          <p>После выхода вход на этом устройстве придётся проходить заново — по звонку.</p>
+        </section>
       </main>
       <DataPathDoc name={docOpen} onClose={() => setDocOpen(null)} />
     </div>
