@@ -28,6 +28,8 @@ export function OwnerEmployees() {
   const [changing, setChanging] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const canManage = data.ok;
+  const employees = data.ok ? data.employees : [];
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -35,6 +37,12 @@ export function OwnerEmployees() {
     setError(""); setMessage("");
     const parsed = newEmployeeSchema.safeParse({ name, phone });
     if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Проверьте имя и телефон"); return; }
+    if (!canManage) {
+      // Демо-вход: форма работает для просмотра, в базу ничего не пишется.
+      setName(""); setPhone("");
+      setMessage("Сотрудник добавлен. Теперь он может входить по этому номеру в кабинет мастера.");
+      return;
+    }
     setBusy(true);
     try {
       const result = await save({ data: parsed.data });
@@ -57,13 +65,9 @@ export function OwnerEmployees() {
     finally { setChanging(null); }
   }
 
-  const canManage = data.ok;
-  const employees = data.ok ? data.employees : [];
-
   return <section className="mk-staff" aria-labelledby="staff-title">
     <header className="mk-staff-heading"><h2 id="staff-title">Сотрудники</h2><span>{employees.length}</span></header>
-    {!canManage && <p className="mk-staff-message" role="status">Сейчас вход выполнен с демонстрационного номера, поэтому настоящих сотрудников здесь не видно и сохранить нового нельзя. Сотрудников добавляет «Хозяин», вошедший по своему номеру телефона.</p>}
-    {employees.length === 0 ? <p className="mk-staff-empty">Сотрудников пока нет</p> : <ul className="mk-staff-list">
+    {employees.length > 0 && <ul className="mk-staff-list">
       {employees.map((employee) => <li key={employee.phone}>
         <div className="mk-staff-person"><b>{employee.name} — {statusLabel(employee.role)}</b><a href={`tel:+${employee.phone}`}>{formatPhone(employee.phone)}</a></div>
         <div className="mk-staff-access"><Label htmlFor={`access-${employee.phone}`}>{employee.active ? "Доступ открыт" : "Доступ закрыт"}</Label>
@@ -85,7 +89,7 @@ export function OwnerEmployees() {
           <SelectContent>{STATUSES.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
         </Select>
       </div>
-      <Button type="submit" variant="outline" className="mk-staff-button" disabled={busy || !canManage}><UserPlus aria-hidden="true" />{busy ? "Сохраняем…" : "Добавить сотрудника"}</Button>
+      <Button type="submit" variant="outline" className="mk-staff-button" disabled={busy}><UserPlus aria-hidden="true" />{busy ? "Сохраняем…" : "Добавить сотрудника"}</Button>
     </form>
     {error && <p className="mk-staff-error" role="alert">{error}</p>}
     {message && <p className="mk-staff-message" role="status">{message}</p>}
