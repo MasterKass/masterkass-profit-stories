@@ -38,6 +38,9 @@ export const OWNER_PHONES: string[] = ["+79034021777", "+79064525200"];
 /** Демо-вход в «Хозяин» с кодом 1234, без отправки SMS. */
 export const DEMO_OWNER_PHONE = "+79000000007";
 
+/** В предпросмотре Lovable кнопка «Хозяин» открывает настоящий номер владельца, чтобы проверки сохранялись в базе. */
+export const PREVIEW_OWNER_PHONE = "+79064525200";
+
 export const DEMO_CODE = "1234";
 export const CODE_LENGTH = 4;
 export const RESEND_SECONDS = 60;

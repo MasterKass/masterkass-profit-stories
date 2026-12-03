@@ -7,6 +7,7 @@ import {
   DEMO_ACCOUNTS,
   DEMO_CODE,
   DEMO_OWNER_PHONE,
+  PREVIEW_OWNER_PHONE,
   RESEND_SECONDS,
   ROLE_ACCESS,
   ROLE_LABELS,
@@ -133,8 +134,9 @@ function LoginPage() {
     setStep("code");
   };
 
-  const enter = (to: Role) => {
+  const enter = (to: Role, who?: string) => {
     savePending(null);
+    if (who) setPhone(formatPhone(who));
     if (to === "owner") { setRole("owner"); setStep("done"); return; }
     navigate({ to: to === "cashier" ? "/cashier" : to === "partner" ? "/partner" : to === "accountant" ? "/accountant" : to === "administrator" ? "/administrator" : to === "engineer" ? "/engineer" : "/cabinet" });
   };
@@ -152,12 +154,14 @@ function LoginPage() {
       resumed.current = Boolean(p.call);
       setPhone(formatPhone(p.phone)); setToken(p.token); setCall(p.call); setVia(p.call ? "call" : "sms"); setStep("code");
     };
-    sessionFn().then((s) => { if (s) { setPhone(formatPhone(s.phone)); enter(s.role); } else resume(); }).catch(resume);
+    sessionFn().then((s) => { if (s) { setPhone(formatPhone(s.phone)); enter(s.role, s.phone); } else resume(); }).catch(resume);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const logout = async () => {
     await logoutFn().catch(() => null);
+    savePending(null);
+    setToken(""); setCall(null); setDigits(Array(CODE_LENGTH).fill(""));
     setStep("phone"); setRole(null); setPhone(""); setOthersNote("");
   };
 
@@ -179,7 +183,7 @@ function LoginPage() {
       ]);
       if (stop || mine !== round) return;
       setChecking(false);
-      if (r?.ok) { stop = true; enter(r.role); return; }
+      if (r?.ok) { stop = true; enter(r.role, r.phone); return; }
       if (r && !r.wait) { savePending(null); setCodeError(r.error); return; }
       schedule(document.visibilityState === "visible" ? 2000 : 3000);
     }
@@ -210,7 +214,7 @@ function LoginPage() {
     if (!n) return;
     const r = await verifyFn({ data: { phone: n, code, token } }).catch(() => ({ ok: false as const, error: "Нет связи с сервером" }));
     if (r.ok) {
-      enter(r.role);
+      enter(r.role, r.phone);
     } else {
       setCodeError(r.error);
     }
@@ -312,6 +316,7 @@ function LoginPage() {
             <div role="status">
               <span className="mk-login-ok" aria-hidden="true"><Check /></span>
               <h1 id="login-title" className="mk-login-title">Вход выполнен</h1>
+              {phone && <p className="mk-login-who">Номер: <b>{phone}</b></p>}
               {role === "owner" ? (
                 <p className="mk-login-note">Роль: <b>{ROLE_LABELS[role]}</b>. Выберите кабинет — он откроется так, как его видит сотрудник или клиент.</p>
               ) : (
@@ -351,7 +356,7 @@ function LoginPage() {
               ))}
               <button type="button" className="mk-login-demo-owner" onClick={() => sendCode(DEMO_OWNER_PHONE)}>
                 <b>Хозяин</b>
-                <span>{formatPhone(DEMO_OWNER_PHONE)}</span>
+                <span>{formatPhone(PREVIEW_OWNER_PHONE)}</span>
               </button>
             </div>
           </aside>

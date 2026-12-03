@@ -19,7 +19,7 @@ import { logoutSession } from "@/lib/session.functions";
 import { useNavigate } from "@tanstack/react-router";
 
 /** Демо-вход (код 1234) не сохраняет сотрудников: иначе любой посетитель завёл бы себе вход в кабинет мастера. */
-const DEMO_NOTE = "Вы вошли по демо-коду 1234, поэтому сотрудник показан только на экране и в базу не сохранён. Чтобы сохранить мастера, выйдите и войдите по звонку со своего номера.";
+const DEMO_NOTE = "Сейчас открыт старый демо-вход, поэтому сотрудник показан только на экране и в базу не сохранён. Нажмите «Выйти и войти заново» и войдите под своим номером.";
 
 export function OwnerEmployees() {
   const load = useServerFn(listEmployees);
@@ -108,7 +108,7 @@ export function OwnerEmployees() {
     </form>
     {error && <p className="mk-staff-error" role="alert">{error}</p>}
     {message && <p className="mk-staff-message" role="status">{message}</p>}
-    {message === DEMO_NOTE && <Button type="button" variant="outline" className="mk-staff-button" onClick={async () => { await logout().catch(() => null); await navigate({ to: "/login" }); }}>Выйти и войти по звонку</Button>}
+    {message === DEMO_NOTE && <Button type="button" variant="outline" className="mk-staff-button" onClick={async () => { await logout().catch(() => null); await navigate({ to: "/login" }); }}>Выйти и войти заново</Button>}
     <Dialog open={opened !== null} onOpenChange={(o) => { if (!o) setOpenPhone(null); }}>
       <DialogContent className="mk-staff-card">
         <DialogHeader><DialogTitle>Карточка сотрудника</DialogTitle><DialogDescription>{opened ? `${statusLabel(opened.role)} · ${opened.active ? "Активен" : "Доступ закрыт"}` : ""}</DialogDescription></DialogHeader>

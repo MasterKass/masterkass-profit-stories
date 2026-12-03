@@ -1172,3 +1172,6 @@ a.mk-tariff-cta { text-decoration: none; }
 
 .mk-login-cabinets { margin-top: 1.5rem; display: grid; gap: 8px; }
 .mk-login-cabinets .mk-login-btn { margin-top: 0; }
+
+.mk-login-who { margin: .25rem 0 .75rem; font-size: 1.125rem; }
+.mk-login-who b { font-weight: 700; white-space: nowrap; }

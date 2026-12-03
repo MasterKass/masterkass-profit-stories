@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { DEMO_CODE, normalizePhone } from "./login";
+import { DEMO_CODE, DEMO_OWNER_PHONE, PREVIEW_OWNER_PHONE, normalizePhone } from "./login";
 import { getLoginRole } from "./employees.server";
 import { getRequestIP } from "@tanstack/react-start/server";
 import { demoAllowed, loginSecret, startSession } from "./session.server";
@@ -47,8 +47,10 @@ export const verifyLoginCode = createServerFn({ method: "POST" })
     const r = await checkCode(secret, phone, data.code, data.token);
     if (r === "expired") return { ok: false as const, error: "Код устарел. Запросите новый" };
     if (r === "wrong") return { ok: false as const, error: isDemo(phone) ? `Код не подошёл. Для демо-входа код: ${DEMO_CODE}` : "Код не подошёл. Проверьте цифры из SMS" };
-    await startSession(phone, role);
-    return { ok: true as const, role };
+    // Предпросмотр Lovable: демо-кнопка «Хозяин» входит под настоящим номером владельца (на боевом сайте демо заблокирован выше).
+    const sessionPhone = phone === DEMO_OWNER_PHONE ? PREVIEW_OWNER_PHONE : phone;
+    await startSession(sessionPhone, role);
+    return { ok: true as const, role, phone: sessionPhone };
   });
 
 /** Проверка звонка пользователя: браузер спрашивает раз в несколько секунд, пока SMS.ru не подтвердит номер. */
@@ -63,7 +65,7 @@ export const checkLoginCall = createServerFn({ method: "POST" })
     if (!secret || !apiId) return { ok: false as const, wait: false, error: "SMS-сервис ещё не подключён" };
     if ((await checkCode(secret, phone, `call:${data.checkId}`, data.token)) !== "ok") return { ok: false as const, wait: false, error: "Время вышло. Запросите вход заново" };
     const s = await callCheckStatus(apiId, data.checkId);
-    if (s === "ok") { await startSession(phone, role); return { ok: true as const, role }; }
+    if (s === "ok") { await startSession(phone, role); return { ok: true as const, role, phone }; }
     if (s === "wait") return { ok: false as const, wait: true, error: "" };
     return { ok: false as const, wait: false, error: "Время вышло. Запросите вход заново" };
   });

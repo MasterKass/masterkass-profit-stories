@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   readSession: vi.fn(), endSession: vi.fn(), startSession: vi.fn(), getLoginRole: vi.fn(),
-  rpc: vi.fn(), from: vi.fn(), checkCode: vi.fn(), callCheckStatus: vi.fn(), addCallCheck: vi.fn(),
+  rpc: vi.fn(), from: vi.fn(), demoAllowed: vi.fn(() => false), checkCode: vi.fn(), callCheckStatus: vi.fn(), addCallCheck: vi.fn(),
 }));
 
 vi.mock("@tanstack/react-start", () => ({
@@ -18,7 +18,7 @@ vi.mock("@tanstack/react-start", () => ({
 vi.mock("@tanstack/react-start/server", () => ({ setResponseHeader: vi.fn(), getRequestIP: () => "127.0.0.1" }));
 vi.mock("./session.server", () => ({
   readSession: mocks.readSession, endSession: mocks.endSession, startSession: mocks.startSession,
-  loginSecret: () => "test-only-secret", endOtherSessions: vi.fn(),
+  loginSecret: () => "test-only-secret", endOtherSessions: vi.fn(), demoAllowed: mocks.demoAllowed,
 }));
 vi.mock("./employees.server", () => ({ getLoginRole: mocks.getLoginRole }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { rpc: mocks.rpc, from: mocks.from } }));
@@ -75,12 +75,12 @@ describe("одна проверка роли для всех способов в
     expect((await checkLoginCall({ data: { phone: "89181234567", checkId: "test-check", token: "test-token" } })).ok).toBe(false);
     expect(mocks.startSession).not.toHaveBeenCalled();
     mocks.callCheckStatus.mockResolvedValue("ok");
-    expect(await checkLoginCall({ data: { phone: "89181234567", checkId: "test-check", token: "test-token" } })).toEqual({ ok: true, role: "engineer" });
+    expect(await checkLoginCall({ data: { phone: "89181234567", checkId: "test-check", token: "test-token" } })).toEqual({ ok: true, role: "engineer", phone: "+79181234567" });
     expect(mocks.getLoginRole).toHaveBeenLastCalledWith("+79181234567");
     expect(mocks.startSession).toHaveBeenCalledWith("+79181234567", "engineer");
   });
   it("вход по коду использует сохранённую роль инженера", async () => {
-    expect(await verifyLoginCode({ data: { phone: "89181234567", code: "4821", token: "test-token" } })).toEqual({ ok: true, role: "engineer" });
+    expect(await verifyLoginCode({ data: { phone: "89181234567", code: "4821", token: "test-token" } })).toEqual({ ok: true, role: "engineer", phone: "+79181234567" });
     expect(mocks.getLoginRole).toHaveBeenCalledWith("+79181234567");
     expect(mocks.startSession).toHaveBeenCalledWith("+79181234567", "engineer");
   });
@@ -95,5 +95,20 @@ describe("одна проверка роли для всех способов в
     mocks.getLoginRole.mockResolvedValue(null);
     expect(await getMySession()).toBeNull();
     expect(mocks.endSession).toHaveBeenCalledOnce();
+  });
+});
+
+describe("кнопка «Хозяин» в демо-входе", () => {
+  it("в предпросмотре входит под настоящим номером владельца", async () => {
+    mocks.demoAllowed.mockReturnValue(true);
+    mocks.getLoginRole.mockResolvedValue("owner");
+    expect(await verifyLoginCode({ data: { phone: "+79000000007", code: "1234", token: "test-token" } })).toEqual({ ok: true, role: "owner", phone: "+79064525200" });
+    expect(mocks.startSession).toHaveBeenCalledWith("+79064525200", "owner");
+  });
+  it("на боевом сайте не пускает", async () => {
+    mocks.demoAllowed.mockReturnValue(false);
+    mocks.getLoginRole.mockResolvedValue("owner");
+    expect((await verifyLoginCode({ data: { phone: "+79000000007", code: "1234", token: "test-token" } })).ok).toBe(false);
+    expect(mocks.startSession).not.toHaveBeenCalled();
   });
 });
