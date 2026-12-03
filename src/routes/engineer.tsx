@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { getMySession } from "@/lib/session.functions";
-import { useMemo, useState } from "react";
+import { getMyName, getMySession } from "@/lib/session.functions";
+import { useEffect, useMemo, useState } from "react";
 import { Activity, RefreshCw, AlertTriangle, BookOpen, Check, Cpu, History, Phone, Search, Wrench } from "lucide-react";
 import { BackHome } from "@/components/back-home";
 import { ReregPanel, type RegCase } from "@/components/rereg-panel";
@@ -125,6 +125,13 @@ function Engineer() {
   const [sel, setSel] = useState<string>("2");
   const [note, setNote] = useState("");
   const [extra, setExtra] = useState<Record<string, { date: string; who: string; what: string }[]>>({});
+  const [name, setName] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    getMyName().then((n) => { if (alive && n) setName(n); });
+    return () => { alive = false; };
+  }, []);
 
   const found = useMemo(() => {
     const s = q.trim().toLowerCase().replace(/[\s()+-]/g, "");
@@ -159,7 +166,7 @@ function Engineer() {
       <div className="mx-auto max-w-3xl px-5 pb-20 pt-24">
         <header className="mk-cab-head">
           <div>
-            <p className="mk-cab-org">Кабинет мастера</p>
+            <p className="mk-cab-org">{name ? `Мастер Касс — ${name}` : "Кабинет мастера"}</p>
             <p className="mk-cab-muted">Сервисный инженер · демонстрационные кассы</p>
           </div>
           <span className="mk-csh-status"><Wrench size={14} aria-hidden="true" />На смене</span>

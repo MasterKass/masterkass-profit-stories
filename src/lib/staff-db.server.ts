@@ -93,17 +93,17 @@ export async function dbSetEmployeeActive(phone: string, active: boolean): Promi
   return !error && !!data;
 }
 
-export async function dbEmployeeRole(phone: string): Promise<{ role: string; active: boolean } | null> {
+export async function dbEmployeeRole(phone: string): Promise<{ role: string; active: boolean; name: string } | null> {
   if (usesLocalDb()) {
     const sql = await local();
-    const rows = await sql<{ role: string; active: boolean }[]>`
-      SELECT r.role, e.active FROM mk_employee_roles r JOIN mk_employees e ON e.phone = r.employee_phone WHERE r.employee_phone = ${phone}`;
+    const rows = await sql<{ role: string; active: boolean; name: string }[]>`
+      SELECT r.role, e.active, e.name FROM mk_employee_roles r JOIN mk_employees e ON e.phone = r.employee_phone WHERE r.employee_phone = ${phone}`;
     return rows[0] ?? null;
   }
   const { data, error } = await (await cloud()).from("mk_employee_roles")
-    .select("role, mk_employees!inner(active)").eq("employee_phone", phone).maybeSingle();
+    .select("role, mk_employees!inner(active, name)").eq("employee_phone", phone).maybeSingle();
   if (error) throw new Error(error.message);
-  return data ? { role: data.role, active: data.mk_employees.active } : null;
+  return data ? { role: data.role, active: data.mk_employees.active, name: data.mk_employees.name } : null;
 }
 
 // ---- Сеансы входа. Ошибка = база недоступна (вызывающий код доверяет подписи). ----

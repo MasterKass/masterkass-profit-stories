@@ -35,6 +35,12 @@ export const DEMO_ACCOUNTS: { phone: string; role: Role }[] = [
 /** Скрытый доступ владельца: ровно эти два номера. Нигде на экране не показываются. */
 export const OWNER_PHONES: string[] = ["+79034021777", "+79064525200"];
 
+/** Имена владельцев для шапки кабинета: те же два номера, что и OWNER_PHONES. */
+export const OWNER_NAMES: Record<string, string> = {
+  "+79034021777": "Денис Иващенко",
+  "+79064525200": "Анастасия Иващенко",
+};
+
 /** Демо-вход в «Хозяин» с кодом 1234, без отправки SMS. */
 export const DEMO_OWNER_PHONE = "+79000000007";
 
