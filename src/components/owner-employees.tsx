@@ -70,7 +70,7 @@ export function OwnerEmployees() {
 
   async function toggle(employeePhone: string, active: boolean) {
     if (changing) return;
-    if (!canManage) { setDemo((list) => list.map((x) => x.phone === employeePhone ? { ...x, active } : x)); return; }
+    if (!canManage) { setDemo((list) => list.map((x) => x.phone === employeePhone ? { ...x, active } : x)); setMessage(DEMO_NOTE); return; }
     setChanging(employeePhone); setError(""); setMessage("");
     try {
       const result = await changeAccess({ data: { phone: employeePhone, active } });
