@@ -1,5 +1,6 @@
 import { getCookie, setCookie, deleteCookie, getRequestHeader, getRequest } from "@tanstack/react-start/server";
 import { isDemoPhone, isPreviewHost } from "./preview-host";
+import { PREVIEW_SESSION_HEADER } from "./preview-session";
 
 /** Демо-номера действуют только в предпросмотре Lovable; на мастеркасс.рф они не входят. */
 export function demoAllowed(): boolean {
@@ -28,9 +29,18 @@ async function sha256(s: string) {
 }
 
 // Lax — первая сторона на нашем домене: Safari (iPhone), Chrome (Android) и компьютеры сохраняют такую куку надёжно.
-const COOKIE = { httpOnly: true, secure: true, sameSite: "lax" as const, path: "/" };
-const putCookie = (token: string) => setCookie(SESSION_COOKIE, token, { ...COOKIE, maxAge: MAX_AGE });
-const dropCookie = () => deleteCookie(SESSION_COOKIE, COOKIE);
+// В предпросмотре Lovable (фрейм) Lax-куку браузер отбрасывает, поэтому там SameSite=None.
+const cookieOpts = () => ({ httpOnly: true, secure: true, sameSite: demoAllowed() ? ("none" as const) : ("lax" as const), path: "/" });
+const putCookie = (token: string) => setCookie(SESSION_COOKIE, token, { ...cookieOpts(), maxAge: MAX_AGE });
+const dropCookie = () => deleteCookie(SESSION_COOKIE, cookieOpts());
+
+/** Ключ сессии: кука, а только в предпросмотре — ещё и заголовок (фрейм на телефоне куку не хранит). */
+function sessionToken(): string | undefined {
+  const cookie = getCookie(SESSION_COOKIE);
+  if (cookie) return cookie;
+  if (!demoAllowed()) return undefined;
+  return getRequestHeader(PREVIEW_SESSION_HEADER) || undefined;
+}
 
 /** Запрос к базе с ограничением по времени; при любой ошибке — undefined (база недоступна). */
 async function db<T>(run: (admin: typeof import("@/integrations/supabase/client.server").supabaseAdmin) => PromiseLike<T>): Promise<T | undefined> {
@@ -43,8 +53,8 @@ async function db<T>(run: (admin: typeof import("@/integrations/supabase/client.
   }
 }
 
-/** Вызывать только после того, как сервер сам подтвердил номер (звонок или код). */
-export async function startSession(phone: string, role: Role) {
+/** Вызывать только после того, как сервер сам подтвердил номер (звонок или код). Возвращает подписанный ключ. */
+export async function startSession(phone: string, role: Role): Promise<string> {
   const secret = loginSecret();
   if (!secret) throw new Error("Нет секрета для подписи сессии");
   const sid = crypto.randomUUID();
@@ -59,11 +69,13 @@ export async function startSession(phone: string, role: Role) {
   );
   const reg = !!res && !res.error;
   if (res?.error) console.error("mk_sessions insert:", res.error.message);
-  putCookie(await signSession(secret, { sid, phone, role, iat: now, exp: now + MAX_AGE * 1000, reg }));
+  const token = await signSession(secret, { sid, phone, role, iat: now, exp: now + MAX_AGE * 1000, reg });
+  putCookie(token);
+  return token;
 }
 
 export async function readSession(): Promise<SessionClaims | null> {
-  const token = getCookie(SESSION_COOKIE);
+  const token = sessionToken();
   if (!token) return null;
   const secret = loginSecret();
   const c = await verifySession(secret, token);
@@ -84,7 +96,7 @@ export async function readSession(): Promise<SessionClaims | null> {
 }
 
 export async function endSession() {
-  const c = await verifySession(loginSecret(), getCookie(SESSION_COOKIE));
+  const c = await verifySession(loginSecret(), sessionToken());
   if (c?.reg) { const tokenHash = await sha256(c.sid); await db((a) => a.from("mk_sessions").delete().eq("token_hash", tokenHash)); }
   dropCookie();
 }

@@ -2,6 +2,13 @@ import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/r
 
 import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
+import { PREVIEW_SESSION_HEADER, readPreviewSession } from "./lib/preview-session";
+
+/** Только в предпросмотре Lovable: ключ входа уходит заголовком, потому что фрейм на телефоне не хранит куку. */
+const attachPreviewSession = createMiddleware({ type: "function" }).client(async ({ next }) => {
+  const token = readPreviewSession();
+  return next({ headers: token ? { [PREVIEW_SESSION_HEADER]: token } : {} });
+});
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
   try {
@@ -26,6 +33,6 @@ const csrfMiddleware = createCsrfMiddleware({
 });
 
 export const startInstance = createStart(() => ({
-  functionMiddleware: [attachSupabaseAuth],
+  functionMiddleware: [attachSupabaseAuth, attachPreviewSession],
   requestMiddleware: [errorMiddleware, csrfMiddleware],
 }));

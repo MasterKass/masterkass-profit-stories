@@ -16,6 +16,7 @@ import { formatPhone } from "@/lib/login";
 import { newEmployeeSchema } from "@/lib/employees";
 import { listEmployees, registerEngineer, setEmployeeAccess } from "@/lib/employees.functions";
 import { logoutSession } from "@/lib/session.functions";
+import { clearPreviewSession } from "@/lib/preview-session";
 import { useNavigate } from "@tanstack/react-router";
 
 /** Демо-вход (код 1234) не сохраняет сотрудников: иначе любой посетитель завёл бы себе вход в кабинет мастера. */
@@ -108,7 +109,7 @@ export function OwnerEmployees() {
     </form>
     {error && <p className="mk-staff-error" role="alert">{error}</p>}
     {message && <p className="mk-staff-message" role="status">{message}</p>}
-    {message === DEMO_NOTE && <Button type="button" variant="outline" className="mk-staff-button" onClick={async () => { await logout().catch(() => null); await navigate({ to: "/login" }); }}>Выйти и войти заново</Button>}
+    {message === DEMO_NOTE && <Button type="button" variant="outline" className="mk-staff-button" onClick={async () => { await logout().catch(() => null); clearPreviewSession(); await navigate({ to: "/login" }); }}>Выйти и войти заново</Button>}
     <Dialog open={opened !== null} onOpenChange={(o) => { if (!o) setOpenPhone(null); }}>
       <DialogContent className="mk-staff-card">
         <DialogHeader><DialogTitle>Карточка сотрудника</DialogTitle><DialogDescription>{opened ? `${statusLabel(opened.role)} · ${opened.active ? "Активен" : "Доступ закрыт"}` : ""}</DialogDescription></DialogHeader>

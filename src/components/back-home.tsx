@@ -2,6 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ChevronLeft, LogIn, LogOut } from "lucide-react";
 import { logoutSession } from "@/lib/session.functions";
+import { clearPreviewSession } from "@/lib/preview-session";
 import { BrandMark } from "@/components/brand-mark";
 
 /**
@@ -47,7 +48,7 @@ export function LogoutButton({ className = "mk-veil-login" }: { className?: stri
   const logout = useServerFn(logoutSession);
   const navigate = useNavigate();
   return (
-    <button type="button" className={className} onClick={async () => { await logout().catch(() => null); navigate({ to: "/login" }); }}>
+    <button type="button" className={className} onClick={async () => { await logout().catch(() => null); clearPreviewSession(); navigate({ to: "/login" }); }}>
       <LogOut aria-hidden="true" />
       Выйти
     </button>

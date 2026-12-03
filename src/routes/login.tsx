@@ -18,6 +18,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { checkLoginCall, requestLoginCode, verifyLoginCode } from "@/lib/sms-login.functions";
 import { getMySession, logoutOtherDevices, logoutSession } from "@/lib/session.functions";
 import { isPreviewHost } from "@/lib/preview-host";
+import { clearPreviewSession, savePreviewSession } from "@/lib/preview-session";
 
 /** Все кабинеты, которые «Хозяин» может открыть после входа. */
 const OWNER_CABINETS = [
@@ -159,6 +160,7 @@ function LoginPage() {
 
   const logout = async () => {
     await logoutFn().catch(() => null);
+    clearPreviewSession();
     savePending(null);
     setToken(""); setCall(null); setDigits(Array(CODE_LENGTH).fill(""));
     setStep("phone"); setRole(null); setPhone(""); setOthersNote("");
@@ -182,7 +184,7 @@ function LoginPage() {
       ]);
       if (stop || mine !== round) return;
       setChecking(false);
-      if (r?.ok) { stop = true; enter(r.role, r.phone); return; }
+      if (r?.ok) { stop = true; savePreviewSession(r.previewSession); enter(r.role, r.phone); return; }
       if (r && !r.wait) { savePending(null); setCodeError(r.error); return; }
       schedule(document.visibilityState === "visible" ? 2000 : 3000);
     }
@@ -213,6 +215,7 @@ function LoginPage() {
     if (!n) return;
     const r = await verifyFn({ data: { phone: n, code, token } }).catch(() => ({ ok: false as const, error: "Нет связи с сервером" }));
     if (r.ok) {
+      savePreviewSession(r.previewSession);
       enter(r.role, r.phone);
     } else {
       setCodeError(r.error);
