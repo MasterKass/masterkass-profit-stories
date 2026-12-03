@@ -39,6 +39,8 @@ export function OwnerEmployees() {
   const [message, setMessage] = useState("");
   const [openPhone, setOpenPhone] = useState<string | null>(null);
   const employees: { phone: string; name: string; active: boolean; role: string }[] = data.ok ? data.employees : [];
+  /** «Не узнал вход» — только когда сервер прямо отказал по сессии; сбой базы показывается своим текстом. */
+  const notOwner = !data.ok && data.error.startsWith("Добавлять сотрудников");
   const opened = employees.find((e) => e.phone === openPhone) ?? null;
   const relogin = async () => { await logout().catch(() => null); clearPreviewSession(); await navigate({ to: "/login" }); };
 
@@ -98,7 +100,8 @@ export function OwnerEmployees() {
     </form>
     {error && <p className="mk-staff-error" role="alert">{error}</p>}
     {message && <p className="mk-staff-message" role="status">{message}</p>}
-    {(error === NO_SESSION || !data.ok) && <>
+    {!data.ok && !error && !notOwner && <p className="mk-staff-error" role="alert">{data.error}</p>}
+    {(error === NO_SESSION || notOwner) && <>
       {!error && <p className="mk-staff-error" role="alert">Сервер не узнал ваш вход. Нажмите «Войти заново» и войдите под своим номером.</p>}
       <Button type="button" variant="outline" className="mk-staff-button" onClick={() => { void relogin(); }}>Войти заново</Button>
     </>}

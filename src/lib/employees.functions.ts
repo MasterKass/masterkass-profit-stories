@@ -14,13 +14,13 @@ export const listEmployees = createServerFn({ method: "POST" }).handler(async ()
     const { data, error } = await supabaseAdmin.from("mk_employee_roles")
       .select("employee_phone, role, mk_employees!inner(name, active, created_at)")
       .order("employee_phone").limit(200);
-    if (error) return { ok: false as const, error: "Не удалось загрузить сотрудников. Попробуйте ещё раз." };
+    if (error) return { ok: false as const, error: "Не удалось загрузить сотрудников из базы. Попробуйте ещё раз." };
     const employees: Employee[] = (data ?? []).filter((row) => row.role === "engineer").map((row) => ({
       phone: row.employee_phone, name: row.mk_employees.name, active: row.mk_employees.active, role: "engineer",
     }));
     return { ok: true as const, employees };
   } catch {
-    return { ok: false as const, error: "Список сотрудников временно недоступен." };
+    return { ok: false as const, error: "Сервер сайта сейчас не может связаться с базой, поэтому список сотрудников не загрузился. Ваш вход при этом действителен." };
   }
 });
 
@@ -38,7 +38,7 @@ export const registerEngineer = createServerFn({ method: "POST" })
       if (error) return { ok: false as const, error: error.code === "23505" ? "Сотрудник с этим номером уже зарегистрирован" : "Не удалось сохранить сотрудника. Попробуйте ещё раз." };
       return { ok: true as const };
     } catch {
-      return { ok: false as const, error: "Не удалось сохранить сотрудника. Проверьте связь и повторите." };
+      return { ok: false as const, error: "Сервер сайта сейчас не может связаться с базой, поэтому сотрудник не сохранён. Ваш вход при этом действителен." };
     }
   });
 
