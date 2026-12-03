@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
-import { roleForPhone } from "./login";
+import { getLoginRole } from "./employees.server";
 import { endOtherSessions, endSession, readSession } from "./session.server";
 
 /** Кто вошёл на этом устройстве. Роль перепроверяется по номеру на сервере. */
@@ -8,7 +8,7 @@ export const getMySession = createServerFn({ method: "POST" }).handler(async () 
   setResponseHeader("Cache-Control", "no-store");
   const s = await readSession();
   if (!s) return null;
-  const role = roleForPhone(s.phone);
+  const role = await getLoginRole(s.phone);
   if (!role) { await endSession(); return null; }
   return { phone: s.phone, role };
 });

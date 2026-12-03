@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
+import { OwnerEmployees } from "@/components/owner-employees";
 import { FileText, Keyboard, Mic, Paperclip, Plus, Send, X } from "lucide-react";
 import { BackHome, LogoutButton } from "@/components/back-home";
 import { OwnerBoard } from "@/components/owner-dashboards";
@@ -190,7 +191,8 @@ function OwnerPage() {
           ))}
         </nav>
 
-        <OwnerBoard section={tab} />
+        {tab !== "Сотрудники" && <OwnerBoard section={tab} />}
+        {tab === "Сотрудники" && <Suspense fallback={<p className="mk-staff">Загружаем сотрудников…</p>}><OwnerEmployees /></Suspense>}
         {tab === "Финансы" && <BreakevenPanel />}
 
         {tab === "Сервис" && <LinkRadar />}

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { DEMO_CODE, normalizePhone, roleForPhone } from "./login";
+import { DEMO_CODE, normalizePhone } from "./login";
+import { getLoginRole } from "./employees.server";
 import { getRequestIP } from "@tanstack/react-start/server";
 import { loginSecret, startSession } from "./session.server";
 import { CODE_TTL_MS, addCallCheck, callCheckStatus, checkCode, randomCode, sendSms, signCode } from "./sms-login.server";
@@ -15,7 +16,7 @@ export const requestLoginCode = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const phone = normalizePhone(data.phone);
     if (!phone) return { ok: false as const, error: "Неверный номер" };
-    if (!roleForPhone(phone)) return { ok: false as const, error: "Этот номер пока не подключён к сервису" };
+    if (!await getLoginRole(phone)) return { ok: false as const, error: "Этот номер пока не подключён к сервису" };
     const exp = Date.now() + CODE_TTL_MS;
     const secret = codeSecret();
     if (!secret) return { ok: false as const, error: "SMS-сервис ещё не подключён" };
@@ -37,7 +38,7 @@ export const verifyLoginCode = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ phone: z.string().max(30), code: z.string().regex(/^\d{4}$/), token: z.string().max(200) }).parse(d))
   .handler(async ({ data }) => {
     const phone = normalizePhone(data.phone);
-    const role = phone ? roleForPhone(phone) : null;
+    const role = phone ? await getLoginRole(phone) : null;
     if (!phone || !role) return { ok: false as const, error: "Этот номер пока не подключён к сервису" };
     const secret = codeSecret();
     if (!secret) return { ok: false as const, error: "SMS-сервис ещё не подключён" };
@@ -53,7 +54,7 @@ export const checkLoginCall = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ phone: z.string().max(30), checkId: z.string().max(60), token: z.string().max(200) }).parse(d))
   .handler(async ({ data }) => {
     const phone = normalizePhone(data.phone);
-    const role = phone ? roleForPhone(phone) : null;
+    const role = phone ? await getLoginRole(phone) : null;
     if (!phone || !role) return { ok: false as const, wait: false, error: "Этот номер пока не подключён к сервису" };
     const secret = codeSecret();
     const apiId = process.env["SMS_RU_API_ID"];

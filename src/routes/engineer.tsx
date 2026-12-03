@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { getMySession } from "@/lib/session.functions";
 import { useMemo, useState } from "react";
 import { Activity, RefreshCw, AlertTriangle, BookOpen, Check, Cpu, History, Phone, Search, Wrench } from "lucide-react";
 import { BackHome } from "@/components/back-home";
@@ -10,6 +11,10 @@ import { QuarantinePanel } from "@/components/quarantine-panel";
 import { quarantineSummary, type QuarantineCheck } from "@/lib/quarantine";
 
 export const Route = createFileRoute("/engineer")({
+  beforeLoad: async () => {
+    const session = await getMySession();
+    if (!session || (session.role !== "engineer" && session.role !== "owner")) throw redirect({ to: "/login" });
+  },
   head: () => ({
     meta: [
       { title: "Кабинет мастера · Мастер Касс" },
@@ -131,9 +136,10 @@ function Engineer() {
   const [diagAt, setDiagAt] = useState("");
 
   const quarKassy = KASSY.filter((x) => quarantineSummary(QUAR[x.id] ?? [], NOW).count > 0);
-  const k = KASSY.find((x) => x.id === sel) ?? KASSY[0]!;
+  const k = KASSY.find((x) => x.id === sel) ?? KASSY[0];
+  if (!k) return null;
 
-  function runDiag() {
+  const runDiag = () => {
     setDiagBusy(true);
     const id = k.id;
     setTimeout(() => {
@@ -141,8 +147,9 @@ function Engineer() {
       setDiagAt(new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }));
       setDiagBusy(false);
     }, id === "3" ? 2500 : 1400);
-  }
+  };
   const hist = [...(extra[k.id] ?? []), ...k.history];
+  const ofdWatch = OFDW[k.id];
 
   return (
     <main className="mk-page mk-cab min-h-screen">
@@ -151,7 +158,7 @@ function Engineer() {
         <header className="mk-cab-head">
           <div>
             <p className="mk-cab-org">Кабинет мастера</p>
-            <p className="mk-cab-muted">Сергей В. · сервисный инженер · 3 кассы требуют внимания</p>
+            <p className="mk-cab-muted">Сервисный инженер · демонстрационные кассы</p>
           </div>
           <span className="mk-csh-status"><Wrench size={14} aria-hidden="true" />На смене</span>
         </header>
@@ -163,7 +170,7 @@ function Engineer() {
               {quarKassy.map((x) => (
                 <li key={x.id}><button type="button" className="mk-eng-row" data-active={x.id === k.id} onClick={() => setSel(x.id)}>
                   <span className="mk-eng-dot" data-tone="bad" aria-hidden="true" />
-                  <span className="mk-acc-name">{x.client}<small>{quarantineSummary(QUAR[x.id]!, NOW).count} в карантине — открыть</small></span>
+                  <span className="mk-acc-name">{x.client}<small>{quarantineSummary(QUAR[x.id] ?? [], NOW).count} в карантине — открыть</small></span>
                 </button></li>
               ))}
             </ul>
@@ -209,7 +216,7 @@ function Engineer() {
 
         <ReregPanel c={REG[k.id]} now={NOW} />
 
-        <OfdWatchPanel {...OFDW[k.id]!} now={NOW} />
+        {ofdWatch && <OfdWatchPanel {...ofdWatch} now={NOW} />}
 
         <QuarantinePanel checks={QUAR[k.id] ?? []} serial={k.serial} client={k.client} now={NOW} />
 
@@ -229,7 +236,7 @@ function Engineer() {
               <>
                 <p className="mk-cab-muted">Обновлено только что, {diagAt}</p>
                 <div className="mk-eng-grid">
-                  {DIAG[k.id]!.map((d) => (
+                  {(DIAG[k.id] ?? []).map((d) => (
                     <div key={d.label} className="mk-eng-tile" data-tone={d.tone}><small>{d.label}</small><b>{d.value}</b><span>{d.note}</span></div>
                   ))}
                 </div>

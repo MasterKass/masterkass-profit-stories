@@ -110,6 +110,55 @@ export type Database = {
         }
         Relationships: []
       }
+      mk_employee_roles: {
+        Row: {
+          employee_phone: string
+          role: string
+        }
+        ComputedFields: never
+        Insert: {
+          employee_phone: string
+          role: string
+        }
+        Update: {
+          employee_phone?: string
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mk_employee_roles_employee_phone_fkey"
+            columns: ["employee_phone"]
+            isOneToOne: true
+            referencedRelation: "mk_employees"
+            referencedColumns: ["phone"]
+          },
+        ]
+      }
+      mk_employees: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by_phone: string
+          name: string
+          phone: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by_phone: string
+          name: string
+          phone: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by_phone?: string
+          name?: string
+          phone?: string
+        }
+        Relationships: []
+      }
       mk_evotor_accounts: {
         Row: {
           api_token: string | null
@@ -284,6 +333,10 @@ export type Database = {
           p_store_id: string
         }
         Returns: number
+      }
+      mk_register_engineer: {
+        Args: { p_created_by_phone: string; p_name: string; p_phone: string }
+        Returns: undefined
       }
     }
     Enums: {
