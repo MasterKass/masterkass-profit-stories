@@ -11,6 +11,8 @@ import { QuarantinePanel } from "@/components/quarantine-panel";
 import { quarantineSummary, type QuarantineCheck } from "@/lib/quarantine";
 
 export const Route = createFileRoute("/engineer")({
+  // Проверка входа идёт в браузере: в предпросмотре Lovable ключ входа есть только там (заголовок X-MK-Session).
+  ssr: false,
   beforeLoad: async () => {
     const session = await getMySession();
     if (!session || (session.role !== "engineer" && session.role !== "owner")) throw redirect({ to: "/login" });
