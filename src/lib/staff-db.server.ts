@@ -1,0 +1,148 @@
+import type { Employee } from "./employees";
+
+/**
+ * Хранилище сотрудников и сеансов входа.
+ * На мастеркасс.рф (Selectel, 152-ФЗ) задан DATABASE_URL — данные пишутся в локальную PostgreSQL сервера.
+ * Без DATABASE_URL (предпросмотр Lovable) — в базу Lovable Cloud.
+ */
+type Sql = ReturnType<typeof import("postgres").default>;
+let sqlPromise: Promise<Sql> | null = null;
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS mk_employees (
+  phone text PRIMARY KEY CHECK (phone ~ '^7[0-9]{10}$'),
+  name text NOT NULL CHECK (char_length(name) BETWEEN 2 AND 100),
+  active boolean NOT NULL DEFAULT true,
+  created_by_phone text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS mk_employee_roles (
+  employee_phone text PRIMARY KEY REFERENCES mk_employees(phone) ON DELETE CASCADE,
+  role text NOT NULL CHECK (role = 'engineer')
+);
+CREATE TABLE IF NOT EXISTS mk_sessions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  phone text NOT NULL,
+  role text NOT NULL,
+  token_hash text NOT NULL UNIQUE,
+  user_agent text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_active_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL DEFAULT now() + interval '365 days'
+);`;
+
+export const usesLocalDb = () => !!process.env["DATABASE_URL"];
+
+async function local(): Promise<Sql> {
+  if (!sqlPromise) {
+    sqlPromise = (async () => {
+      const postgres = (await import("postgres")).default;
+      const sql = postgres(process.env["DATABASE_URL"]!, { max: 5, idle_timeout: 30, connect_timeout: 5 });
+      await sql.unsafe(SCHEMA);
+      return sql;
+    })().catch((e) => { sqlPromise = null; throw e; });
+  }
+  return sqlPromise;
+}
+
+const cloud = async () => (await import("@/integrations/supabase/client.server")).supabaseAdmin;
+
+export class DuplicateEmployeeError extends Error {}
+
+export async function dbListEngineers(): Promise<Employee[]> {
+  if (usesLocalDb()) {
+    const sql = await local();
+    const rows = await sql<{ phone: string; name: string; active: boolean }[]>`
+      SELECT e.phone, e.name, e.active FROM mk_employee_roles r JOIN mk_employees e ON e.phone = r.employee_phone
+      WHERE r.role = 'engineer' ORDER BY e.phone LIMIT 200`;
+    return rows.map((r) => ({ phone: r.phone, name: r.name, active: r.active, role: "engineer" }));
+  }
+  const { data, error } = await (await cloud()).from("mk_employee_roles")
+    .select("employee_phone, role, mk_employees!inner(name, active, created_at)").order("employee_phone").limit(200);
+  if (error) throw new Error(error.message);
+  return (data ?? []).filter((r) => r.role === "engineer").map((r) => ({
+    phone: r.employee_phone, name: r.mk_employees.name, active: r.mk_employees.active, role: "engineer",
+  }));
+}
+
+export async function dbRegisterEngineer(phone: string, name: string, createdBy: string): Promise<void> {
+  if (usesLocalDb()) {
+    const sql = await local();
+    try {
+      await sql.begin(async (tx) => {
+        await tx`INSERT INTO mk_employees (phone, name, created_by_phone) VALUES (${phone}, ${name}, ${createdBy})`;
+        await tx`INSERT INTO mk_employee_roles (employee_phone, role) VALUES (${phone}, 'engineer')`;
+      });
+    } catch (e) {
+      if ((e as { code?: string }).code === "23505") throw new DuplicateEmployeeError();
+      throw e;
+    }
+    return;
+  }
+  const { error } = await (await cloud()).rpc("mk_register_engineer", { p_phone: phone, p_name: name, p_created_by_phone: createdBy });
+  if (error) { if (error.code === "23505") throw new DuplicateEmployeeError(); throw new Error(error.message); }
+}
+
+export async function dbSetEmployeeActive(phone: string, active: boolean): Promise<boolean> {
+  if (usesLocalDb()) {
+    const sql = await local();
+    const rows = await sql`UPDATE mk_employees SET active = ${active} WHERE phone = ${phone} RETURNING phone`;
+    return rows.length > 0;
+  }
+  const { data, error } = await (await cloud()).from("mk_employees").update({ active }).eq("phone", phone).select("phone").maybeSingle();
+  return !error && !!data;
+}
+
+export async function dbEmployeeRole(phone: string): Promise<{ role: string; active: boolean } | null> {
+  if (usesLocalDb()) {
+    const sql = await local();
+    const rows = await sql<{ role: string; active: boolean }[]>`
+      SELECT r.role, e.active FROM mk_employee_roles r JOIN mk_employees e ON e.phone = r.employee_phone WHERE r.employee_phone = ${phone}`;
+    return rows[0] ?? null;
+  }
+  const { data, error } = await (await cloud()).from("mk_employee_roles")
+    .select("role, mk_employees!inner(active)").eq("employee_phone", phone).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? { role: data.role, active: data.mk_employees.active } : null;
+}
+
+// ---- Сеансы входа. Ошибка = база недоступна (вызывающий код доверяет подписи). ----
+
+export async function dbInsertSession(s: { phone: string; role: string; tokenHash: string; userAgent: string; expiresAt: string }) {
+  if (usesLocalDb()) {
+    const sql = await local();
+    await sql`INSERT INTO mk_sessions (phone, role, token_hash, user_agent, expires_at) VALUES (${s.phone}, ${s.role}, ${s.tokenHash}, ${s.userAgent}, ${s.expiresAt})`;
+    return;
+  }
+  const { error } = await (await cloud()).from("mk_sessions").insert({ phone: s.phone, role: s.role, token_hash: s.tokenHash, user_agent: s.userAgent, expires_at: s.expiresAt });
+  if (error) throw new Error(error.message);
+}
+
+/** true — сеанс есть и продлён, false — сеанса больше нет (завершён). */
+export async function dbTouchSession(tokenHash: string, expiresAt: string): Promise<boolean> {
+  if (usesLocalDb()) {
+    const sql = await local();
+    const rows = await sql`UPDATE mk_sessions SET last_active_at = now(), expires_at = ${expiresAt} WHERE token_hash = ${tokenHash} RETURNING id`;
+    return rows.length > 0;
+  }
+  const { data, error } = await (await cloud()).from("mk_sessions").update({ last_active_at: new Date().toISOString(), expires_at: expiresAt }).eq("token_hash", tokenHash).select("id");
+  if (error) throw new Error(error.message);
+  return (data?.length ?? 0) > 0;
+}
+
+export async function dbDeleteSession(tokenHash: string) {
+  if (usesLocalDb()) { const sql = await local(); await sql`DELETE FROM mk_sessions WHERE token_hash = ${tokenHash}`; return; }
+  const { error } = await (await cloud()).from("mk_sessions").delete().eq("token_hash", tokenHash);
+  if (error) throw new Error(error.message);
+}
+
+export async function dbDeleteOtherSessions(phone: string, keepHash: string): Promise<number> {
+  if (usesLocalDb()) {
+    const sql = await local();
+    const rows = await sql`DELETE FROM mk_sessions WHERE phone = ${phone} AND token_hash <> ${keepHash} RETURNING id`;
+    return rows.length;
+  }
+  const { count, error } = await (await cloud()).from("mk_sessions").delete({ count: "exact" }).eq("phone", phone).neq("token_hash", keepHash);
+  if (error) throw new Error(error.message);
+  return count ?? 0;
+}

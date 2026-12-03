@@ -8,6 +8,7 @@ export function demoAllowed(): boolean {
 }
 import { isPreviewOwnerDemo, type Role } from "./login";
 import { signSession, verifySession, type SessionClaims } from "./session-token";
+import { dbDeleteOtherSessions, dbDeleteSession, dbInsertSession, dbTouchSession } from "./staff-db.server";
 
 /**
  * Постоянная сессия на 365 дней: подписанный ключ в HttpOnly-куке, продлевается при каждом визите.
@@ -47,10 +48,9 @@ function sessionTokens(): string[] {
 }
 
 /** Запрос к базе с ограничением по времени; при любой ошибке — undefined (база недоступна). */
-async function db<T>(run: (admin: typeof import("@/integrations/supabase/client.server").supabaseAdmin) => PromiseLike<T>): Promise<T | undefined> {
+async function db<T>(run: () => Promise<T>): Promise<T | undefined> {
   try {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    return await Promise.race([run(supabaseAdmin), new Promise<undefined>((r) => setTimeout(() => r(undefined), DB_WAIT_MS))]);
+    return await Promise.race([run(), new Promise<undefined>((r) => setTimeout(() => r(undefined), DB_WAIT_MS))]);
   } catch (e) {
     console.error("mk_sessions недоступна:", e instanceof Error ? e.message : e);
     return undefined;
@@ -64,15 +64,15 @@ export async function startSession(phone: string, role: Role): Promise<string> {
   const sid = crypto.randomUUID();
   const now = Date.now();
   const tokenHash = await sha256(sid);
-  const res = await db((a) =>
-    a.from("mk_sessions").insert({
-      phone, role, token_hash: tokenHash,
-      user_agent: (getRequestHeader("user-agent") ?? "").slice(0, 300),
-      expires_at: new Date(now + MAX_AGE * 1000).toISOString(),
-    }),
-  );
-  const reg = !!res && !res.error;
-  if (res?.error) console.error("mk_sessions insert:", res.error.message);
+  const res = await db(async () => {
+    await dbInsertSession({
+      phone, role, tokenHash,
+      userAgent: (getRequestHeader("user-agent") ?? "").slice(0, 300),
+      expiresAt: new Date(now + MAX_AGE * 1000).toISOString(),
+    });
+    return true;
+  });
+  const reg = res === true;
   const token = await signSession(secret, { sid, phone, role, iat: now, exp: now + MAX_AGE * 1000, reg });
   putCookie(token);
   return token;
@@ -88,9 +88,9 @@ async function claimsFor(secret: string, token: string): Promise<SessionClaims |
   if (c.reg) {
     const tokenHash = await sha256(c.sid);
     const exp = Date.now() + MAX_AGE * 1000;
-    const r = await db((a) => a.from("mk_sessions").update({ last_active_at: new Date().toISOString(), expires_at: new Date(exp).toISOString() }).eq("token_hash", tokenHash).select("id"));
+    const alive = await db(() => dbTouchSession(tokenHash, new Date(exp).toISOString()));
     // База ответила, что такого сеанса больше нет — значит, его завершили. Если база молчит, доверяем подписи.
-    if (r && !r.error && (r.data?.length ?? 0) === 0) return null;
+    if (alive === false) return null;
   }
   return c;
 }
@@ -119,7 +119,7 @@ export async function readSession(): Promise<SessionClaims | null> {
 export async function endSession() {
   for (const token of sessionTokens()) {
     const c = await verifySession(loginSecret(), token);
-    if (c?.reg) { const tokenHash = await sha256(c.sid); await db((a) => a.from("mk_sessions").delete().eq("token_hash", tokenHash)); }
+    if (c?.reg) { const tokenHash = await sha256(c.sid); await db(async () => { await dbDeleteSession(tokenHash); return true; }); }
   }
   dropCookie();
 }
@@ -129,7 +129,6 @@ export async function endOtherSessions(): Promise<number | null> {
   const s = await readSession();
   if (!s) return 0;
   const keep = await sha256(s.sid);
-  const r = await db((a) => a.from("mk_sessions").delete({ count: "exact" }).eq("phone", s.phone).neq("token_hash", keep));
-  if (!r || r.error) return null;
-  return r.count ?? 0;
+  const r = await db(() => dbDeleteOtherSessions(s.phone, keep));
+  return r === undefined ? null : r;
 }
