@@ -43,7 +43,7 @@ export const verifyLoginCode = createServerFn({ method: "POST" })
     if (!secret) return { ok: false as const, error: "SMS-сервис ещё не подключён" };
     const r = await checkCode(secret, phone, data.code, data.token);
     if (r === "expired") return { ok: false as const, error: "Код устарел. Запросите новый" };
-    if (r === "wrong") return { ok: false as const, error: "Код не подошёл. Проверьте последние 4 цифры номера, с которого звонили" };
+    if (r === "wrong") return { ok: false as const, error: isDemo(phone) ? `Код не подошёл. Для демо-входа код: ${DEMO_CODE}` : "Код не подошёл. Проверьте цифры из SMS" };
     await startSession(phone, role);
     return { ok: true as const, role };
   });
