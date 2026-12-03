@@ -1169,3 +1169,6 @@ a.mk-tariff-cta { text-decoration: none; }
 .mk-staff-card-list > div { display: grid; grid-template-columns: 9rem minmax(0,1fr); gap: .75rem; padding-bottom: .6rem; border-bottom: 1px solid var(--mk-border); }
 .mk-staff-card-list dt { color: var(--mk-muted); font-size: 14px; }
 .mk-staff-card-list dd { overflow-wrap: anywhere; }
+
+.mk-login-cabinets { margin-top: 1.5rem; display: grid; gap: 8px; }
+.mk-login-cabinets .mk-login-btn { margin-top: 0; }

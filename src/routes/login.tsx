@@ -17,6 +17,18 @@ import {
 import { useServerFn } from "@tanstack/react-start";
 import { checkLoginCall, requestLoginCode, verifyLoginCode } from "@/lib/sms-login.functions";
 import { getMySession, logoutOtherDevices, logoutSession } from "@/lib/session.functions";
+import { isPreviewHost } from "@/lib/preview-host";
+
+/** Все кабинеты, которые «Хозяин» может открыть после входа. */
+const OWNER_CABINETS = [
+  { to: "/owner", label: "Пространство «Хозяин»" },
+  { to: "/cabinet", label: "Кабинет директора" },
+  { to: "/engineer", label: "Кабинет мастера" },
+  { to: "/administrator", label: "Кабинет администратора" },
+  { to: "/accountant", label: "Кабинет бухгалтера" },
+  { to: "/cashier", label: "Кабинет кассира" },
+  { to: "/partner", label: "Кабинет партнёра" },
+] as const;
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -78,6 +90,9 @@ function LoginPage() {
   /** Вкладку перезапустили во время звонка — проверяем сразу, без паузы. */
   const resumed = useRef(false);
   const [checking, setChecking] = useState(false);
+  /** Демо-вход виден только в предпросмотре Lovable, на мастеркасс.рф — только настоящий вход. */
+  const [showDemo, setShowDemo] = useState(false);
+  useEffect(() => { setShowDemo(isPreviewHost(window.location.host)); }, []);
 
   useEffect(() => {
     if (seconds <= 0) return;
@@ -298,7 +313,7 @@ function LoginPage() {
               <span className="mk-login-ok" aria-hidden="true"><Check /></span>
               <h1 id="login-title" className="mk-login-title">Вход выполнен</h1>
               {role === "owner" ? (
-                <p className="mk-login-note">Роль: <b>{ROLE_LABELS[role]}</b>. Выберите, куда войти: в своё пространство или в кабинет директора — так, как его видит клиент.</p>
+                <p className="mk-login-note">Роль: <b>{ROLE_LABELS[role]}</b>. Выберите кабинет — он откроется так, как его видит сотрудник или клиент.</p>
               ) : (
                 <>
                   <p className="mk-login-note">Роль: <b>{ROLE_LABELS[role]}</b>. Кабинет сейчас в разработке, в нём будет:</p>
@@ -309,8 +324,13 @@ function LoginPage() {
               )}
               {role === "director" && <Link to="/cabinet" className="mk-login-btn" style={{ marginTop: "1.5rem" }}>Открыть кабинет директора</Link>}
               {role === "cashier" && <Link to="/cashier" className="mk-login-btn" style={{ marginTop: "1.5rem" }}>Открыть кабинет кассира</Link>}
-              {role === "owner" && <Link to="/owner" className="mk-login-btn" style={{ marginTop: "1.5rem" }}>Открыть пространство «Хозяин»</Link>}
-              {role === "owner" && <Link to="/cabinet" className="mk-login-btn mk-login-btn-ghost">Войти как клиент: кабинет директора</Link>}
+              {role === "owner" && (
+                <nav className="mk-login-cabinets" aria-label="Кабинеты">
+                  {OWNER_CABINETS.map((c, i) => (
+                    <Link key={c.to} to={c.to} className={i === 0 ? "mk-login-btn" : "mk-login-btn mk-login-btn-ghost"}>{c.label}<ArrowUpRight aria-hidden="true" /></Link>
+                  ))}
+                </nav>
+              )}
               <button type="button" className="mk-login-btn mk-login-btn-ghost" onClick={async () => { const r = await othersFn().catch(() => null); setOthersNote(!r ? "Нет связи с сервером" : r.closed === null ? "Не удалось завершить другие сеансы, попробуйте позже" : r.closed ? `Завершено сеансов: ${r.closed}` : "Других активных устройств нет"); }}>Выйти на других устройствах</button>
               {othersNote && <p className="mk-login-note" role="status">{othersNote}</p>}
               <button type="button" className="mk-login-btn mk-login-btn-ghost" onClick={logout}>Выйти</button>
@@ -318,7 +338,7 @@ function LoginPage() {
           )}
         </section>
 
-        {step !== "done" && (
+        {step !== "done" && showDemo && (
           <aside className="mk-login-demo" aria-label="Демонстрационный вход">
             <p className="mk-login-demo-title">Демонстрационный режим</p>
             <p className="mk-login-demo-note">Для демо-номеров звонка не будет. Выберите роль, код: {DEMO_CODE}.</p>

@@ -1,4 +1,10 @@
-import { getCookie, setCookie, deleteCookie, getRequestHeader } from "@tanstack/react-start/server";
+import { getCookie, setCookie, deleteCookie, getRequestHeader, getRequest } from "@tanstack/react-start/server";
+import { isDemoPhone, isPreviewHost } from "./preview-host";
+
+/** Демо-номера действуют только в предпросмотре Lovable; на мастеркасс.рф они не входят. */
+export function demoAllowed(): boolean {
+  try { return isPreviewHost(new URL(getRequest().url).host); } catch { return false; }
+}
 import type { Role } from "./login";
 import { signSession, verifySession, type SessionClaims } from "./session-token";
 
@@ -62,6 +68,7 @@ export async function readSession(): Promise<SessionClaims | null> {
   const secret = loginSecret();
   const c = await verifySession(secret, token);
   if (!c) { dropCookie(); return null; }
+  if (isDemoPhone(c.phone) && !demoAllowed()) { dropCookie(); return null; }
   const exp = Date.now() + MAX_AGE * 1000;
   if (c.reg) {
     const tokenHash = await sha256(c.sid);
