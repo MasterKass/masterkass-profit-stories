@@ -15,12 +15,19 @@ const statusLabel = (role: string) => STATUSES.find((s) => s.value === role)?.la
 import { formatPhone } from "@/lib/login";
 import { newEmployeeSchema } from "@/lib/employees";
 import { listEmployees, registerEngineer, setEmployeeAccess } from "@/lib/employees.functions";
+import { logoutSession } from "@/lib/session.functions";
+import { useNavigate } from "@tanstack/react-router";
+
+/** Демо-вход (код 1234) не сохраняет сотрудников: иначе любой посетитель завёл бы себе вход в кабинет мастера. */
+const DEMO_NOTE = "Вы вошли по демо-коду 1234, поэтому сотрудник показан только на экране и в базу не сохранён. Чтобы сохранить мастера, выйдите и войдите по звонку со своего номера.";
 
 export function OwnerEmployees() {
   const load = useServerFn(listEmployees);
   const save = useServerFn(registerEngineer);
   const changeAccess = useServerFn(setEmployeeAccess);
   const queryClient = useQueryClient();
+  const logout = useServerFn(logoutSession);
+  const navigate = useNavigate();
   const { data } = useSuspenseQuery({ queryKey: ["owner-employees"], queryFn: () => load(), staleTime: 0 });
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -47,7 +54,7 @@ export function OwnerEmployees() {
       if (demo.some((x) => x.phone === p)) { setError("Сотрудник с этим номером уже зарегистрирован"); return; }
       setDemo((list) => [...list, { phone: p, name: parsed.data.name, active: true, role: status }]);
       setName(""); setPhone("");
-      setMessage("Сотрудник добавлен. Теперь он может входить по этому номеру в кабинет мастера.");
+      setMessage(DEMO_NOTE);
       return;
     }
     setBusy(true);
@@ -101,6 +108,7 @@ export function OwnerEmployees() {
     </form>
     {error && <p className="mk-staff-error" role="alert">{error}</p>}
     {message && <p className="mk-staff-message" role="status">{message}</p>}
+    {message === DEMO_NOTE && <Button type="button" variant="outline" className="mk-staff-button" onClick={async () => { await logout().catch(() => null); await navigate({ to: "/login" }); }}>Выйти и войти по звонку</Button>}
     <Dialog open={opened !== null} onOpenChange={(o) => { if (!o) setOpenPhone(null); }}>
       <DialogContent className="mk-staff-card">
         <DialogHeader><DialogTitle>Карточка сотрудника</DialogTitle><DialogDescription>{opened ? `${statusLabel(opened.role)} · ${opened.active ? "Активен" : "Доступ закрыт"}` : ""}</DialogDescription></DialogHeader>
