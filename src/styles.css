@@ -1161,3 +1161,11 @@ a.mk-tariff-cta { text-decoration: none; }
   .mk-contacts-region-title { font-size: 1.85rem; }
 }
 .mk-staff-subtitle { margin-top: 1.5rem; font-size: 1.05rem; font-weight: 600; }
+
+.mk-staff-open { text-align: left; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; }
+.mk-staff-open span { font-size: 15px; color: var(--mk-muted); }
+.mk-staff-open:hover b, .mk-staff-open:focus-visible b { text-decoration: underline; }
+.mk-staff-card-list { display: grid; gap: .75rem; }
+.mk-staff-card-list > div { display: grid; grid-template-columns: 9rem minmax(0,1fr); gap: .75rem; padding-bottom: .6rem; border-bottom: 1px solid var(--mk-border); }
+.mk-staff-card-list dt { color: var(--mk-muted); font-size: 14px; }
+.mk-staff-card-list dd { overflow-wrap: anywhere; }

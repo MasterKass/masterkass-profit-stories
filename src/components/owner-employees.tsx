@@ -6,6 +6,7 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Switch } from "./ui/switch";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 
 /** Статусы сотрудников; новые добавляются в этот список. */
@@ -29,7 +30,10 @@ export function OwnerEmployees() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const canManage = data.ok;
-  const employees = data.ok ? data.employees : [];
+  const [demo, setDemo] = useState<{ phone: string; name: string; active: boolean; role: string }[]>([]);
+  const [openPhone, setOpenPhone] = useState<string | null>(null);
+  const employees: { phone: string; name: string; active: boolean; role: string }[] = data.ok ? data.employees : demo;
+  const opened = employees.find((e) => e.phone === openPhone) ?? null;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -38,7 +42,10 @@ export function OwnerEmployees() {
     const parsed = newEmployeeSchema.safeParse({ name, phone });
     if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Проверьте имя и телефон"); return; }
     if (!canManage) {
-      // Демо-вход: форма работает для просмотра, в базу ничего не пишется.
+      // Демо-вход: сотрудник виден только на экране, в базу ничего не пишется.
+      const p = parsed.data.phone;
+      if (demo.some((x) => x.phone === p)) { setError("Сотрудник с этим номером уже зарегистрирован"); return; }
+      setDemo((list) => [...list, { phone: p, name: parsed.data.name, active: true, role: status }]);
       setName(""); setPhone("");
       setMessage("Сотрудник добавлен. Теперь он может входить по этому номеру в кабинет мастера.");
       return;
@@ -56,6 +63,7 @@ export function OwnerEmployees() {
 
   async function toggle(employeePhone: string, active: boolean) {
     if (changing) return;
+    if (!canManage) { setDemo((list) => list.map((x) => x.phone === employeePhone ? { ...x, active } : x)); return; }
     setChanging(employeePhone); setError(""); setMessage("");
     try {
       const result = await changeAccess({ data: { phone: employeePhone, active } });
@@ -69,8 +77,8 @@ export function OwnerEmployees() {
     <header className="mk-staff-heading"><h2 id="staff-title">Сотрудники</h2><span>{employees.length}</span></header>
     {employees.length > 0 && <ul className="mk-staff-list">
       {employees.map((employee) => <li key={employee.phone}>
-        <div className="mk-staff-person"><b>{employee.name} — {statusLabel(employee.role)}</b><a href={`tel:+${employee.phone}`}>{formatPhone(employee.phone)}</a></div>
-        <div className="mk-staff-access"><Label htmlFor={`access-${employee.phone}`}>{employee.active ? "Доступ открыт" : "Доступ закрыт"}</Label>
+        <button type="button" className="mk-staff-person mk-staff-open" onClick={() => setOpenPhone(employee.phone)}><b>{employee.name} — {statusLabel(employee.role)}</b><span>{formatPhone(employee.phone)}</span></button>
+        <div className="mk-staff-access"><Label htmlFor={`access-${employee.phone}`}>{employee.active ? "Активен" : "Доступ закрыт"}</Label>
           <Switch id={`access-${employee.phone}`} className="mk-staff-switch" checked={employee.active} disabled={changing !== null} onCheckedChange={(active) => { void toggle(employee.phone, active); }} aria-label={`Доступ в кабинет: ${employee.name}`} />
         </div>
       </li>)}
@@ -93,6 +101,17 @@ export function OwnerEmployees() {
     </form>
     {error && <p className="mk-staff-error" role="alert">{error}</p>}
     {message && <p className="mk-staff-message" role="status">{message}</p>}
-    
+    <Dialog open={opened !== null} onOpenChange={(o) => { if (!o) setOpenPhone(null); }}>
+      <DialogContent className="mk-staff-card">
+        <DialogHeader><DialogTitle>Карточка сотрудника</DialogTitle><DialogDescription>{opened ? `${statusLabel(opened.role)} · ${opened.active ? "Активен" : "Доступ закрыт"}` : ""}</DialogDescription></DialogHeader>
+        {opened && <dl className="mk-staff-card-list">
+          {([
+            ["ФИО", opened.name], ["Телефон", formatPhone(opened.phone)], ["Дата рождения", ""], ["Паспорт", ""],
+            ["ИНН", ""], ["СНИЛС", ""], ["Трудовой договор", ""],
+          ] as const).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v || "—"}</dd></div>)}
+        </dl>}
+      </DialogContent>
+    </Dialog>
+
   </section>;
 }
