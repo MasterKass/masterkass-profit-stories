@@ -41,6 +41,19 @@ export const DEMO_OWNER_PHONE = "+79000000007";
 /** В предпросмотре Lovable кнопка «Хозяин» открывает настоящий номер владельца, чтобы проверки сохранялись в базе. */
 export const PREVIEW_OWNER_PHONE = "+79064525200";
 
+/** Именные кнопки «Хозяин» в предпросмотре: демо-номер → настоящий номер владельца. */
+export const PREVIEW_OWNERS = [
+  { demo: DEMO_OWNER_PHONE, phone: PREVIEW_OWNER_PHONE, name: "Анастасия" },
+  { demo: "+79000000008", phone: "+79034021777", name: "Денис" },
+] as const;
+
+/** Настоящий номер владельца для демо-кнопки или сам номер. */
+export function previewOwnerPhone(phone: string): string {
+  return PREVIEW_OWNERS.find((o) => o.demo === phone)?.phone ?? phone;
+}
+
+export const isPreviewOwnerDemo = (phone: string) => PREVIEW_OWNERS.some((o) => o.demo === phone);
+
 export const DEMO_CODE = "1234";
 export const CODE_LENGTH = 4;
 export const RESEND_SECONDS = 60;
@@ -69,7 +82,7 @@ export function formatPhone(input: string): string {
 }
 
 export function roleForPhone(phone: string): Role | null {
-  if (OWNER_PHONES.includes(phone) || phone === DEMO_OWNER_PHONE) return "owner";
+  if (OWNER_PHONES.includes(phone) || isPreviewOwnerDemo(phone)) return "owner";
   return DEMO_ACCOUNTS.find((a) => a.phone === phone)?.role ?? null;
 }
 

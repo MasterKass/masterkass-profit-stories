@@ -105,6 +105,11 @@ describe("кнопка «Хозяин» в демо-входе", () => {
     expect(await verifyLoginCode({ data: { phone: "+79000000007", code: "1234", token: "test-token" } })).toEqual({ ok: true, role: "owner", phone: "+79064525200" });
     expect(mocks.startSession).toHaveBeenCalledWith("+79064525200", "owner");
   });
+  it("кнопка Дениса входит под его номером", async () => {
+    mocks.demoAllowed.mockReturnValue(true);
+    mocks.getLoginRole.mockResolvedValue("owner");
+    expect(await verifyLoginCode({ data: { phone: "+79000000008", code: "1234", token: "test-token" } })).toEqual({ ok: true, role: "owner", phone: "+79034021777" });
+  });
   it("на боевом сайте не пускает", async () => {
     mocks.demoAllowed.mockReturnValue(false);
     mocks.getLoginRole.mockResolvedValue("owner");

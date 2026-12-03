@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { DEMO_CODE, DEMO_OWNER_PHONE, PREVIEW_OWNER_PHONE, normalizePhone } from "./login";
+import { DEMO_CODE, normalizePhone, previewOwnerPhone } from "./login";
 import { getLoginRole } from "./employees.server";
 import { getRequestIP } from "@tanstack/react-start/server";
 import { demoAllowed, loginSecret, startSession } from "./session.server";
@@ -48,7 +48,7 @@ export const verifyLoginCode = createServerFn({ method: "POST" })
     if (r === "expired") return { ok: false as const, error: "Код устарел. Запросите новый" };
     if (r === "wrong") return { ok: false as const, error: isDemo(phone) ? `Код не подошёл. Для демо-входа код: ${DEMO_CODE}` : "Код не подошёл. Проверьте цифры из SMS" };
     // Предпросмотр Lovable: демо-кнопка «Хозяин» входит под настоящим номером владельца (на боевом сайте демо заблокирован выше).
-    const sessionPhone = phone === DEMO_OWNER_PHONE ? PREVIEW_OWNER_PHONE : phone;
+    const sessionPhone = previewOwnerPhone(phone);
     await startSession(sessionPhone, role);
     return { ok: true as const, role, phone: sessionPhone };
   });

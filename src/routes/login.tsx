@@ -6,8 +6,7 @@ import {
   CODE_LENGTH,
   DEMO_ACCOUNTS,
   DEMO_CODE,
-  DEMO_OWNER_PHONE,
-  PREVIEW_OWNER_PHONE,
+  PREVIEW_OWNERS,
   RESEND_SECONDS,
   ROLE_ACCESS,
   ROLE_LABELS,
@@ -354,10 +353,12 @@ function LoginPage() {
                   <span>{formatPhone(a.phone)}</span>
                 </button>
               ))}
-              <button type="button" className="mk-login-demo-owner" onClick={() => sendCode(DEMO_OWNER_PHONE)}>
-                <b>Хозяин</b>
-                <span>{formatPhone(PREVIEW_OWNER_PHONE)}</span>
-              </button>
+              {PREVIEW_OWNERS.map((o) => (
+                <button key={o.demo} type="button" className="mk-login-demo-owner" onClick={() => sendCode(o.demo)}>
+                  <b>{o.name} · Хозяин</b>
+                  <span>{formatPhone(o.phone)}</span>
+                </button>
+              ))}
             </div>
           </aside>
         )}

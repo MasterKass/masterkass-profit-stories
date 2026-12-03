@@ -5,7 +5,7 @@ import { isDemoPhone, isPreviewHost } from "./preview-host";
 export function demoAllowed(): boolean {
   try { return isPreviewHost(new URL(getRequest().url).host); } catch { return false; }
 }
-import { DEMO_OWNER_PHONE, type Role } from "./login";
+import { isPreviewOwnerDemo, type Role } from "./login";
 import { signSession, verifySession, type SessionClaims } from "./session-token";
 
 /**
@@ -70,7 +70,7 @@ export async function readSession(): Promise<SessionClaims | null> {
   if (!c) { dropCookie(); return null; }
   if (isDemoPhone(c.phone) && !demoAllowed()) { dropCookie(); return null; }
   // Старый демо-сеанс «Хозяина» больше не выдаётся: кнопка входит под настоящим номером, прежний ключ сбрасываем.
-  if (c.phone === DEMO_OWNER_PHONE) { dropCookie(); return null; }
+  if (isPreviewOwnerDemo(c.phone)) { dropCookie(); return null; }
   const exp = Date.now() + MAX_AGE * 1000;
   if (c.reg) {
     const tokenHash = await sha256(c.sid);
