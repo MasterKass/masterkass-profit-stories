@@ -19,8 +19,8 @@ import { logoutSession } from "@/lib/session.functions";
 import { clearPreviewSession } from "@/lib/preview-session";
 import { useNavigate } from "@tanstack/react-router";
 
-/** Демо-вход (код 1234) не сохраняет сотрудников: иначе любой посетитель завёл бы себе вход в кабинет мастера. */
-const DEMO_NOTE = "Сейчас открыт старый демо-вход, поэтому сотрудник показан только на экране и в базу не сохранён. Нажмите «Выйти и войти заново» и войдите под своим номером.";
+/** Если сервер не узнал владельца, ничего не показываем «как будто сохранено»: только честное сообщение и повторный вход. */
+const NO_SESSION = "Сервер не узнал ваш вход, поэтому сотрудник не сохранён. Нажмите «Войти заново» и войдите под своим номером.";
 
 export function OwnerEmployees() {
   const load = useServerFn(listEmployees);
@@ -37,11 +37,10 @@ export function OwnerEmployees() {
   const [changing, setChanging] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const canManage = data.ok;
-  const [demo, setDemo] = useState<{ phone: string; name: string; active: boolean; role: string }[]>([]);
   const [openPhone, setOpenPhone] = useState<string | null>(null);
-  const employees: { phone: string; name: string; active: boolean; role: string }[] = data.ok ? data.employees : demo;
+  const employees: { phone: string; name: string; active: boolean; role: string }[] = data.ok ? data.employees : [];
   const opened = employees.find((e) => e.phone === openPhone) ?? null;
+  const relogin = async () => { await logout().catch(() => null); clearPreviewSession(); await navigate({ to: "/login" }); };
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -49,19 +48,10 @@ export function OwnerEmployees() {
     setError(""); setMessage("");
     const parsed = newEmployeeSchema.safeParse({ name, phone });
     if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Проверьте имя и телефон"); return; }
-    if (!canManage) {
-      // Демо-вход: сотрудник виден только на экране, в базу ничего не пишется.
-      const p = parsed.data.phone;
-      if (demo.some((x) => x.phone === p)) { setError("Сотрудник с этим номером уже зарегистрирован"); return; }
-      setDemo((list) => [...list, { phone: p, name: parsed.data.name, active: true, role: status }]);
-      setName(""); setPhone("");
-      setMessage(DEMO_NOTE);
-      return;
-    }
     setBusy(true);
     try {
       const result = await save({ data: parsed.data });
-      if (!result.ok) { setError(result.error); return; }
+      if (!result.ok) { setError(result.error.startsWith("Добавлять сотрудников") ? NO_SESSION : result.error); return; }
       setName(""); setPhone("");
       await queryClient.invalidateQueries({ queryKey: ["owner-employees"] });
       setMessage("Сотрудник добавлен. Теперь он может входить по этому номеру в кабинет мастера.");
@@ -71,7 +61,6 @@ export function OwnerEmployees() {
 
   async function toggle(employeePhone: string, active: boolean) {
     if (changing) return;
-    if (!canManage) { setDemo((list) => list.map((x) => x.phone === employeePhone ? { ...x, active } : x)); setMessage(DEMO_NOTE); return; }
     setChanging(employeePhone); setError(""); setMessage("");
     try {
       const result = await changeAccess({ data: { phone: employeePhone, active } });
@@ -109,7 +98,10 @@ export function OwnerEmployees() {
     </form>
     {error && <p className="mk-staff-error" role="alert">{error}</p>}
     {message && <p className="mk-staff-message" role="status">{message}</p>}
-    {message === DEMO_NOTE && <Button type="button" variant="outline" className="mk-staff-button" onClick={async () => { await logout().catch(() => null); clearPreviewSession(); await navigate({ to: "/login" }); }}>Выйти и войти заново</Button>}
+    {(error === NO_SESSION || !data.ok) && <>
+      {!error && <p className="mk-staff-error" role="alert">Сервер не узнал ваш вход. Нажмите «Войти заново» и войдите под своим номером.</p>}
+      <Button type="button" variant="outline" className="mk-staff-button" onClick={() => { void relogin(); }}>Войти заново</Button>
+    </>}
     <Dialog open={opened !== null} onOpenChange={(o) => { if (!o) setOpenPhone(null); }}>
       <DialogContent className="mk-staff-card">
         <DialogHeader><DialogTitle>Карточка сотрудника</DialogTitle><DialogDescription>{opened ? `${statusLabel(opened.role)} · ${opened.active ? "Активен" : "Доступ закрыт"}` : ""}</DialogDescription></DialogHeader>

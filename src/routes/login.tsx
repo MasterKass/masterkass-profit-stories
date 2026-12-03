@@ -154,7 +154,9 @@ function LoginPage() {
       resumed.current = Boolean(p.call);
       setPhone(formatPhone(p.phone)); setToken(p.token); setCall(p.call); setVia(p.call ? "call" : "sms"); setStep("code");
     };
-    sessionFn().then((s) => { if (s) { setPhone(formatPhone(s.phone)); enter(s.role, s.phone); } else resume(); }).catch(resume);
+    sessionFn().then((s) => {
+      if (s) { if ("previewSession" in s) savePreviewSession(s.previewSession); setPhone(formatPhone(s.phone)); enter(s.role, s.phone); } else resume();
+    }).catch(resume);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

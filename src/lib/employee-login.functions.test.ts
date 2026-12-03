@@ -17,7 +17,9 @@ vi.mock("@tanstack/react-start", () => ({
 }));
 vi.mock("@tanstack/react-start/server", () => ({ setResponseHeader: vi.fn(), getRequestIP: () => "127.0.0.1" }));
 vi.mock("./session.server", () => ({
-  readSession: mocks.readSession, endSession: mocks.endSession, startSession: mocks.startSession,
+  readSession: mocks.readSession,
+  readSessionWithToken: async () => { const c = await mocks.readSession(); return c ? { claims: c, token: "t" } : null; },
+  endSession: mocks.endSession, startSession: mocks.startSession,
   loginSecret: () => "test-only-secret", endOtherSessions: vi.fn(), demoAllowed: mocks.demoAllowed,
 }));
 vi.mock("./employees.server", () => ({ getLoginRole: mocks.getLoginRole }));

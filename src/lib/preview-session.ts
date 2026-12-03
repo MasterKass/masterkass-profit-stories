@@ -9,18 +9,22 @@ export const PREVIEW_SESSION_HEADER = "x-mk-session";
 const KEY = "mk_preview_session";
 
 const onPreview = () => typeof window !== "undefined" && isPreviewHost(window.location.host);
+/** Копия в памяти страницы: встроенный браузер на iPhone может не дать фрейму localStorage. */
+let memory: string | null = null;
 
 export function savePreviewSession(token: string | undefined | null) {
   if (!onPreview() || !token) return;
+  memory = token;
   try { localStorage.setItem(KEY, token); } catch { /* приватный режим */ }
 }
 
 export function readPreviewSession(): string | null {
   if (!onPreview()) return null;
-  try { return localStorage.getItem(KEY); } catch { return null; }
+  try { return localStorage.getItem(KEY) || memory; } catch { return memory; }
 }
 
 export function clearPreviewSession() {
+  memory = null;
   if (typeof window === "undefined") return;
   try { localStorage.removeItem(KEY); } catch { /* приватный режим */ }
 }

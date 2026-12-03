@@ -1,16 +1,17 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { getLoginRole } from "./employees.server";
-import { endOtherSessions, endSession, readSession } from "./session.server";
+import { demoAllowed, endOtherSessions, endSession, readSessionWithToken } from "./session.server";
 
-/** Кто вошёл на этом устройстве. Роль перепроверяется по номеру на сервере. */
+/** Кто вошёл на этом устройстве. Роль перепроверяется по номеру на сервере. В предпросмотре отдаёт и свежий ключ сессии. */
 export const getMySession = createServerFn({ method: "POST" }).handler(async () => {
   setResponseHeader("Cache-Control", "no-store");
-  const s = await readSession();
-  if (!s) return null;
+  const found = await readSessionWithToken();
+  if (!found) return null;
+  const s = found.claims;
   const role = await getLoginRole(s.phone);
   if (!role) { await endSession(); return null; }
-  return { phone: s.phone, role };
+  return demoAllowed() ? { phone: s.phone, role, previewSession: found.token } : { phone: s.phone, role };
 });
 
 export const logoutSession = createServerFn({ method: "POST" }).handler(async () => {

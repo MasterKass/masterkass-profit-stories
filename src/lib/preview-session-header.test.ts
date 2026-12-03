@@ -29,4 +29,20 @@ describe("ключ входа заголовком X-MK-Session", () => {
     const { readSession } = await import("./session.server");
     expect(await readSession()).toBeNull();
   });
+
+  it("в предпросмотре старая кука не закрывает действующий ключ из заголовка", async () => {
+    req.url = "https://id-preview--6cb982d2-0ea7-44fd-a6b9-6f2fb8e3fd0d.lovable.app/_serverFn/x";
+    req.cookie = await signSession("test-secret", { sid: "old", phone: "+79000000007", role: "owner", iat: Date.now(), exp: Date.now() + 60_000, reg: false });
+    req.headers = { "x-mk-session": await owner() };
+    const { readSession } = await import("./session.server");
+    expect((await readSession())?.phone).toBe("+79064525200");
+  });
+
+  it("на мастеркасс.рф старая кука демо-номера не пускает, даже с заголовком", async () => {
+    req.url = "https://xn--e1aybc.xn--80aaouh0afeae.xn--p1ai/_serverFn/x";
+    req.cookie = await signSession("test-secret", { sid: "old", phone: "+79000000007", role: "owner", iat: Date.now(), exp: Date.now() + 60_000, reg: false });
+    req.headers = { "x-mk-session": await owner() };
+    const { readSession } = await import("./session.server");
+    expect(await readSession()).toBeNull();
+  });
 });
