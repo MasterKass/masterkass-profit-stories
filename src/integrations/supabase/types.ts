@@ -227,6 +227,46 @@ export type Database = {
         }
         Relationships: []
       }
+      mk_points: {
+        Row: {
+          address: string | null
+          client_phone: string
+          created_at: string
+          created_by_phone: string
+          evotor_account: string
+          id: string
+          name: string
+          owner_name: string | null
+          serial: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          client_phone: string
+          created_at?: string
+          created_by_phone: string
+          evotor_account?: string
+          id?: string
+          name: string
+          owner_name?: string | null
+          serial?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          client_phone?: string
+          created_at?: string
+          created_by_phone?: string
+          evotor_account?: string
+          id?: string
+          name?: string
+          owner_name?: string | null
+          serial?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       mk_sessions: {
         Row: {
           created_at: string

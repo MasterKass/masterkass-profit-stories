@@ -1175,3 +1175,30 @@ a.mk-tariff-cta { text-decoration: none; }
 
 .mk-login-who { margin: .25rem 0 .75rem; font-size: 1.125rem; }
 .mk-login-who b { font-weight: 700; white-space: nowrap; }
+
+/* Кабинет мастера: подключение новой точки */
+.mk-cp-open { width: 100%; gap: .5rem; }
+.mk-cp-list { display: grid; gap: .5rem; margin-top: .9rem; }
+.mk-cp-list li { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: .6rem; }
+.mk-cp-wiz { display: grid; gap: .9rem; }
+.mk-cp-top { display: flex; align-items: center; justify-content: space-between; }
+.mk-cp-x { padding: .3rem; color: var(--mk-muted); }
+.mk-cp-steps { display: grid; grid-template-columns: repeat(3,1fr); gap: .35rem; }
+.mk-cp-steps li { height: 4px; border-radius: 4px; background: color-mix(in oklch, var(--mk-fg) 12%, transparent); }
+.mk-cp-steps li[data-on="true"] { background: var(--mk-fg); }
+.mk-cp-body { display: grid; gap: .8rem; }
+.mk-cp-f { display: grid; gap: .3rem; font-size: 13px; color: var(--mk-muted); }
+.mk-cp-f input { height: 46px; padding: 0 .85rem; border-radius: 12px; border: 1px solid color-mix(in oklch, var(--mk-fg) 16%, transparent); background: transparent; color: var(--mk-fg); font-size: 16px; }
+.mk-cp-f input:focus-visible { outline: 2px solid var(--mk-fg); outline-offset: 1px; }
+.mk-cp-q { font-weight: 600; }
+.mk-cp-choice { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.mk-cp-choice button { min-height: 48px; padding: .5rem; border-radius: 12px; border: 1px solid color-mix(in oklch, var(--mk-fg) 16%, transparent); font-size: 14px; }
+.mk-cp-choice button[data-on="true"] { border-color: var(--mk-fg); background: color-mix(in oklch, var(--mk-fg) 8%, transparent); font-weight: 600; }
+.mk-cp-help { display: grid; gap: .5rem; padding-left: 1.2rem; list-style: decimal; font-size: 14px; line-height: 1.45; }
+.mk-cp-help a, .mk-cp-link { text-decoration: underline; text-underline-offset: 3px; }
+.mk-cp-link { text-align: center; font-size: 14px; }
+.mk-cp-row { display: grid; grid-template-columns: auto minmax(0,1fr); gap: .5rem; }
+.mk-cp-back { display: flex; align-items: center; justify-content: center; gap: .4rem; min-height: 48px; padding: 0 1rem; border-radius: 12px; border: 1px solid color-mix(in oklch, var(--mk-fg) 16%, transparent); font-size: 15px; }
+.mk-cp-back:disabled { opacity: .5; }
+.mk-cp-ok { display: flex; align-items: center; gap: .4rem; color: oklch(0.62 0.15 150); font-weight: 600; }
+.mk-cp-err { color: oklch(0.6 0.19 30); font-size: 14px; }

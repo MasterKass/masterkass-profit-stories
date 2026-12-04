@@ -35,3 +35,4 @@
 - After login an owner sees the full list of cabinets (OWNER_CABINETS in src/routes/login.tsx); add new cabinets there.
 - Preview iframe drops mk_session on phones: only on preview hosts the cookie is SameSite=None and the token also goes as X-MK-Session (src/lib/preview-session.ts; header beats a stale cookie); the live site uses only the cookie.
 - Employees/sessions: src/lib/staff-db.server.ts uses local PostgreSQL when DATABASE_URL is set (Selectel, 152-ФЗ), else Cloud.
+- New points: connect-point.tsx → points.functions.ts (staff session), table mk_points (server-only); "connected" = linkState in src/lib/points.ts. Evotor has no API to register client accounts.

@@ -3,6 +3,7 @@ import { getMyName, getMySession } from "@/lib/session.functions";
 import { useEffect, useMemo, useState } from "react";
 import { Activity, RefreshCw, AlertTriangle, BookOpen, Check, Cpu, History, Phone, Search, Wrench } from "lucide-react";
 import { BackHome } from "@/components/back-home";
+import { ConnectPoint } from "@/components/connect-point";
 import { ReregPanel, type RegCase } from "@/components/rereg-panel";
 import { OfdWatchPanel } from "@/components/ofd-watch-panel";
 import type { ShiftCheck } from "@/lib/reconciliation";
@@ -171,6 +172,8 @@ function Engineer() {
           </div>
           <span className="mk-csh-status"><Wrench size={14} aria-hidden="true" />На смене</span>
         </header>
+
+        <ConnectPoint />
 
         {quarKassy.length > 0 && (
           <section className="mk-card mk-acc-block" aria-label="Сигнал карантина">
