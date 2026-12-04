@@ -29,11 +29,42 @@ CREATE TABLE IF NOT EXISTS mk_sessions (
   created_at timestamptz NOT NULL DEFAULT now(),
   last_active_at timestamptz NOT NULL DEFAULT now(),
   expires_at timestamptz NOT NULL DEFAULT now() + interval '365 days'
-);`;
+);
+CREATE TABLE IF NOT EXISTS mk_clients (
+  phone text PRIMARY KEY,
+  email text,
+  source text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS mk_subscriptions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  client_phone text NOT NULL UNIQUE REFERENCES mk_clients(phone) ON DELETE CASCADE,
+  tariff text NOT NULL DEFAULT 'cyan',
+  status text NOT NULL DEFAULT 'pending',
+  trial_started_at timestamptz,
+  trial_ends_at timestamptz,
+  evotor_user_id text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS mk_points (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  client_phone text NOT NULL,
+  owner_name text,
+  name text NOT NULL,
+  address text,
+  serial text,
+  evotor_account text NOT NULL DEFAULT 'new' CHECK (evotor_account IN ('new','exists')),
+  created_by_phone text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS mk_points_created_by_idx ON mk_points (created_by_phone, created_at DESC);`;
 
 export const usesLocalDb = () => !!process.env["DATABASE_URL"];
 
-async function local(): Promise<Sql> {
+export async function local(): Promise<Sql> {
   if (!sqlPromise) {
     sqlPromise = (async () => {
       const postgres = (await import("postgres")).default;

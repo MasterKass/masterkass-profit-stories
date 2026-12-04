@@ -33,6 +33,6 @@
 - Employee profiles and roles live separately in mk_employees/mk_employee_roles; owner-cookie-checked functions register engineers atomically and all phone login/session paths use getLoginRole with canonical phones and active checks, preventing duplicate identities and access after suspension.
 - Demo login phones (+7900000000X, code 1234) work only on Lovable preview hosts (src/lib/preview-host.ts, checked on the server from the request URL); the live site мастеркасс.рф accepts only real call/SMS login and drops demo sessions, so a shared demo code can never manage real data there. Preview-only owner buttons (PREVIEW_OWNERS) sign in as the real owner phones so pre-publish checks persist.
 - After login an owner sees the full list of cabinets (OWNER_CABINETS in src/routes/login.tsx); add new cabinets there.
-- Preview iframe drops mk_session on phones: only on preview hosts the cookie is SameSite=None and the token also goes as X-MK-Session (src/lib/preview-session.ts; header beats a stale cookie); the live site uses only the cookie.
-- Employees/sessions: src/lib/staff-db.server.ts uses local PostgreSQL when DATABASE_URL is set (Selectel, 152-ФЗ), else Cloud.
+- Preview iframe drops mk_session on phones: on preview hosts the cookie is SameSite=None plus X-MK-Session header (src/lib/preview-session.ts); live uses only the cookie.
+- Staff, sessions, clients, points: local() in staff-db.server.ts when DATABASE_URL (Selectel), else Cloud.
 - New points: connect-point.tsx → points.functions.ts (staff session), table mk_points (server-only); "connected" = linkState in src/lib/points.ts. Evotor has no API to register client accounts.
