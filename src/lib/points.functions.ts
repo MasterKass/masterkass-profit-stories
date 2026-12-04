@@ -5,6 +5,7 @@ import { newPointSchema } from "./points";
 import { isValidPhone, normPhone } from "./onboarding";
 import { readSession } from "./session.server";
 import { createPoint, listPoints, pointState } from "./points.server";
+import { devicesForPhones, linkInstallToPhone } from "./evotor-accounts.server";
 
 const staff = async () => {
   const s = await readSession();
@@ -28,6 +29,8 @@ export const checkPoint = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     setResponseHeader("Cache-Control", "no-store");
     if (!(await staff())) return denied;
+    // Сначала пробуем привязать свежую установку приложения к этому телефону, затем читаем статус.
+    if ((await pointState(data.phone)) !== "connected") await linkInstallToPhone(data.phone);
     return { ok: true as const, state: await pointState(data.phone) };
   });
 
@@ -35,5 +38,7 @@ export const myPoints = createServerFn({ method: "POST" }).handler(async () => {
   setResponseHeader("Cache-Control", "no-store");
   const s = await staff();
   if (!s) return denied;
-  return { ok: true as const, points: await listPoints(s.phone, s.role === "owner") };
+  const points = await listPoints(s.phone, s.role === "owner");
+  const dev = await devicesForPhones([...new Set(points.filter((p) => p.state === "connected").map((p) => p.clientPhone))]);
+  return { ok: true as const, points: points.map((p) => ({ ...p, devices: dev[p.clientPhone] ?? [] })) };
 });

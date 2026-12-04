@@ -4,7 +4,7 @@ import { Check, Copy, MapPin, Plus, RefreshCw, Store, X } from "lucide-react";
 import { addPoint, checkPoint, myPoints } from "@/lib/points.functions";
 import { clientSms, EVOTOR_LK_URL, MARKET_APP_URL, newPointSchema, type LinkState } from "@/lib/points";
 
-type Pt = { id: string; clientPhone: string; name: string; address: string | null; state: LinkState };
+type Pt = { id: string; clientPhone: string; name: string; address: string | null; state: LinkState; devices: { name: string | null; model: string | null; serial: string | null }[] };
 const fmt = (p: string) => p.length === 11 ? `+7 ${p.slice(1, 4)} ${p.slice(4, 7)}-${p.slice(7, 9)}-${p.slice(9)}` : p;
 
 export function ConnectPoint() {
@@ -20,6 +20,18 @@ export function ConnectPoint() {
   const [state, setState] = useState<LinkState | null>(null);
   const [copied, setCopied] = useState(false);
   const [points, setPoints] = useState<Pt[]>([]);
+  const [rowBusy, setRowBusy] = useState<string | null>(null);
+  const [rowMsg, setRowMsg] = useState<Record<string, string>>({});
+  const recheck = async (p: Pt) => {
+    setRowBusy(p.id);
+    try {
+      const r = await check({ data: { phone: p.clientPhone } });
+      if (!r.ok) setRowMsg((m) => ({ ...m, [p.id]: r.error }));
+      else if (r.state === "connected") { setRowMsg((m) => ({ ...m, [p.id]: "" })); void reload(); }
+      else setRowMsg((m) => ({ ...m, [p.id]: "Эвотор ещё не сообщил об установке на этот номер" }));
+    } catch { setRowMsg((m) => ({ ...m, [p.id]: "Нет связи с сервером" })); }
+    finally { setRowBusy(null); }
+  };
 
   const reload = () => list().then((r) => { if (r.ok) setPoints(r.points); }).catch(() => {});
   useEffect(() => { void reload(); }, []);
@@ -66,7 +78,16 @@ export function ConnectPoint() {
               {points.slice(0, 5).map((p) => (
                 <li key={p.id}>
                   <span className="mk-eng-dot" data-tone={p.state === "connected" ? "ok" : "warn"} aria-hidden="true" />
-                  <span className="mk-acc-name">{p.name}<small>{fmt(p.clientPhone)}{p.address ? ` · ${p.address}` : ""} · {p.state === "connected" ? "касса подключена" : "ждём установку приложения"}</small></span>
+                  <span className="mk-acc-name">{p.name}<small>{fmt(p.clientPhone)}{p.address ? ` · ${p.address}` : ""} · {p.state === "connected" ? "касса подключена" : "ждём установку приложения"}</small>
+                    {p.devices.map((d, i) => <small key={i}>{[d.model ? `Эвотор ${d.model}`.replace(/^Эвотор Эвотор/, "Эвотор") : "Касса", d.serial ? `№ ${d.serial}` : "", d.name ?? ""].filter(Boolean).join(" · ")}</small>)}
+                    {p.state === "connected" && p.devices.length === 0 && <small>Эвотор ещё не прислал список касс этого клиента</small>}
+                    {rowMsg[p.id] && <small role="status">{rowMsg[p.id]}</small>}
+                  </span>
+                  {p.state !== "connected" && (
+                    <button type="button" className="mk-cp-back" disabled={rowBusy === p.id} onClick={() => void recheck(p)}>
+                      <RefreshCw size={14} aria-hidden="true" className={rowBusy === p.id ? "animate-spin" : ""} />{rowBusy === p.id ? "Проверяю…" : "Проверить"}
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

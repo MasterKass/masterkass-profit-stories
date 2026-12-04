@@ -12,14 +12,10 @@ export const Route = createFileRoute("/api/public/evotor/events")({
         let b: any; try { b = await request.json(); } catch { return new Response("Bad JSON", { status: 400 }); }
         const userId = String(b?.data?.userId ?? b?.userId ?? "").slice(0, 100);
         if (!userId) return new Response("Bad request", { status: 400 });
-        const now = new Date().toISOString();
-        const row: Record<string, unknown> = { evotor_user_id: userId, updated_at: now };
-        if (typeof b?.token === "string") row["api_token"] = b.token.slice(0, 500);
-        if (b?.type === "ApplicationInstalled") Object.assign(row, { installed: true, installed_at: now, removed_at: null });
-        if (b?.type === "ApplicationUninstalled") Object.assign(row, { installed: false, removed_at: now, api_token: null });
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { error } = await supabaseAdmin.from("mk_evotor_accounts").upsert(row as never, { onConflict: "evotor_user_id" });
-        if (error) return new Response("Error", { status: 500 });
+        const { saveAccountEvent } = await import("@/lib/evotor-accounts.server");
+        const type = typeof b?.type === "string" ? b.type : undefined;
+        const token = typeof b?.token === "string" ? b.token.slice(0, 500) : undefined;
+        if (!(await saveAccountEvent({ userId, type, token }))) return new Response("Error", { status: 500 });
         return Response.json({ ok: true });
       },
     },

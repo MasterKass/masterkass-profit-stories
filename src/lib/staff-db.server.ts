@@ -74,7 +74,30 @@ CREATE TABLE IF NOT EXISTS mk_tasks (
   deadline date,
   created_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS mk_tasks_created_idx ON mk_tasks (created_at DESC);`;
+CREATE INDEX IF NOT EXISTS mk_tasks_created_idx ON mk_tasks (created_at DESC);
+CREATE TABLE IF NOT EXISTS mk_evotor_accounts (
+  evotor_user_id text PRIMARY KEY,
+  installed boolean NOT NULL DEFAULT false,
+  installed_at timestamptz,
+  removed_at timestamptz,
+  api_token text,
+  phone text,
+  deal_id bigint,
+  linked_at timestamptz,
+  redeem_percent integer NOT NULL DEFAULT 30,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS mk_devices (
+  device_id text PRIMARY KEY,
+  evotor_user_id text,
+  name text,
+  store_id text,
+  serial_number text,
+  model text,
+  raw jsonb,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS mk_devices_user_idx ON mk_devices (evotor_user_id);`;
 
 export const usesLocalDb = () => !!process.env["DATABASE_URL"];
 
