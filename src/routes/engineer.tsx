@@ -283,8 +283,7 @@ function Engineer() {
           <ul className="mk-acc-list">
             {hist.map((h, i) => <li key={i}><span className="mk-acc-name">{h.what}<small>{h.who}</small></span><b className="mk-acc-date">{h.date}</b></li>)}
           </ul>
-          <p className="mk-cab-muted">Демо: запись пока не уходит в Битрикс24 и не сохраняется после обновления.</p>
-        </section>
+                  </section>
 
         <section className="mk-card mk-acc-block" aria-label="Частые сбои">
           <p className="mk-cab-kicker"><BookOpen size={14} aria-hidden="true" />Шпаргалка частых сбоев</p>

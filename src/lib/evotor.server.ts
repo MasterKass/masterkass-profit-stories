@@ -1,4 +1,4 @@
-// Серверные помощники Эвотора и Битрикс24: токены только здесь, браузер их не видит.
+// Серверные помощники Эвотора: токены только здесь, браузер их не видит.
 import { fnLife, linkNeedsTask, linkSilenceTask, linkStatus, summarize, type EvotorDoc } from "./evotor";
 
 const API = "https://api.evotor.ru";
@@ -84,32 +84,12 @@ export async function loadCabinet() {
   }
 }
 
-export function bitrixRoot() {
-  const base = process.env["BITRIX24_WEBHOOK_URL"];
-  return base ? base.replace(/\/?$/, "/") : null;
-}
-
-// Есть ли уже задача с таким названием за последние сутки. Битрикс24 сам служит
-// журналом отправок, поэтому дублей нет даже между разными запусками сервера.
-async function recentTaskExists(root: string, title: string) {
-  const since = new Date(Date.now() - 24 * 3600000).toISOString();
-  const r = await fetch(root + "tasks.task.list.json", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ filter: { "%TITLE": title, ">=CREATED_DATE": since }, select: ["ID"] }),
-  });
-  const j = (await r.json().catch(() => null)) as { result?: { tasks?: unknown[] } } | null;
-  return (j?.result?.tasks?.length ?? 0) > 0;
-}
-
 export type LinkCheckResult =
   | { ok: true; id: string; days: number }
-  | { ok: false; reason: "no_bitrix" | "no_data" | "online" | "duplicate" | "bitrix_error"; error: string; days?: number };
+  | { ok: false; reason: "no_data" | "online" | "duplicate" | "save_error"; error: string; days?: number };
 
-/** Проверка «касса молчит 7+ дней» и постановка задачи. Общая для крона и кнопки в «Хозяине». */
+/** Проверка «касса молчит 7+ дней» и постановка задачи мастеру. Общая для крона и кнопки в «Хозяине». */
 export async function runLinkSilenceCheck(test: boolean): Promise<LinkCheckResult> {
-  const root = bitrixRoot();
-  if (!root) return { ok: false, reason: "no_bitrix", error: "Битрикс24 не подключён" };
   const cab = await loadCabinet();
   if (!cab.ok) return { ok: false, reason: "no_data", error: "Нет данных с кассы" };
   const link = linkStatus(cab.summary.lastEventAt);
@@ -121,16 +101,9 @@ export async function runLinkSilenceCheck(test: boolean): Promise<LinkCheckResul
   const t = linkSilenceTask({ store: cab.store, device, days, test });
   // Сравниваем по устойчивой части названия (без числа дней).
   const marker = `${test ? "[ТЕСТ] " : ""}Касса не на связи: ${cab.store}`;
-  if (await recentTaskExists(root, marker)) return { ok: false, reason: "duplicate", error: "Задача уже создана за последние сутки", days };
-  const responsible = Number(process.env["BITRIX24_RESPONSIBLE_ID"] ?? 1);
-  const res = await fetch(root + "tasks.task.add.json", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ fields: { TITLE: t.title, DESCRIPTION: t.description, RESPONSIBLE_ID: responsible, DEADLINE: `${t.deadline}T18:00:00+03:00` } }),
-  });
-  const j = (await res.json().catch(() => null)) as { result?: { task?: { id?: string } }; error?: string } | null;
-  const taskId = j?.result?.task?.id;
-  if (res.ok && taskId) return { ok: true, id: String(taskId), days };
-  console.error("Bitrix24 link task error", res.status, j?.error);
-  return { ok: false, reason: "bitrix_error", error: "Битрикс24 не принял задачу", days };
+  const { addTask, recentTaskExists } = await import("./tasks.server");
+  if (await recentTaskExists(marker)) return { ok: false, reason: "duplicate", error: "Задача уже создана за последние сутки", days };
+  const r = await addTask({ kind: "task", title: t.title, description: t.description, source: "Радар связи касс", deadline: t.deadline });
+  if (r.ok) return { ok: true, id: r.id, days };
+  return { ok: false, reason: "save_error", error: "Задачу не удалось сохранить", days };
 }

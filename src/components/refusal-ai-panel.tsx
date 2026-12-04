@@ -71,7 +71,7 @@ export function RefusalAiPanel({ context }: { context: string }) {
           <p>{res.cause}</p>
           <ol className="list-decimal space-y-1 pl-5">{res.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
           {res.clientMessage && <Copyable label="Сообщение клиенту" value={res.clientMessage} />}
-          {res.taskTitle && <Copyable label="Задача в Битрикс24" value={res.taskTitle} />}
+          {res.taskTitle && <Copyable label="Задача мастеру" value={res.taskTitle} />}
           <p className="mk-cab-muted" style={{ fontSize: 12 }}>Ответ сформирован AI — сверяйте с данными кабинета налоговой перед действиями.</p>
         </div>
       )}

@@ -95,7 +95,7 @@ function Onboarding() {
     saveClient({ data: { phone: r.value.phone, email: r.value.email, tariff: asTone(tone), source: tone ? "Карточка тарифа" : "Подключение с сайта" } }).catch(() => {});
     try {
       const res = await submit({ data: { phone, email, tariff: tone ? findTariff(tone).name : undefined, source: tone ? "Карточка тарифа" : "Подключение с сайта", ref: ref ?? undefined } });
-      // ВРЕМЕННО: пока Битрикс24 отклоняет запись, пропускаем клиента дальше без сделки.
+      // Если заявка не сохранилась, всё равно пускаем клиента дальше.
       const t = { dealId: res.ok ? res.dealId : 0, ...r.value };
       setPhone(t.phone);
       setTrial(t);

@@ -1,4 +1,4 @@
-// Мастер подключения: контакты (сразу сделка в Битрикс24) → тариф → касса → готово. Карта на старте не нужна.
+// Мастер подключения: контакты (сразу заявка в очередь сервиса) → тариф → касса → готово. Карта на старте не нужна.
 import { SERVICE_TARIFFS, type ServiceTariff, type TariffTone } from "@/lib/tariffs";
 
 export const ONBOARDING_STEPS = ["Контакты", "Тариф", "Касса", "Готово"] as const;
@@ -7,13 +7,6 @@ export const TRIAL_STAGES = {
   tariff: "2. Тариф выбран",
   cash: "3. Касса подключена",
   started: "4. Бесплатный период активен",
-} as const;
-/** Колонки воронки Битрикс24 (системные коды стадий) для каждого шага подключения */
-export const TRIAL_STAGE_IDS = {
-  contacts: "NEW",
-  tariff: "PREPARATION",
-  cash: "PREPAYMENT_INVOICE",
-  started: "EXECUTING",
 } as const;
 export const TRIAL_KEY = "mk-trial";
 export const REFERRAL_BONUS_UNITS = 300;

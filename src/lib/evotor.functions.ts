@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { fnNeedsAlert, fnReplacementTask, linkStatus } from "./evotor";
-import { bitrixRoot, loadCabinet, runLinkSilenceCheck } from "./evotor.server";
+import { loadCabinet, runLinkSilenceCheck } from "./evotor.server";
 
 export const getEvotorCabinet = createServerFn({ method: "GET" }).handler(async () => {
   const cab = await loadCabinet();
@@ -11,49 +11,26 @@ export const getEvotorCabinet = createServerFn({ method: "GET" }).handler(async 
 
 const sentTasks = new Map<string, number>();
 
-// Задача в Битрикс24 на замену ФН. Данные ФН берём с кассы на сервере, браузеру не доверяем.
+// Задача мастеру на замену ФН. Данные ФН берём с кассы на сервере, браузеру не доверяем.
 // test: true разрешает отправку до наступления 30 дней (с пометкой «ТЕСТ»).
 export const createFnReplacementTask = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => ({ test: !!(d as { test?: boolean } | null)?.test }))
   .handler(async ({ data }) => {
-    const root = bitrixRoot();
-    if (!root) return { ok: false as const, error: "Битрикс24 не подключён" };
     const cab = await loadCabinet();
     if (!cab.ok || !cab.fn || !cab.summary.fnSerial) return { ok: false as const, error: "Нет данных о сроке ФН" };
     if (!data.test && !fnNeedsAlert(cab.fn)) return { ok: false as const, error: "До конца срока ФН больше 30 дней" };
     const key = `${cab.summary.fnSerial}:${data.test}`;
     const last = sentTasks.get(key);
     if (last && Date.now() - last < 10 * 60000) return { ok: false as const, error: "Задача уже создана недавно" };
-
     const t = fnReplacementTask({ fn: cab.fn, fnSerial: cab.summary.fnSerial, store: cab.store, kkt: cab.summary.kktReg, test: data.test });
-    const responsible = Number(process.env["BITRIX24_RESPONSIBLE_ID"] ?? 1);
-    const res = await fetch(root + "tasks.task.add.json", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fields: { TITLE: t.title, DESCRIPTION: t.description, RESPONSIBLE_ID: responsible, DEADLINE: `${t.deadline}T18:00:00+03:00` } }),
-    });
-    const j = (await res.json().catch(() => null)) as { result?: { task?: { id?: string } }; error?: string; error_description?: string } | null;
-    const taskId = j?.result?.task?.id;
-    if (res.ok && taskId) {
-      sentTasks.set(key, Date.now());
-      return { ok: true as const, kind: "task" as const, id: String(taskId) };
-    }
-    console.error("Bitrix24 task error", res.status, j?.error, j?.error_description);
-    const lead = await fetch(root + "crm.lead.add.json", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fields: { TITLE: t.title, SOURCE_ID: "OTHER", COMMENTS: t.description.replace(/\n/g, "<br>") } }),
-    });
-    const lj = (await lead.json().catch(() => null)) as { result?: number; error?: string } | null;
-    if (lead.ok && lj?.result) {
-      sentTasks.set(key, Date.now());
-      return { ok: true as const, kind: "lead" as const, id: String(lj.result) };
-    }
-    console.error("Bitrix24 lead fallback error", lead.status, lj?.error);
-    return { ok: false as const, error: "Битрикс24 не принял задачу" };
+    const { addTask } = await import("./tasks.server");
+    const r = await addTask({ kind: "task", title: t.title, description: t.description, source: "Замена ФН", deadline: t.deadline });
+    if (!r.ok) return { ok: false as const, error: "Задачу не удалось сохранить" };
+    sentTasks.set(key, Date.now());
+    return { ok: true as const, id: r.id };
   });
 
-// Задача в Битрикс24, если касса молчит 7+ дней. Повтор не чаще раза в сутки на кассу.
+// Задача мастеру, если касса молчит 7+ дней. Повтор не чаще раза в сутки на кассу.
 export const createLinkSilenceTask = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => ({ test: !!(d as { test?: boolean } | null)?.test }))
   .handler(async ({ data }) => runLinkSilenceCheck(data.test));

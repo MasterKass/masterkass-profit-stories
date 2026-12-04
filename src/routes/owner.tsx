@@ -44,15 +44,14 @@ const SECTIONS: Record<string, Doc[]> = {
   ],
   Интеграции: [
     { name: LINK_DOC_NAME, date: "2 дек", note: "Код на экране кассы, сверка ИНН через Эвотор, привязка инженером по серийнику" },
-    { name: ARCH_DOC_NAME, date: "2 дек", note: "Утверждено: своя сервисная среда без Битрикс24, 3 потока продаж, 4 этапа внедрения" },
+    { name: ARCH_DOC_NAME, date: "2 дек", note: "Утверждено: своя сервисная среда, 3 потока продаж, 4 этапа внедрения" },
     { name: AUTH_DOC_NAME, date: "2 дек", note: "Первый вход по звонку SMS.ru, сессия на 365 дней, роли, выход" },
     { name: REREG_DOC_NAME, date: "16 ноя", note: "48 часов контроля после замены ФН, отказ ФНС, ФИАС, реквизиты и коды" },
     { name: ACCOUNTING_DOC_NAME, date: "6 ноя", note: "1С, «Управление ассортиментом» и «МойСклад»: только чтение, какие данные берём" },
-    { name: FN_DOC_NAME, date: "5 ноя", note: "Предупреждение за 30 дней, дайджест директора и задача в Битрикс24" },
+    { name: FN_DOC_NAME, date: "5 ноя", note: "Предупреждение за 30 дней, дайджест директора и задача мастеру" },
     { name: EVOTOR_DOC_NAME, date: "5 ноя", note: "Тестовое приложение, токен клиента, ограничения Маркета и шаги" },
     { name: OFD_DOC_NAME, date: "5 ноя", note: "Партнёрский ключ Платформы ОФД, Эвотор и изоляция данных клиентов" },
-    { name: DATA_PATH_DOC_NAME, date: "3 ноя", note: "Регламент 152-ФЗ: роли, Битрикс24, «Цифровой сейф» и ИИ" },
-    { name: "Битрикс24: приём заявок.docx", date: "1 ноя", note: "Схема от Дениса" },
+    { name: DATA_PATH_DOC_NAME, date: "3 ноя", note: "Регламент 152-ФЗ: роли, «Цифровой сейф» и ИИ" },
     { name: "Эвотор: приложение.pdf", date: "2 ноя", note: "Черновик требований" },
   ],
   Сотрудники: [
@@ -67,7 +66,7 @@ const SECTIONS: Record<string, Doc[]> = {
     { name: "Мануал Эвотор: сбои печати.pdf", date: "1 ноя", note: "Материал для обучения ИИ-агентов" },
   ],
   "AI-помощник": [
-    { name: "ТЗ: голосовой AI первой линии · Билайн.pdf", date: "19 ноя", note: "Версия для печати: требования, сценарии пилота, Битрикс24 и вопросы к Билайну", href: "/downloads/tz-voice-ai-beeline.pdf" },
+    { name: "ТЗ: голосовой AI первой линии · Билайн.pdf", date: "19 ноя", note: "Версия для печати: требования, сценарии пилота и вопросы к Билайну", href: "/downloads/tz-voice-ai-beeline.pdf" },
     { name: "ТЗ: голосовой AI первой линии · Билайн.docx", date: "19 ноя", note: "Редактируемая версия для отправки менеджеру и записи решений по итогам встречи", href: "/downloads/tz-voice-ai-beeline.docx" },
     { name: "ТЗ для Жени: база знаний AI.docx", date: "6 ноя", note: "С чего начать: опыт инженеров, карточки, красные линии, голос, проверка", href: "/downloads/tz-zhenya-ai.docx" },
     { name: "Карта работ по обучению AI.docx", date: "6 ноя", note: "5 этапов: опыт инженеров, роли, карточки, проверка, инструкции" },
@@ -269,9 +268,9 @@ function LinkRadar() {
   const [linkMsg, setLinkMsg] = useState<string | null>(null);
   const autoSent = useRef(false);
   const report = (r: Awaited<ReturnType<typeof sendLink>>, trigger: "auto" | "test") => {
-    if (r.ok) window.__lovableEvents?.track?.("project.bitrix24_task_created", { scenario: "link_silence", trigger });
-    else if (r.reason === "bitrix_error" || r.reason === "no_bitrix")
-      window.__lovableEvents?.track?.("project.bitrix24_task_failed", { scenario: "link_silence", trigger, reason: r.reason });
+    if (r.ok) window.__lovableEvents?.track?.("project.service_task_created", { scenario: "link_silence", trigger });
+    else if (r.reason === "save_error")
+      window.__lovableEvents?.track?.("project.service_task_failed", { scenario: "link_silence", trigger, reason: r.reason });
   };
   useEffect(() => {
     if (autoSent.current || !link || !linkNeedsTask(link)) return;
@@ -279,14 +278,14 @@ function LinkRadar() {
     window.__lovableEvents?.track?.("project.cash_register_connection_lost", { days_silent: Math.floor(link.hours / 24) });
     sendLink({ data: { test: false } }).then((r) => {
       report(r, "auto");
-      setLinkMsg(r.ok ? `Касса молчит 7+ дней: в Битрикс24 создана задача № ${r.id}` : r.error);
+      setLinkMsg(r.ok ? `Касса молчит 7+ дней: мастеру создана задача № ${r.id}` : r.error);
     });
   }, [link, sendLink]);
   const testLink = async () => {
     setLinkMsg("Отправляем…");
     const r = await sendLink({ data: { test: true } });
     report(r, "test");
-    setLinkMsg(r.ok ? `Тестовая задача создана в Битрикс24: № ${r.id}` : r.error);
+    setLinkMsg(r.ok ? `Тестовая задача мастеру создана: № ${r.id}` : r.error);
   };
   return (
     <section className="mk-card mk-own-files" aria-label="Связь касс клиентов">
@@ -307,7 +306,7 @@ function LinkRadar() {
           ))}
         </ul>
       ) : <p className="mk-cab-muted">{data && !data.ok ? data.error : "Кассы не подключены"}</p>}
-      <p className="mk-cab-muted">Если касса молчит 7 дней и дольше, задача на прозвон точки сразу уходит в Битрикс24.</p>
+      <p className="mk-cab-muted">Если касса молчит 7 дней и дольше, задача на прозвон точки сразу уходит мастеру.</p>
       <button type="button" className="mk-cab-fnbtn" onClick={testLink}>Тест: задача «касса не на связи»</button>
       {linkMsg && <p className="mk-cab-muted">{linkMsg}</p>}
       <p className="mk-cab-muted">Проверка идёт и без открытия кабинета: сервер сверяет связь по расписанию.</p>
@@ -360,14 +359,14 @@ function FnTaskTest() {
   const go = async () => {
     setState({ busy: true });
     const r = await send({ data: { test: true } });
-    setState({ msg: r.ok ? `Создано в Битрикс24: ${r.kind === "task" ? "задача" : "лид"} № ${r.id}` : r.error });
+    setState({ msg: r.ok ? `Задача мастеру создана: № ${r.id}` : r.error });
   };
   return (
     <section className="mk-card mk-own-files" aria-label="Замена ФН">
       <p><strong>Плановая замена ФН</strong></p>
       <p className="mk-cab-muted">Созвон и согласование счёта, оплата, через 1–2 недели согласование точного времени выезда, замена ФН инженером.</p>
       <button type="button" className="mk-cab-fnbtn" disabled={state.busy} onClick={go}>
-        {state.busy ? "Отправляем…" : "Тест: создать задачу в Битрикс24"}
+        {state.busy ? "Отправляем…" : "Тест: создать задачу мастеру"}
       </button>
       {state.msg && <p className="mk-cab-muted">{state.msg}</p>}
     </section>

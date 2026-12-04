@@ -60,7 +60,21 @@ CREATE TABLE IF NOT EXISTS mk_points (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS mk_points_created_by_idx ON mk_points (created_by_phone, created_at DESC);`;
+CREATE INDEX IF NOT EXISTS mk_points_created_by_idx ON mk_points (created_by_phone, created_at DESC);
+CREATE TABLE IF NOT EXISTS mk_tasks (
+  id bigserial PRIMARY KEY,
+  kind text NOT NULL CHECK (kind IN ('lead','task')),
+  status text NOT NULL DEFAULT 'new',
+  title text NOT NULL,
+  description text,
+  source text NOT NULL,
+  phone text,
+  email text,
+  name text,
+  deadline date,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS mk_tasks_created_idx ON mk_tasks (created_at DESC);`;
 
 export const usesLocalDb = () => !!process.env["DATABASE_URL"];
 

@@ -12,7 +12,7 @@ export function PrivacyLink() {
         <DialogHeader>
           <DialogTitle className="text-left text-2xl tracking-[-0.03em]">Политика обработки персональных данных</DialogTitle>
           <DialogDescription className="text-left">
-            Оператор: Сервисный центр «Мастер Касс», Ростов-на-Дону. Обращения обрабатываются в «Битрикс24», серверы в России.
+            Оператор: Сервисный центр «Мастер Касс», Ростов-на-Дону. Обращения обрабатываются в собственной системе сервиса, серверы в России.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-6">

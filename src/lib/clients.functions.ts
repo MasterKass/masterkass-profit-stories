@@ -9,7 +9,7 @@ const saveSchema = z.object({
   source: z.string().max(80).optional(),
 });
 
-/** Онбординг: сохраняем клиента и выбранный тариф у нас в базе (без Битрикс24). */
+/** Онбординг: сохраняем клиента и выбранный тариф у нас в базе. */
 export const saveOnboardingClient = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => saveSchema.parse(d))
   .handler(async ({ data }) => {

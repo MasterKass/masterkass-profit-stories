@@ -46,7 +46,7 @@ export function ReregPanel({ c, now }: { c: RegCase | undefined; now: Date }) {
           <div className="mk-eng-tile" data-tone="bad">
             <small><ShieldAlert size={12} className="inline" aria-hidden="true" /> Отказ ФНС · {fmt(s.refusedAt)}</small>
             <b>Осталось {s.daysLeft} дн. на ручную подачу</b>
-            <span>Причина: {s.reason}. Задача в Битрикс24 со сроком до {s.taskDue.toLocaleDateString("ru-RU")}</span>
+            <span>Причина: {s.reason}. Задача мастеру со сроком до {s.taskDue.toLocaleDateString("ru-RU")}</span>
           </div>
           <p className="mk-cab-muted">Данные для личного кабинета ФНС:</p>
           <ul className="mk-acc-list">

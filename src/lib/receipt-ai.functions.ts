@@ -22,7 +22,7 @@ const SCHEMA = {
     needVisit: { type: "boolean" },
     needSignature: { type: "boolean", description: "Нужна КЭП клиента" },
     clientMessage: { type: "string", description: "Короткое сообщение клиенту" },
-    taskTitle: { type: "string", description: "Заголовок задачи в Битрикс24" },
+    taskTitle: { type: "string", description: "Заголовок задачи мастеру" },
   },
 } as const;
 

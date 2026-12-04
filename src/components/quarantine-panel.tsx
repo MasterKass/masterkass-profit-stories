@@ -23,7 +23,7 @@ export function QuarantinePanel({ checks, serial, client, now }: { checks: Quara
                 <b className="mk-acc-date" data-soon="true">{c.at.toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</b></li>
             ))}
           </ul>
-          <p className="mk-cab-muted" style={{ fontSize: 12 }}><Phone size={12} className="inline" aria-hidden="true" /> Задача для Битрикс24: «{quarantineTaskTitle(serial, client, s.reasons)}»</p>
+          <p className="mk-cab-muted" style={{ fontSize: 12 }}><Phone size={12} className="inline" aria-hidden="true" /> Задача мастеру: «{quarantineTaskTitle(serial, client, s.reasons)}»</p>
         </>
       )}
       <p className="mk-cab-muted" style={{ fontSize: 12 }}>Демо: настоящие квитанции налоговой придут после подключения «Платформы ОФД».</p>

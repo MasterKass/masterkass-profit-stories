@@ -2,7 +2,7 @@
 // 48 часов наблюдения за квитанцией и 30 дней на ручную подачу при отказе.
 export const WATCH_HOURS = 48;
 export const REFUSAL_DAYS = 30;
-export const BITRIX_TASK_DAYS = 20;
+export const MASTER_TASK_DAYS = 20;
 
 export type FnsAnswer = "reregistered" | "refused";
 export type RegCheck = { at: Date; answer: FnsAnswer; reason?: string };
@@ -22,7 +22,7 @@ export function regState(replacedAt: Date, checks: RegCheck[], now: Date): RegSt
     return {
       kind: "refused", reason: refusal.reason ?? "Причина не указана", refusedAt: refusal.at,
       daysLeft: Math.ceil((deadline - now.getTime()) / D),
-      taskDue: new Date(refusal.at.getTime() + BITRIX_TASK_DAYS * D),
+      taskDue: new Date(refusal.at.getTime() + MASTER_TASK_DAYS * D),
     };
   }
   const passed = (now.getTime() - replacedAt.getTime()) / H;
