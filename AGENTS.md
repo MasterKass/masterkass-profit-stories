@@ -37,3 +37,4 @@
 - Staff, sessions, clients, points: local() when DATABASE_URL, else Cloud.
 - New points: connect-point.tsx → points.functions.ts (staff session), table mk_points (server-only); "connected" = linkState in src/lib/points.ts. Evotor has no API to register client accounts.
 - Evotor installs/devices: src/lib/evotor-accounts.server.ts (local() or Cloud), so webhooks and linking share one store.
+- Engineer task board: src/components/task-board.tsx → src/lib/task-board.functions.ts (staff session) over mk_tasks on Selectel; status rules in src/lib/task-board.ts with tests, so site leads, service tasks and own tasks share one queue.
