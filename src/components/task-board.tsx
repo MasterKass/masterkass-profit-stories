@@ -33,9 +33,9 @@ export function TaskBoard() {
     const v = (k: string) => String(f.get(k) ?? "").trim() || undefined;
     setBusy(true);
     try {
-      const r = await add({ data: { title: v("title") ?? "", description: v("description"), name: v("name"), phone: v("phone"), address: v("address"), deadline: v("deadline") } });
+      const r = await add({ data: { title: v("title") ?? "", description: v("description"), name: v("name"), inn: v("inn"), phone: v("phone"), address: v("address"), deadline: v("deadline") } });
       if (r.ok) { setForm(false); await load(); } else setErr(r.error);
-    } catch { setErr("Проверьте поля: название задачи — от 3 символов."); }
+    } catch { setErr("Проверьте поля: название задачи — от 3 символов, ИНН — 10 или 12 цифр либо пустое поле."); }
     setBusy(false);
   };
 
@@ -64,6 +64,7 @@ export function TaskBoard() {
           <div className="grid gap-2 sm:grid-cols-2">
             <input name="name" placeholder="Клиент или точка" className="mk-input rounded-lg border px-3 py-2" aria-label="Клиент" />
             <input name="phone" placeholder="Телефон клиента" className="mk-input rounded-lg border px-3 py-2" aria-label="Телефон клиента" />
+            <input name="inn" type="text" inputMode="numeric" maxLength={12} pattern="(?:[0-9]{10}|[0-9]{12})" title="ИНН должен содержать 10 или 12 цифр" placeholder="ИНН клиента" className="mk-input rounded-lg border px-3 py-2" aria-label="ИНН клиента" />
             <input name="address" placeholder="Адрес" className="mk-input rounded-lg border px-3 py-2" aria-label="Адрес" />
             <input name="deadline" type="date" className="mk-input rounded-lg border px-3 py-2" aria-label="Срок" />
           </div>
@@ -109,6 +110,7 @@ export function TaskBoard() {
             {open.description && <p className="mt-3 whitespace-pre-line text-sm">{open.description}</p>}
             <dl className="mt-3 grid gap-1 text-sm">
               {open.name && <div><dt className="inline opacity-70">Клиент: </dt><dd className="inline">{open.name}</dd></div>}
+              {open.inn && <div><dt className="inline opacity-70">ИНН: </dt><dd className="inline">{open.inn}</dd></div>}
               {open.phone && <div><dt className="inline opacity-70">Телефон: </dt><dd className="inline"><a href={`tel:${open.phone}`}>{open.phone}</a></dd></div>}
               {open.address && <div><dt className="inline opacity-70">Адрес: </dt><dd className="inline">{open.address}</dd></div>}
               {open.deadline && <div><dt className="inline opacity-70">Срок: </dt><dd className="inline">{fmt(open.deadline)}</dd></div>}

@@ -32,11 +32,12 @@ export const newTaskSchema = z.object({
   description: z.string().trim().max(3000).optional(),
   phone: z.string().trim().max(30).optional(),
   name: z.string().trim().max(120).optional(),
+  inn: z.string().trim().regex(/^(?:\d{10}|\d{12})$/, "ИНН должен содержать 10 или 12 цифр.").optional(),
   address: z.string().trim().max(300).optional(),
   deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
 export type BoardTask = {
   id: string; kind: string; status: string; title: string; description: string | null; source: string;
-  phone: string | null; name: string | null; address: string | null; deadline: string | null;
+  phone: string | null; name: string | null; inn: string | null; address: string | null; deadline: string | null;
   assigneePhone: string | null; doneNote: string | null; doneAt: string | null; createdAt: string;
 };

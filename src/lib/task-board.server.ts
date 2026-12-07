@@ -5,6 +5,7 @@ const map = (r: Record<string, unknown>): BoardTask => ({
   id: String(r["id"]), kind: String(r["kind"]), status: String(r["status"]), title: String(r["title"]),
   description: (r["description"] as string) ?? null, source: String(r["source"]), phone: (r["phone"] as string) ?? null,
   name: (r["name"] as string) ?? null, address: (r["address"] as string) ?? null,
+  inn: (r["inn"] as string) ?? null,
   deadline: r["deadline"] ? new Date(r["deadline"] as string).toISOString().slice(0, 10) : null,
   assigneePhone: (r["assignee_phone"] as string) ?? null, doneNote: (r["done_note"] as string) ?? null,
   doneAt: r["done_at"] ? new Date(r["done_at"] as string).toISOString() : null,
@@ -21,12 +22,12 @@ export async function listBoard(phone: string, all: boolean): Promise<BoardTask[
   return rows.map((r) => map(r as Record<string, unknown>));
 }
 
-export async function createOwnTask(t: { title: string; description?: string | undefined; phone?: string | undefined; name?: string | undefined; address?: string | undefined; deadline?: string | undefined }, by: string): Promise<string | null> {
+export async function createOwnTask(t: { title: string; description?: string | undefined; phone?: string | undefined; name?: string | undefined; inn?: string | undefined; address?: string | undefined; deadline?: string | undefined }, by: string): Promise<string | null> {
   if (!usesLocalDb()) return null;
   const sql = await local();
   const [row] = await sql<{ id: number }[]>`
-    INSERT INTO mk_tasks (kind, title, description, source, phone, name, address, deadline, assignee_phone, created_by_phone)
-    VALUES ('task', ${t.title}, ${t.description || null}, 'engineer', ${t.phone || null}, ${t.name || null}, ${t.address || null}, ${t.deadline || null}, ${by}, ${by})
+    INSERT INTO mk_tasks (kind, title, description, source, phone, name, inn, address, deadline, assignee_phone, created_by_phone)
+    VALUES ('task', ${t.title}, ${t.description || null}, 'engineer', ${t.phone || null}, ${t.name || null}, ${t.inn || null}, ${t.address || null}, ${t.deadline || null}, ${by}, ${by})
     RETURNING id`;
   return row ? String(row.id) : null;
 }

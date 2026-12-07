@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { canMove, doneThisMonth } from "./task-board";
+import { canMove, doneThisMonth, newTaskSchema } from "./task-board";
 
 describe("доска задач", () => {
+  it("принимает ИНН клиента из 10 или 12 цифр без потери начального нуля", () => {
+    expect(newTaskSchema.parse({ title: "Выезд", inn: "0123456789" }).inn).toBe("0123456789");
+    expect(newTaskSchema.parse({ title: "Выезд", inn: "123456789012" }).inn).toBe("123456789012");
+  });
+  it("позволяет создать заявку без ИНН", () => {
+    expect(newTaskSchema.parse({ title: "Выезд" }).inn).toBeUndefined();
+  });
+  it("отклоняет ИНН с неверной длиной или буквами", () => {
+    for (const inn of ["123456789", "12345678901", "1234567890123", "123456789a"]) {
+      expect(newTaskSchema.safeParse({ title: "Выезд", inn }).success).toBe(false);
+    }
+  });
   it("новую можно взять в работу или закрыть, выполненную — только вернуть в работу", () => {
     expect(canMove("new", "in_progress")).toBe(true);
     expect(canMove("done", "new")).toBe(false);

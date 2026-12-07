@@ -78,6 +78,7 @@ CREATE INDEX IF NOT EXISTS mk_tasks_created_idx ON mk_tasks (created_at DESC);
 ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS assignee_phone text;
 ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS created_by_phone text;
 ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS address text;
+ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS inn text;
 ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS done_note text;
 ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS done_at timestamptz;
 ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
