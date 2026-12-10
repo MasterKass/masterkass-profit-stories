@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PrivacyLink } from "@/components/privacy-dialog";
+import { PersonalDataConsent } from "@/components/personal-data-consent";
 import { Check, ArrowUpRight } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
@@ -12,6 +12,7 @@ export function RequestForm() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [honeypot, setHoneypot] = useState("");
+  const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<RequestErrors>({});
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
@@ -46,7 +47,7 @@ export function RequestForm() {
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const result = validateRequest({ phone, email });
+    const result = validateRequest({ phone, email, consent });
     if (!result.ok) {
       setErrors(result.errors);
       return;
@@ -55,7 +56,7 @@ export function RequestForm() {
     setFailed(false);
     setSending(true);
     try {
-      const res = await submit({ data: { phone, email, company: honeypot, source: "Присоединиться к сервису" } });
+      const res = await submit({ data: { phone, email, consent, company: honeypot, source: "Присоединиться к сервису" } });
       if (res.ok) {
         sessionStorage.setItem(TRIAL_KEY, JSON.stringify({ dealId: res.dealId, ...result.value }));
         setSent(true);
@@ -142,10 +143,12 @@ export function RequestForm() {
                   Не получилось сохранить контакты. Попробуйте ещё раз через минуту.
                 </span>
               )}
-              <p className="mk-lead-privacy">
-                Продолжая, соглашаетесь на обработку персональных данных согласно{" "}
-                <PrivacyLink />.
-              </p>
+              <PersonalDataConsent
+                id="request-consent"
+                checked={consent}
+                onChange={(checked) => { setConsent(checked); if (checked) setErrors((current) => ({ ...current, consent: "" })); }}
+                error={errors.consent}
+              />
             </div>
           </form>
         )}

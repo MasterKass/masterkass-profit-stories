@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PrivacyLink } from "@/components/privacy-dialog";
+import { PersonalDataConsent } from "@/components/personal-data-consent";
 import { Check, ArrowUpRight } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { validateInstallRequest, type InstallRequestErrors } from "@/lib/install-request";
@@ -12,6 +12,7 @@ export function InstallRequestForm() {
   const [business, setBusiness] = useState("");
   const [comment, setComment] = useState("");
   const [honeypot, setHoneypot] = useState("");
+  const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<InstallRequestErrors>({});
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
@@ -20,11 +21,11 @@ export function InstallRequestForm() {
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const result = validateInstallRequest({ name, phone, business, comment });
+    const result = validateInstallRequest({ name, phone, business, comment, consent });
     if (!result.ok) { setErrors(result.errors); return; }
     setErrors({}); setFailed(false); setSending(true);
     try {
-      const res = await submit({ data: { name, phone, business, comment, company: honeypot } });
+      const res = await submit({ data: { name, phone, business, comment, consent, company: honeypot } });
       if (res.ok) setSent(true); else setFailed(true);
     } catch { setFailed(true); } finally { setSending(false); }
   };
@@ -67,9 +68,12 @@ export function InstallRequestForm() {
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </button>
               {failed && <span className="mk-field-error" role="alert">Не получилось отправить. Попробуйте ещё раз через минуту.</span>}
-              <p className="mk-lead-privacy">
-                Отправляя форму, соглашаетесь на обработку персональных данных согласно <PrivacyLink />.
-              </p>
+              <PersonalDataConsent
+                id="install-consent"
+                checked={consent}
+                onChange={(checked) => { setConsent(checked); if (checked) setErrors((current) => ({ ...current, consent: "" })); }}
+                error={errors.consent}
+              />
             </div>
           </form>
         )}

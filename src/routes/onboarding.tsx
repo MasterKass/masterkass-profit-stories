@@ -4,7 +4,7 @@ import { Check } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { BackHome } from "@/components/back-home";
 import { BrandMark } from "@/components/brand-mark";
-import { PrivacyLink } from "@/components/privacy-dialog";
+import { PersonalDataConsent } from "@/components/personal-data-consent";
 import { ONBOARDING_STEPS, REFERRAL_BONUS_UNITS, TRIAL_KEY, findTariff, firstChargeDate, startingUnits, resumeTrialStep } from "@/lib/onboarding";
 import { SERVICE_TARIFFS } from "@/lib/tariffs";
 import { validateRequest, type RequestErrors } from "@/lib/request";
@@ -44,6 +44,7 @@ function Onboarding() {
   const [trial, setTrial] = useState<Trial | null>(null);
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<RequestErrors>({});
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -89,12 +90,12 @@ function Onboarding() {
 
   const sendContacts = async (e: React.FormEvent) => {
     e.preventDefault();
-    const r = validateRequest({ phone, email });
+    const r = validateRequest({ phone, email, consent });
     if (!r.ok) return setErrors(r.errors);
     setErrors({}); setFailed(false); setSending(true);
     saveClient({ data: { phone: r.value.phone, email: r.value.email, tariff: asTone(tone), source: tone ? "Карточка тарифа" : "Подключение с сайта" } }).catch(() => {});
     try {
-      const res = await submit({ data: { phone, email, tariff: tone ? findTariff(tone).name : undefined, source: tone ? "Карточка тарифа" : "Подключение с сайта", ref: ref ?? undefined } });
+      const res = await submit({ data: { phone, email, consent, tariff: tone ? findTariff(tone).name : undefined, source: tone ? "Карточка тарифа" : "Подключение с сайта", ref: ref ?? undefined } });
       // Если заявка не сохранилась, всё равно пускаем клиента дальше.
       const t = { dealId: res.ok ? res.dealId : 0, ...r.value };
       setPhone(t.phone);
@@ -156,7 +157,12 @@ function Onboarding() {
             <button className="mk-onb-btn" type="submit" disabled={sending}>
               {sending ? "Сохраняем…" : tone ? "Начать бесплатный период →" : "Далее: выбрать тариф →"}
             </button>
-            <p className="mk-onb-muted text-xs">Продолжая, соглашаетесь на обработку персональных данных согласно <PrivacyLink />.</p>
+            <PersonalDataConsent
+              id="onboarding-consent"
+              checked={consent}
+              onChange={(checked) => { setConsent(checked); if (checked) setErrors((current) => ({ ...current, consent: "" })); }}
+              error={errors.consent}
+            />
           </form>
         )}
 

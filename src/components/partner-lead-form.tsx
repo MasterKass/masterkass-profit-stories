@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PrivacyLink } from "@/components/privacy-dialog";
+import { PersonalDataConsent } from "@/components/personal-data-consent";
 import { Check, ArrowUpRight } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { validatePartnerLead, type PartnerLeadErrors } from "@/lib/partner-lead";
@@ -10,6 +10,7 @@ export function PartnerLeadForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [honeypot, setHoneypot] = useState("");
+  const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<PartnerLeadErrors>({});
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
@@ -18,7 +19,7 @@ export function PartnerLeadForm() {
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const result = validatePartnerLead({ name, email });
+    const result = validatePartnerLead({ name, email, consent });
     if (!result.ok) {
       setErrors(result.errors);
       return;
@@ -27,7 +28,7 @@ export function PartnerLeadForm() {
     setFailed(false);
     setSending(true);
     try {
-      const res = await submit({ data: { name, email, company: honeypot } });
+      const res = await submit({ data: { name, email, consent, company: honeypot } });
       if (res.ok) setSent(true);
       else setFailed(true);
     } catch {
@@ -111,10 +112,12 @@ export function PartnerLeadForm() {
                   Не получилось отправить. Попробуйте ещё раз через минуту.
                 </span>
               )}
-              <p className="mk-lead-privacy">
-                Отправляя форму, соглашаетесь на обработку персональных данных согласно{" "}
-                <PrivacyLink />.
-              </p>
+              <PersonalDataConsent
+                id="partner-consent"
+                checked={consent}
+                onChange={(checked) => { setConsent(checked); if (checked) setErrors((current) => ({ ...current, consent: "" })); }}
+                error={errors.consent}
+              />
             </div>
           </form>
         )}

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { personalDataConsentSchema } from "./consent";
 
 /** Заявка на сервис: нужны только телефон и почта. */
 export const requestSchema = z.object({
@@ -21,10 +22,11 @@ export const requestSchema = z.object({
     .max(255, "Адрес слишком длинный")
     .toLowerCase()
     .email("Проверьте адрес почты: похоже, в нём опечатка"),
+  consent: personalDataConsentSchema,
 });
 
-export type RequestValues = { phone: string; email: string; company?: string };
-export type RequestErrors = { phone?: string; email?: string };
+export type RequestValues = { phone: string; email: string; company?: string; consent?: boolean };
+export type RequestErrors = { phone?: string; email?: string; consent?: string };
 export type RequestResult =
   | { ok: true; value: { phone: string; email: string } }
   | { ok: false; errors: RequestErrors };
@@ -32,11 +34,11 @@ export type RequestResult =
 /** Возвращает нормализованные контакты или первое сообщение по каждому полю. */
 export function validateRequest(values: RequestValues): RequestResult {
   const parsed = requestSchema.safeParse(values);
-  if (parsed.success) return { ok: true, value: parsed.data };
+  if (parsed.success) return { ok: true, value: { phone: parsed.data.phone, email: parsed.data.email } };
   const errors: RequestErrors = {};
   for (const issue of parsed.error.issues) {
     const key = issue.path[0];
-    if ((key === "phone" || key === "email") && !errors[key]) errors[key] = issue.message;
+    if ((key === "phone" || key === "email" || key === "consent") && !errors[key]) errors[key] = issue.message;
   }
   return { ok: false, errors };
 }

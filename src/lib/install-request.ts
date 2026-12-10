@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { normalizePhone } from "./login";
+import { personalDataConsentSchema } from "./consent";
 
 /** Заявка на установку кассы со страницы «Кассы и оборудование». */
 export const installRequestSchema = z.object({
@@ -12,10 +13,11 @@ export const installRequestSchema = z.object({
     .transform((v) => normalizePhone(v) as string),
   business: z.string().trim().max(200, "Слишком длинно").optional().default(""),
   comment: z.string().trim().max(1000, "Комментарий слишком длинный").optional().default(""),
+  consent: personalDataConsentSchema,
 });
 
-export type InstallRequestValues = { name: string; phone: string; business?: string; comment?: string };
-export type InstallRequestErrors = Partial<Record<"name" | "phone" | "business" | "comment", string>>;
+export type InstallRequestValues = { name: string; phone: string; business?: string; comment?: string; consent?: boolean };
+export type InstallRequestErrors = Partial<Record<"name" | "phone" | "business" | "comment" | "consent", string>>;
 
 export function validateInstallRequest(values: InstallRequestValues) {
   const parsed = installRequestSchema.safeParse(values);

@@ -28,7 +28,7 @@ describe("onboarding", () => {
     expect(resumeTrialStep({ phone: "+79041234567" }, "cyan")).toBe(2);
   });
   it("normalizes ten-digit contact input into a phone accepted by register linking", () => {
-    const result = validateRequest({ phone: "9041234567", email: "join-test@example.com" });
+    const result = validateRequest({ phone: "9041234567", email: "join-test@example.com", consent: true });
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error("Expected valid contacts");
     expect(result.value.phone).toBe("+79041234567");
