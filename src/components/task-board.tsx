@@ -3,6 +3,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { AlertTriangle, CalendarClock, CheckCircle2, History, Phone, Plus, X } from "lucide-react";
 import { demoTasks } from "@/lib/task-board-demo";
 import { TaskNotifications } from "@/components/task-notifications";
+import { TaskAttachments } from "@/components/task-attachments";
+import type { DemoAttachment } from "@/lib/task-attachments";
 import { crmSuggest } from "@/lib/crm.functions";
 import type { CrmCompany, CrmContact } from "@/lib/crm";
 import { addMyTask, assignTask, moveStage, myTasks, planNext, taskHistory } from "@/lib/task-board.functions";
@@ -27,6 +29,9 @@ export function TaskBoard() {
   const openedFromPush = useRef(false);
   const [events, setEvents] = useState<TaskEvent[]>([]);
   const [demoEvents, setDemoEvents] = useState<Record<string, TaskEvent[]>>({});
+  const [demoFiles, setDemoFiles] = useState<Record<string, DemoAttachment[]>>({});
+  const demoFileUrls = useRef<string[]>([]);
+  useEffect(() => () => { demoFileUrls.current.forEach((url) => URL.revokeObjectURL(url)); }, []);
   const [pipe, setPipe] = useState<PipelineId>("service");
   const [listTab, setListTab] = useState(true);
   const [doneTab, setDoneTab] = useState(false);
@@ -328,6 +333,13 @@ export function TaskBoard() {
                 <button type="button" disabled={busy} className="mt-2 rounded-full border px-4 py-2 text-sm" onClick={() => saveNext(open)}>Назначить шаг</button>
               </div>
             )}
+            <TaskAttachments key={open.id} taskId={open.id} demo={demo} demoFiles={demoFiles[open.id] ?? []} onDemoFiles={(files) => {
+              files.forEach((f) => { if (!demoFileUrls.current.includes(f.url)) demoFileUrls.current.push(f.url); });
+              setDemoFiles((current) => ({ ...current, [open.id]: files }));
+            }} onChange={(text) => {
+              if (demo) { demoLog(open.id, text); setEvents((current) => [{ at: new Date().toISOString(), by: "Вы (предпросмотр)", text }, ...current]); }
+              else void history({ data: { id: open.id } }).then((r) => { if (r.ok) setEvents(r.events); });
+            }} />
             <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Что сделано (для истории работ)" className="mk-input mt-3 w-full rounded-lg border px-3 py-2 text-sm" aria-label="Что сделано" />
             <p className="mt-3 text-xs font-semibold opacity-70">{open.status === "done" ? "Вернуть в работу — выберите этап" : "Перенести на этап"}</p>
             <div className="mt-1 flex flex-wrap gap-2">

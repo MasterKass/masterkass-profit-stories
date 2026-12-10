@@ -139,7 +139,18 @@ CREATE TABLE IF NOT EXISTS mk_task_events (
   by_name text,
   text text NOT NULL
 );
-CREATE INDEX IF NOT EXISTS mk_task_events_task_idx ON mk_task_events (task_id, at);`;
+CREATE INDEX IF NOT EXISTS mk_task_events_task_idx ON mk_task_events (task_id, at);
+CREATE TABLE IF NOT EXISTS mk_task_attachments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  task_id bigint NOT NULL,
+  name text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 180),
+  mime text NOT NULL,
+  size integer NOT NULL CHECK (size BETWEEN 1 AND 5242880),
+  content bytea NOT NULL CHECK (octet_length(content) = size),
+  by_phone text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS mk_task_attachments_task_idx ON mk_task_attachments (task_id, created_at);`;
 
 export const usesLocalDb = () => !!process.env["DATABASE_URL"];
 

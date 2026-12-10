@@ -71,6 +71,13 @@
       "when": 1796936209103,
       "tag": "0009_crm_push_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796938735074,
+      "tag": "0010_task_attachments",
+      "breakpoints": true
     }
   ]
 }
