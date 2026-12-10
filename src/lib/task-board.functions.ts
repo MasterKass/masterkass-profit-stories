@@ -2,8 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { readSession } from "./session.server";
-import { canMove, newTaskSchema, TASK_STATUSES } from "./task-board";
-import { createOwnTask, getTask, listBoard, setStatus } from "./task-board.server";
+import { canMove, hasStage, newTaskSchema, nextActionSchema, stageMoveSchema, TASK_STATUSES } from "./task-board";
+import { createOwnTask, getTask, listBoard, setNextAction, setStage, setStatus } from "./task-board.server";
 
 const staff = async () => {
   const s = await readSession();
@@ -41,4 +41,32 @@ export const moveTask = createServerFn({ method: "POST" })
     if (s.role !== "owner" && t.assigneePhone && t.assigneePhone !== s.phone) return { ok: false as const, error: "Эту задачу ведёт другой мастер." };
     if (!canMove(t.status, data.to)) return { ok: false as const, error: "Такой переход статуса недоступен." };
     return (await setStatus(data.id, data.to, s.phone, data.note)) ? { ok: true as const } : { ok: false as const, error: "Не удалось сохранить." };
+  });
+
+const own = (s: { role: string; phone: string }, t: { assigneePhone: string | null }) =>
+  s.role === "owner" || !t.assigneePhone || t.assigneePhone === s.phone;
+
+export const moveStage = createServerFn({ method: "POST" })
+  .inputValidator((d) => stageMoveSchema.parse(d))
+  .handler(async ({ data }) => {
+    setResponseHeader("Cache-Control", "no-store");
+    const s = await staff();
+    if (!s) return denied;
+    const t = await getTask(data.id);
+    if (!t) return { ok: false as const, error: "Задача не найдена." };
+    if (!own(s, t)) return { ok: false as const, error: "Эту задачу ведёт другой мастер." };
+    if (!hasStage(t.pipeline, data.stage)) return { ok: false as const, error: "Такого этапа нет в воронке." };
+    return (await setStage(data.id, t.pipeline, data.stage, s.phone, data.note)) ? { ok: true as const } : { ok: false as const, error: "Не удалось сохранить." };
+  });
+
+export const planNext = createServerFn({ method: "POST" })
+  .inputValidator((d) => nextActionSchema.parse(d))
+  .handler(async ({ data }) => {
+    setResponseHeader("Cache-Control", "no-store");
+    const s = await staff();
+    if (!s) return denied;
+    const t = await getTask(data.id);
+    if (!t) return { ok: false as const, error: "Задача не найдена." };
+    if (!own(s, t)) return { ok: false as const, error: "Эту задачу ведёт другой мастер." };
+    return (await setNextAction(data.id, data.action, data.at)) ? { ok: true as const } : { ok: false as const, error: "Не удалось сохранить." };
   });

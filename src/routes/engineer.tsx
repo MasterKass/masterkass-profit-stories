@@ -5,6 +5,7 @@ import { Activity, RefreshCw, AlertTriangle, BookOpen, Check, Cpu, History, Phon
 import { BackHome } from "@/components/back-home";
 import { ConnectPoint } from "@/components/connect-point";
 import { TaskBoard } from "@/components/task-board";
+import { CrmDirectory } from "@/components/crm-directory";
 import { ReregPanel, type RegCase } from "@/components/rereg-panel";
 import { OfdWatchPanel } from "@/components/ofd-watch-panel";
 import type { ShiftCheck } from "@/lib/reconciliation";
@@ -175,6 +176,7 @@ function Engineer() {
         </header>
 
         <TaskBoard />
+        <CrmDirectory />
 
         <ConnectPoint />
 

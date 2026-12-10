@@ -1,0 +1,3 @@
+- CRM board: mk_tasks, PIPELINES in task-board.ts; status derives from stage.
+- CRM search: crm.server.ts; manual deals link picked or phone/INN-upserted contacts.
+- Preview board: demo deals from task-board-demo.ts when no DB; moves stay local.

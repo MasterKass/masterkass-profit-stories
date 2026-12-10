@@ -4,6 +4,9 @@ import { PREVIEW_SESSION_HEADER } from "./preview-session";
 
 /** Демо-номера действуют только в предпросмотре Lovable; на мастеркасс.рф они не входят. */
 export function demoAllowed(): boolean {
+  // Песочница Lovable (черновики) получает запросы через прокси на localhost, поэтому её узнаём по окружению;
+  // на сервере Selectel этих переменных нет, и там демо остаётся закрытым.
+  if (process.env["LOVABLE_SANDBOX"] === "1" && process.env["LOVABLE_DEV_SERVER"] === "true") return true;
   try { return isPreviewHost(new URL(getRequest().url).host); } catch { return false; }
 }
 import { isPreviewOwnerDemo, type Role } from "./login";

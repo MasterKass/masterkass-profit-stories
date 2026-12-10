@@ -1220,3 +1220,50 @@ a.mk-tariff-cta { text-decoration: none; }
 .mk-cp-back:disabled { opacity: .5; }
 .mk-cp-ok { display: flex; align-items: center; gap: .4rem; color: oklch(0.62 0.15 150); font-weight: 600; }
 .mk-cp-err { color: oklch(0.6 0.19 30); font-size: 14px; }
+
+/* CRM-воронки в кабинете мастера (по образцу AmoCRM) */
+.mk-crm-tabs { display: flex; gap: .5rem; overflow-x: auto; margin-top: 1rem; padding-bottom: .25rem; }
+.mk-crm-tab { flex-shrink: 0; border: 1px solid color-mix(in oklab, currentColor 20%, transparent); border-radius: 999px; padding: .4rem .9rem; font-size: .8rem; white-space: nowrap; }
+.mk-crm-tab[data-active="true"] { background: oklch(0.55 0.2 265); border-color: transparent; color: oklch(0.99 0 0); font-weight: 600; }
+.mk-crm-alarm { display: flex; align-items: center; gap: .35rem; margin-top: .6rem; font-size: .8rem; color: oklch(0.55 0.21 25); font-weight: 600; }
+.mk-crm-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(15rem, 82%); gap: .75rem; overflow-x: auto; scroll-snap-type: x mandatory; margin-top: .9rem; padding-bottom: .5rem; }
+@media (min-width: 900px) { .mk-crm-board { grid-auto-columns: minmax(13rem, 1fr); } }
+.mk-crm-col { min-width: 0; scroll-snap-align: start; border-radius: 1rem; padding: .6rem; background: color-mix(in oklab, currentColor 5%, transparent); }
+.mk-crm-col > .grid { grid-template-columns: minmax(0, 1fr); }
+.mk-crm-colhead { border-bottom: 3px solid oklch(0.55 0.2 265); padding-bottom: .35rem; margin-bottom: .55rem; }
+.mk-crm-card { display: block; width: 100%; min-width: 0; overflow: hidden; text-align: left; font-size: .85rem; border-radius: .8rem; padding: .55rem .7rem; background: oklch(1 0 0 / .9); border: 1px solid color-mix(in oklab, currentColor 12%, transparent); border-left: 4px solid oklch(0.6 0.15 155); }
+.mk-crm-card[data-alarm="true"] { border-left-color: oklch(0.6 0.22 25); }
+.mk-crm-next { display: flex; align-items: center; gap: .3rem; margin-top: .3rem; font-size: .72rem; }
+.mk-crm-next[data-state="missing"], .mk-crm-next[data-state="overdue"] { color: oklch(0.55 0.21 25); font-weight: 600; }
+.mk-crm-plan { margin-top: .9rem; border-radius: .8rem; padding: .7rem; background: color-mix(in oklab, oklch(0.55 0.2 265) 8%, transparent); }
+.mk-crm-listhead { display: none; }
+.mk-crm-tasklist { display: grid; gap: .5rem; margin: .75rem 0 0; padding: 0; list-style: none; max-height: 34.5rem; overflow-y: auto; overscroll-behavior: contain; }
+.mk-crm-taskrow { display: grid; grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "main amount" "stage stage" "next next"; gap: .5rem .75rem; width: 100%; padding: .75rem; text-align: left; border: 1px solid color-mix(in oklab, currentColor 12%, transparent); border-left: 4px solid oklch(0.6 0.15 155); border-radius: .8rem; background: oklch(1 0 0 / .9); }
+.mk-crm-taskrow[data-alarm="true"] { border-left-color: oklch(0.6 0.22 25); }
+.mk-crm-taskmain { grid-area: main; min-width: 0; }
+.mk-crm-tasktitle { display: block; font-size: .88rem; font-weight: 650; overflow-wrap: anywhere; }
+.mk-crm-taskmeta { display: block; margin-top: .2rem; font-size: .72rem; opacity: .7; overflow-wrap: anywhere; }
+.mk-crm-taskstage { grid-area: stage; justify-self: start; border-radius: 999px; padding: .2rem .55rem; background: color-mix(in oklab, oklch(0.55 0.2 265) 10%, transparent); font-size: .72rem; font-weight: 600; }
+.mk-crm-taskrow .mk-crm-next { grid-area: next; align-items: flex-start; margin-top: 0; }
+.mk-crm-taskrow .mk-crm-next svg { flex-shrink: 0; margin-top: .1rem; }
+.mk-crm-taskamount { grid-area: amount; align-self: start; white-space: nowrap; font-size: .8rem; font-weight: 700; }
+.mk-crm-taskempty { padding: 1.25rem; text-align: center; font-size: .85rem; opacity: .65; border: 1px dashed color-mix(in oklab, currentColor 20%, transparent); border-radius: .8rem; }
+@media (min-width: 700px) {
+  .mk-crm-listhead { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(7rem,.7fr) minmax(0,1.2fr) auto; gap: .75rem; margin: .9rem 0 .35rem; padding: 0 .75rem; font-size: .7rem; font-weight: 700; opacity: .6; }
+  .mk-crm-tasklist { margin-top: 0; max-height: 22.5rem; }
+  .mk-crm-taskrow { grid-template-columns: minmax(0,1.5fr) minmax(7rem,.7fr) minmax(0,1.2fr) auto; grid-template-areas: "main stage next amount"; align-items: center; }
+  .mk-crm-taskstage { justify-self: start; }
+  .mk-crm-taskamount { align-self: center; }
+}
+
+/* Справочник и подсказки CRM */
+.mk-crm-search { display: flex; align-items: center; gap: .5rem; margin-top: .75rem; border: 1px solid color-mix(in oklab, currentColor 20%, transparent); border-radius: .7rem; padding: .45rem .7rem; }
+.mk-crm-search input { flex: 1; min-width: 0; background: transparent; outline: none; }
+.mk-crm-list { display: grid; gap: .4rem; margin-top: .75rem; max-height: 28rem; overflow-y: auto; }
+.mk-crm-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .75rem; align-items: center; padding: .55rem .7rem; border-radius: .7rem; border: 1px solid color-mix(in oklab, currentColor 12%, transparent); }
+.mk-crm-call { display: inline-flex; align-items: center; gap: .25rem; margin-top: .2rem; text-decoration: underline; }
+.mk-crm-suggest { position: relative; }
+.mk-crm-drop { position: absolute; z-index: 20; left: 0; right: 0; top: 100%; margin-top: .25rem; background: oklch(1 0 0); color: oklch(0.2 0 0); border: 1px solid oklch(0 0 0 / .15); border-radius: .7rem; box-shadow: 0 8px 24px oklch(0 0 0 / .15); max-height: 18rem; overflow-y: auto; }
+.mk-crm-drop button { display: block; width: 100%; text-align: left; padding: .5rem .75rem; font-size: .85rem; }
+.mk-crm-drop button:hover, .mk-crm-drop button:focus-visible { background: oklch(0.95 0.02 155); }
+.mk-crm-badge { display: inline-block; font-size: .65rem; padding: .05rem .4rem; border-radius: 999px; margin-right: .4rem; background: oklch(0.93 0.04 155); }

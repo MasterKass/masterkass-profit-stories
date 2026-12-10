@@ -35,9 +35,93 @@ export const newTaskSchema = z.object({
   inn: z.string().trim().regex(/^(?:\d{10}|\d{12})$/, "ИНН должен содержать 10 или 12 цифр.").optional(),
   address: z.string().trim().max(300).optional(),
   deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  pipeline: z.enum(["service", "sales", "fn"]).optional(),
+  amount: z.number().int().min(0).max(10_000_000).optional(),
+  contactId: z.string().regex(/^\d+$/).optional(),
+  companyId: z.string().regex(/^\d+$/).optional(),
+  companyName: z.string().trim().max(200).optional(),
 });
 export type BoardTask = {
   id: string; kind: string; status: string; title: string; description: string | null; source: string;
   phone: string | null; name: string | null; inn: string | null; address: string | null; deadline: string | null;
   assigneePhone: string | null; doneNote: string | null; doneAt: string | null; createdAt: string;
+  pipeline: PipelineId; stage: string; nextAction: string | null; nextAt: string | null; amount: number | null;
+  contactName: string | null; contactPhone: string | null; companyName: string | null; companyInn: string | null;
 };
+
+/** Воронки CRM по образцу AmoCRM: у каждой — свои этапы, последний этап закрывает заявку. */
+export const PIPELINES = {
+  service: { label: "Выезды и сервис", stages: [["new", "Новая заявка"], ["assigned", "Назначен мастер"], ["visit", "Выезд / в работе"], ["works_done", "Работы выполнены"], ["closed", "Оценка и закрытие"]] },
+  sales: { label: "Продажи касс", stages: [["lead", "Входящий лид"], ["consult", "Консультация"], ["invoice", "Счёт выставлен"], ["paid", "Оплачено"], ["handed", "Фискализация и выдача"]] },
+  fn: { label: "Забота и замена ФН", stages: [["ok", "Касса работает"], ["signal", "30 дней до конца ФН"], ["agreed", "Согласована замена"], ["replaced", "ФН обновлён"]] },
+} as const satisfies Record<string, { label: string; stages: readonly (readonly [string, string])[] }>;
+export type PipelineId = keyof typeof PIPELINES;
+export const PIPELINE_IDS = Object.keys(PIPELINES) as PipelineId[];
+export const isPipeline = (p: string): p is PipelineId => p in PIPELINES;
+
+/** Воронка по умолчанию для старых заявок без воронки. */
+export function defaultPipeline(t: { kind: string; source: string }): PipelineId {
+  if (t.source === "fn") return "fn";
+  return t.kind === "lead" ? "sales" : "service";
+}
+export const stageIds = (p: PipelineId): string[] => PIPELINES[p].stages.map((s) => s[0]);
+export const hasStage = (p: PipelineId, s: string) => stageIds(p).includes(s);
+
+/** Этап по старому статусу: новая — первый этап, выполнена — последний, в работе — второй. */
+export function stageFromStatus(p: PipelineId, status: string): string {
+  const ids = stageIds(p);
+  if (status === "done") return ids[ids.length - 1] ?? "";
+  if (status === "in_progress") return ids[1] ?? "";
+  return ids[0] ?? "";
+}
+/** Статус для истории работ: первый этап — новая, последний — выполнена, иначе в работе. */
+export function statusForStage(p: PipelineId, stage: string): TaskStatus {
+  const ids = stageIds(p);
+  if (stage === ids[0]) return "new";
+  if (stage === ids[ids.length - 1]) return "done";
+  return "in_progress";
+}
+
+/** Правило AmoCRM: у открытой заявки всегда есть следующий шаг; без него или с просрочкой — тревога. */
+export function nextActionState(t: { status: string; nextAction: string | null; nextAt: string | null }, now = new Date()): "ok" | "missing" | "overdue" | "closed" {
+  if (t.status === "done") return "closed";
+  if (!t.nextAction || !t.nextAt) return "missing";
+  return new Date(t.nextAt).getTime() < now.getTime() ? "overdue" : "ok";
+}
+
+/** Список: сначала просроченные, затем без шага и ближайшие планы; закрытые — в конце. */
+export function sortTasksForList<T extends { status: string; nextAction: string | null; nextAt: string | null; createdAt: string; doneAt: string | null }>(tasks: T[], now = new Date()): T[] {
+  const rank = { overdue: 0, missing: 1, ok: 2, closed: 3 } as const;
+  return [...tasks].sort((a, b) => {
+    const aState = nextActionState(a, now);
+    const bState = nextActionState(b, now);
+    if (rank[aState] !== rank[bState]) return rank[aState] - rank[bState];
+    if (aState === "closed" && bState === "closed") {
+      return Date.parse(b.doneAt ?? b.createdAt) - Date.parse(a.doneAt ?? a.createdAt);
+    }
+    const aAt = a.nextAt ? Date.parse(a.nextAt) : Number.POSITIVE_INFINITY;
+    const bAt = b.nextAt ? Date.parse(b.nextAt) : Number.POSITIVE_INFINITY;
+    return aAt - bAt || Date.parse(a.createdAt) - Date.parse(b.createdAt);
+  });
+}
+
+/** Первый шаг по каждой заявке с сайта: выяснить потребности в течение 30 минут. */
+export const FIRST_LEAD_ACTION = "Выяснение потребностей и продажа сервиса";
+export const FIRST_LEAD_MINUTES = 30;
+export function firstLeadStep(now = new Date()): { action: string; at: Date } {
+  return { action: FIRST_LEAD_ACTION, at: new Date(now.getTime() + FIRST_LEAD_MINUTES * 60_000) };
+}
+/** Телефон контакта храним только цифрами с ведущей 7, чтобы одна и та же персона не задваивалась. */
+export function contactPhoneKey(phone: string | null | undefined): string | null {
+  let d = (phone ?? "").replace(/\D/g, "");
+  if (d.length === 10) d = "7" + d;
+  if (d.length === 11 && d.startsWith("8")) d = "7" + d.slice(1);
+  return /^7\d{10}$/.test(d) ? d : null;
+}
+
+export const nextActionSchema = z.object({
+  id: z.string().regex(/^\d+$/),
+  action: z.string().trim().min(2).max(300),
+  at: z.string().datetime({ offset: true }),
+});
+export const stageMoveSchema = z.object({ id: z.string().regex(/^\d+$/), stage: z.string().max(40), note: z.string().trim().max(2000).optional() });

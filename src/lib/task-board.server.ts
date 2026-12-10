@@ -1,7 +1,18 @@
 import { local, usesLocalDb } from "./staff-db.server";
-import type { BoardTask, TaskStatus } from "./task-board";
+import { contactPhoneKey, defaultPipeline, hasStage, isPipeline, stageFromStatus, statusForStage, type BoardTask, type PipelineId, type TaskStatus } from "./task-board";
 
-const map = (r: Record<string, unknown>): BoardTask => ({
+const map = (r: Record<string, unknown>): BoardTask => {
+  const kind = String(r["kind"]), source = String(r["source"]), status = String(r["status"]);
+  const rawP = (r["pipeline"] as string) ?? "";
+  const pipeline: PipelineId = isPipeline(rawP) ? rawP : defaultPipeline({ kind, source });
+  const rawS = (r["stage"] as string) ?? "";
+  return {
+  pipeline, stage: hasStage(pipeline, rawS) ? rawS : stageFromStatus(pipeline, status),
+  nextAction: (r["next_action"] as string) ?? null,
+  nextAt: r["next_at"] ? new Date(r["next_at"] as string).toISOString() : null,
+  amount: r["amount"] == null ? null : Number(r["amount"]),
+  contactName: (r["contact_name"] as string) ?? null, contactPhone: (r["contact_phone"] as string) ?? null,
+  companyName: (r["company_name"] as string) ?? null, companyInn: (r["company_inn"] as string) ?? null,
   id: String(r["id"]), kind: String(r["kind"]), status: String(r["status"]), title: String(r["title"]),
   description: (r["description"] as string) ?? null, source: String(r["source"]), phone: (r["phone"] as string) ?? null,
   name: (r["name"] as string) ?? null, address: (r["address"] as string) ?? null,
@@ -10,32 +21,49 @@ const map = (r: Record<string, unknown>): BoardTask => ({
   assigneePhone: (r["assignee_phone"] as string) ?? null, doneNote: (r["done_note"] as string) ?? null,
   doneAt: r["done_at"] ? new Date(r["done_at"] as string).toISOString() : null,
   createdAt: new Date(r["created_at"] as string).toISOString(),
-});
+  };
+};
 
 /** Владелец видит все задачи; мастер — свои и общие (не взятые никем). */
 export async function listBoard(phone: string, all: boolean): Promise<BoardTask[] | null> {
   if (!usesLocalDb()) return null;
   const sql = await local();
   const rows = all
-    ? await sql`SELECT * FROM mk_tasks WHERE created_at > now() - interval '120 days' ORDER BY created_at DESC LIMIT 300`
-    : await sql`SELECT * FROM mk_tasks WHERE (assignee_phone IS NULL OR assignee_phone = ${phone}) AND created_at > now() - interval '120 days' ORDER BY created_at DESC LIMIT 300`;
+    ? await sql`SELECT t.*, ct.name AS contact_name, ct.phone AS contact_phone, co.name AS company_name, co.inn AS company_inn FROM mk_tasks t LEFT JOIN mk_crm_contacts ct ON ct.id = t.contact_id LEFT JOIN mk_crm_companies co ON co.id = t.company_id WHERE t.created_at > now() - interval '120 days' ORDER BY t.created_at DESC LIMIT 300`
+    : await sql`SELECT t.*, ct.name AS contact_name, ct.phone AS contact_phone, co.name AS company_name, co.inn AS company_inn FROM mk_tasks t LEFT JOIN mk_crm_contacts ct ON ct.id = t.contact_id LEFT JOIN mk_crm_companies co ON co.id = t.company_id WHERE (t.assignee_phone IS NULL OR t.assignee_phone = ${phone}) AND t.created_at > now() - interval '120 days' ORDER BY t.created_at DESC LIMIT 300`;
   return rows.map((r) => map(r as Record<string, unknown>));
 }
 
-export async function createOwnTask(t: { title: string; description?: string | undefined; phone?: string | undefined; name?: string | undefined; inn?: string | undefined; address?: string | undefined; deadline?: string | undefined }, by: string): Promise<string | null> {
+export async function createOwnTask(t: { title: string; description?: string | undefined; phone?: string | undefined; name?: string | undefined; inn?: string | undefined; address?: string | undefined; deadline?: string | undefined; pipeline?: PipelineId | undefined; amount?: number | undefined; contactId?: string | undefined; companyId?: string | undefined; companyName?: string | undefined }, by: string): Promise<string | null> {
   if (!usesLocalDb()) return null;
   const sql = await local();
-  const [row] = await sql<{ id: number }[]>`
-    INSERT INTO mk_tasks (kind, title, description, source, phone, name, inn, address, deadline, assignee_phone, created_by_phone)
-    VALUES ('task', ${t.title}, ${t.description || null}, 'engineer', ${t.phone || null}, ${t.name || null}, ${t.inn || null}, ${t.address || null}, ${t.deadline || null}, ${by}, ${by})
-    RETURNING id`;
+  const [row] = await sql.begin(async (tx) => {
+    // Сделка привязывается к выбранным из базы контакту и компании; если их не выбрали — находим или создаём по ИНН и телефону.
+    let companyId: number | null = t.companyId ? Number(t.companyId) : null;
+    if (!companyId && t.inn) {
+      const [c] = await tx<{ id: number }[]>`INSERT INTO mk_crm_companies (inn, name, address) VALUES (${t.inn}, ${t.companyName || null}, ${t.address || null})
+        ON CONFLICT (inn) DO UPDATE SET name = COALESCE(mk_crm_companies.name, EXCLUDED.name), address = COALESCE(mk_crm_companies.address, EXCLUDED.address), updated_at = now() RETURNING id`;
+      companyId = c?.id ?? null;
+    }
+    let contactId: number | null = t.contactId ? Number(t.contactId) : null;
+    const key = contactPhoneKey(t.phone);
+    if (!contactId && key) {
+      const [c] = await tx<{ id: number }[]>`INSERT INTO mk_crm_contacts (phone, name, company_id, source) VALUES (${key}, ${t.name || null}, ${companyId}, 'engineer')
+        ON CONFLICT (phone) DO UPDATE SET name = COALESCE(mk_crm_contacts.name, EXCLUDED.name), company_id = COALESCE(mk_crm_contacts.company_id, EXCLUDED.company_id), updated_at = now() RETURNING id`;
+      contactId = c?.id ?? null;
+    }
+    return tx<{ id: number }[]>`
+      INSERT INTO mk_tasks (kind, title, description, source, phone, name, inn, address, deadline, assignee_phone, created_by_phone, pipeline, amount, contact_id, company_id)
+      VALUES ('task', ${t.title}, ${t.description || null}, 'engineer', ${t.phone || null}, ${t.name || null}, ${t.inn || null}, ${t.address || null}, ${t.deadline || null}, ${by}, ${by}, ${t.pipeline ?? "service"}, ${t.amount ?? null}, ${contactId}, ${companyId})
+      RETURNING id`;
+  });
   return row ? String(row.id) : null;
 }
 
 export async function getTask(id: string): Promise<BoardTask | null> {
   if (!usesLocalDb()) return null;
   const sql = await local();
-  const [r] = await sql`SELECT * FROM mk_tasks WHERE id = ${id}`;
+  const [r] = await sql`SELECT t.*, ct.name AS contact_name, ct.phone AS contact_phone, co.name AS company_name, co.inn AS company_inn FROM mk_tasks t LEFT JOIN mk_crm_contacts ct ON ct.id = t.contact_id LEFT JOIN mk_crm_companies co ON co.id = t.company_id WHERE t.id = ${id}`;
   return r ? map(r as Record<string, unknown>) : null;
 }
 
@@ -47,5 +75,24 @@ export async function setStatus(id: string, to: TaskStatus, by: string, note?: s
       done_at = ${to === "done" ? sql`now()` : null},
       done_note = ${to === "done" ? note || null : sql`done_note`}
     WHERE id = ${id} RETURNING id`;
+  return rows.length > 0;
+}
+
+/** Перенос заявки на этап воронки; статус для истории работ выводится из этапа. */
+export async function setStage(id: string, pipeline: PipelineId, stage: string, by: string, note?: string | undefined): Promise<boolean> {
+  const sql = await local();
+  const to = statusForStage(pipeline, stage);
+  const rows = await sql`
+    UPDATE mk_tasks SET pipeline = ${pipeline}, stage = ${stage}, status = ${to}, updated_at = now(),
+      assignee_phone = COALESCE(assignee_phone, ${by}),
+      done_at = ${to === "done" ? sql`COALESCE(done_at, now())` : null},
+      done_note = ${to === "done" ? note || sql`done_note` : sql`done_note`}
+    WHERE id = ${id} RETURNING id`;
+  return rows.length > 0;
+}
+
+export async function setNextAction(id: string, action: string, at: string): Promise<boolean> {
+  const sql = await local();
+  const rows = await sql`UPDATE mk_tasks SET next_action = ${action}, next_at = ${at}, updated_at = now() WHERE id = ${id} RETURNING id`;
   return rows.length > 0;
 }

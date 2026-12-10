@@ -26,16 +26,16 @@
 - Persist validated, normalized contacts in trial sessions and resume past contacts only with a valid phone; this keeps every signup entry path compatible with Evotor link validation.
 - Keep the client account presentation separate from the director dashboard; unavailable personal, billing and device data must stay empty rather than inherit shared demo values.
 - Login sessions: after the server confirms a phone it sets HttpOnly Lax mk_session (365 days, HMAC claims via LOGIN_CODE_SECRET, src/lib/session-token.ts), renewed per visit; mk_sessions is best-effort (SHA-256 of sid) for logout only, so login never depends on the database.
-- Pending call-login state and the last entered phone live in localStorage (not sessionStorage), and a restored pending call is checked immediately, because Xiaomi/MIUI kills the browser tab while the dialer is open.
+- Pending call-login state and last phone live in localStorage and are rechecked at once: MIUI kills the tab during calls.
 - The owner space (/owner, src/components/owner-dashboards.tsx) shows only real figures; until a data source is wired (Bitrix24, Evotor, card payments) values stay at zero, never invented, so the owners see the true picture.
 - Regional contacts use a declarative city list and shared dialog on /contacts; render office addresses only when provided so expansion needs no page redesign or fabricated locations.
 - Clients and subscriptions live in mk_clients/mk_subscriptions (phone digits-only via normPhone); onboarding saves tariff, linkEvotorInstall starts the 30-day period once via src/lib/clients.server.ts, and /owner reads counts through owner-session-checked getOwnerTrialCounts, so the funnel no longer depends on Bitrix24.
 - Employee profiles and roles live separately in mk_employees/mk_employee_roles; owner-cookie-checked functions register engineers atomically and all phone login/session paths use getLoginRole with canonical phones and active checks, preventing duplicate identities and access after suspension.
-- Demo login phones (+7900000000X, code 1234) work only on Lovable preview hosts (src/lib/preview-host.ts, checked on the server from the request URL); the live site мастеркасс.рф accepts only real call/SMS login and drops demo sessions, so a shared demo code can never manage real data there. Preview-only owner buttons (PREVIEW_OWNERS) sign in as the real owner phones so pre-publish checks persist.
-- After login an owner sees the full list of cabinets (OWNER_CABINETS in src/routes/login.tsx); add new cabinets there.
-- Preview iframe drops mk_session on phones: on preview hosts the cookie is SameSite=None plus X-MK-Session header (src/lib/preview-session.ts); live uses only the cookie.
+- Demo phones (+7900000000X, code 1234) work only on preview hosts (src/lib/preview-host.ts via request URL, or LOVABLE_SANDBOX=1 for drafts on localhost); мастеркасс.рф drops demo sessions so a shared code never touches real data; PREVIEW_OWNERS map to real owner phones.
+- Owner cabinets list: OWNER_CABINETS in src/routes/login.tsx.
+- Preview iframe drops mk_session on phones: preview uses SameSite=None + X-MK-Session header (src/lib/preview-session.ts); live uses the cookie only.
 - Staff/sessions/clients/points: local() if DATABASE_URL, else Cloud.
 - New points: connect-point.tsx → points.functions.ts (staff session), table mk_points (server-only); "connected" = linkState in src/lib/points.ts. Evotor has no API to register client accounts.
 - Evotor installs/devices: src/lib/evotor-accounts.server.ts (local() or Cloud), so webhooks and linking share one store.
-- Task board: task-board.functions.ts over mk_tasks; rules in task-board.ts (tested).
+- CRM: site leads in addTask upsert mk_crm_contacts (phone)/mk_crm_companies (INN) + firstLeadStep, so no lead lacks a next step.
 - /cabinet: real point via getMyPoint, demo only without one.

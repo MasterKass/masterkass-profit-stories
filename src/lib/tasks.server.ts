@@ -1,4 +1,5 @@
 import { local, usesLocalDb } from "./staff-db.server";
+import { contactPhoneKey, firstLeadStep } from "./task-board";
 
 /**
  * Внутренняя очередь заявок и задач сервиса (вместо сторонней CRM).
@@ -13,6 +14,8 @@ export type NewTask = {
   email?: string;
   name?: string;
   deadline?: string;
+  inn?: string;
+  companyName?: string;
 };
 
 export async function addTask(t: NewTask): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
@@ -22,6 +25,33 @@ export async function addTask(t: NewTask): Promise<{ ok: true; id: string } | { 
   }
   try {
     const sql = await local();
+    if (t.kind === "lead") {
+      const [row] = await sql.begin(async (tx) => {
+        let companyId: number | null = null;
+        if (t.inn) {
+          const [c] = await tx<{ id: number }[]>`INSERT INTO mk_crm_companies (inn, name) VALUES (${t.inn}, ${t.companyName ?? null})
+            ON CONFLICT (inn) DO UPDATE SET name = COALESCE(mk_crm_companies.name, EXCLUDED.name), updated_at = now() RETURNING id`;
+          companyId = c?.id ?? null;
+        }
+        const key = contactPhoneKey(t.phone);
+        let contactId: number | null = null;
+        if (key || t.email) {
+          const [c] = key
+            ? await tx<{ id: number }[]>`INSERT INTO mk_crm_contacts (phone, name, email, company_id, source) VALUES (${key}, ${t.name ?? null}, ${t.email ?? null}, ${companyId}, ${t.source})
+                ON CONFLICT (phone) DO UPDATE SET name = COALESCE(EXCLUDED.name, mk_crm_contacts.name), email = COALESCE(EXCLUDED.email, mk_crm_contacts.email),
+                company_id = COALESCE(EXCLUDED.company_id, mk_crm_contacts.company_id), updated_at = now() RETURNING id`
+            : await tx<{ id: number }[]>`INSERT INTO mk_crm_contacts (name, email, company_id, source) VALUES (${t.name ?? null}, ${t.email ?? null}, ${companyId}, ${t.source}) RETURNING id`;
+          contactId = c?.id ?? null;
+        }
+        const step = firstLeadStep();
+        return tx<{ id: number }[]>`
+          INSERT INTO mk_tasks (kind, title, description, source, phone, email, name, inn, deadline, pipeline, stage, next_action, next_at, contact_id, company_id)
+          VALUES ('lead', ${t.title}, ${t.description ?? null}, ${t.source}, ${t.phone ?? null}, ${t.email ?? null}, ${t.name ?? null}, ${t.inn ?? null}, ${t.deadline ?? null},
+            'sales', 'lead', ${step.action}, ${step.at}, ${contactId}, ${companyId})
+          RETURNING id`;
+      });
+      return { ok: true, id: String(row?.id ?? "") };
+    }
     const [row] = await sql<{ id: number }[]>`
       INSERT INTO mk_tasks (kind, title, description, source, phone, email, name, deadline)
       VALUES (${t.kind}, ${t.title}, ${t.description ?? null}, ${t.source}, ${t.phone ?? null}, ${t.email ?? null}, ${t.name ?? null}, ${t.deadline ?? null})

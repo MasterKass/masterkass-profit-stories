@@ -1,27 +1,53 @@
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { ClipboardList, History, Plus, X } from "lucide-react";
-import { addMyTask, moveTask, myTasks } from "@/lib/task-board.functions";
-import { doneThisMonth, sourceLabel, STATUS_LABEL, type BoardTask, type TaskStatus } from "@/lib/task-board";
+import { AlertTriangle, CalendarClock, History, Phone, Plus, X } from "lucide-react";
+import { demoTasks } from "@/lib/task-board-demo";
+import { crmSuggest } from "@/lib/crm.functions";
+import type { CrmCompany, CrmContact } from "@/lib/crm";
+import { addMyTask, moveStage, myTasks, planNext } from "@/lib/task-board.functions";
+import { doneThisMonth, nextActionState, PIPELINE_IDS, PIPELINES, sortTasksForList, sourceLabel, statusForStage, type BoardTask, type PipelineId } from "@/lib/task-board";
 
-const COLS: TaskStatus[] = ["new", "in_progress", "done"];
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+const fmtTime = (iso: string) => new Date(iso).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const stageLabel = (t: BoardTask) => PIPELINES[t.pipeline].stages.find((x) => x[0] === t.stage)?.[1] ?? t.stage;
+const rub = (n: number) => `${n.toLocaleString("ru-RU")} ₽`;
 
 /** Доска задач мастера: заявки с сайта и служебные задачи из очереди mk_tasks плюс собственные задачи. */
 export function TaskBoard() {
   const list = useServerFn(myTasks);
   const add = useServerFn(addMyTask);
-  const move = useServerFn(moveTask);
+  const move = useServerFn(moveStage);
+  const plan = useServerFn(planNext);
+  const [pipe, setPipe] = useState<PipelineId>("service");
+  const [listTab, setListTab] = useState(true);
+  const [nextText, setNextText] = useState("");
+  const [nextAt, setNextAt] = useState("");
   const [tasks, setTasks] = useState<BoardTask[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [open, setOpen] = useState<BoardTask | null>(null);
   const [form, setForm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const suggest = useServerFn(crmSuggest);
+  const emptyClient = { name: "", phone: "", inn: "", companyName: "", address: "", contactId: "", companyId: "" };
+  const [client, setClient] = useState(emptyClient);
+  const [cq, setCq] = useState("");
+  const [hits, setHits] = useState<{ contacts: CrmContact[]; companies: CrmCompany[] }>({ contacts: [], companies: [] });
+  useEffect(() => {
+    if (cq.trim().length < 2) { setHits({ contacts: [], companies: [] }); return; }
+    const h = setTimeout(async () => { const r = await suggest({ data: { q: cq.trim() } }); setHits({ contacts: r.contacts, companies: r.companies }); }, 200);
+    return () => clearTimeout(h);
+  }, [cq]);
+  const pickContact = (c: CrmContact) => { setClient((x) => ({ ...x, name: c.name ?? "", phone: c.phone ? `+${c.phone}` : "", contactId: c.id, companyId: c.companyId ?? x.companyId, companyName: c.companyName ?? x.companyName, inn: c.companyInn ?? x.inn })); setCq(""); };
+  const pickCompany = (c: CrmCompany) => { setClient((x) => ({ ...x, companyId: c.id, companyName: c.name ?? "", inn: c.inn ?? "", address: c.address ?? x.address, name: x.name || c.name || "" })); setCq(""); };
+  const setField = (k: keyof typeof emptyClient, v: string) => setClient((x) => ({ ...x, [k]: v, ...(k === "phone" || k === "name" ? { contactId: "" } : {}), ...(k === "inn" ? { companyId: "" } : {}) }));
 
+  const [demo, setDemo] = useState(false);
   const load = async () => {
     const r = await list();
-    if (r.ok) { setTasks(r.tasks); setErr(null); } else setErr(r.error);
+    if (r.ok) { setTasks(r.tasks); setErr(null); setDemo(false); }
+    else if (r.error.includes("В предпросмотре")) { setDemo(true); setErr(null); setTasks((x) => (x.length ? x : demoTasks())); }
+    else setErr(r.error);
   };
   useEffect(() => { void load(); }, []);
 
@@ -33,64 +59,153 @@ export function TaskBoard() {
     const v = (k: string) => String(f.get(k) ?? "").trim() || undefined;
     setBusy(true);
     try {
-      const r = await add({ data: { title: v("title") ?? "", description: v("description"), name: v("name"), inn: v("inn"), phone: v("phone"), address: v("address"), deadline: v("deadline") } });
-      if (r.ok) { setForm(false); await load(); } else setErr(r.error);
+      const r = await add({ data: { title: v("title") ?? "", description: v("description"), name: v("name"), inn: v("inn"), phone: v("phone"), address: v("address"), contactId: client.contactId || undefined, companyId: client.companyId || undefined, companyName: client.companyName || undefined, deadline: v("deadline"), pipeline: pipe, ...(v("amount") ? { amount: Number(v("amount")) } : {}) } });
+      if (r.ok) { setForm(false); setClient(emptyClient); await load(); } else setErr(r.error);
     } catch { setErr("Проверьте поля: название задачи — от 3 символов, ИНН — 10 или 12 цифр либо пустое поле."); }
     setBusy(false);
   };
 
-  const go = async (t: BoardTask, to: TaskStatus) => {
+  const go = async (t: BoardTask, stage: string) => {
+    if (demo) {
+      const status = statusForStage(t.pipeline, stage);
+      setTasks((x) => x.map((y) => y.id === t.id ? { ...y, stage, status, doneAt: status === "done" ? new Date().toISOString() : null, doneNote: note.trim() || y.doneNote } : y));
+      setOpen(null); setNote(""); return;
+    }
     setBusy(true);
-    const r = await move({ data: { id: t.id, to, note: to === "done" ? note : undefined } });
+    const r = await move({ data: { id: t.id, stage, ...(note.trim() ? { note } : {}) } });
     setBusy(false);
     if (!r.ok) { setErr(r.error); return; }
     setOpen(null); setNote(""); await load();
   };
+  const saveNext = async (t: BoardTask) => {
+    if (!nextText.trim() || !nextAt) { setErr("Укажите, что сделать, и дату со временем."); return; }
+    if (demo) {
+      setTasks((x) => x.map((y) => y.id === t.id ? { ...y, nextAction: nextText.trim(), nextAt: new Date(nextAt).toISOString() } : y));
+      setNextText(""); setNextAt(""); setOpen(null); return;
+    }
+    setBusy(true);
+    try {
+      const r = await plan({ data: { id: t.id, action: nextText.trim(), at: new Date(nextAt).toISOString() } });
+      if (!r.ok) setErr(r.error); else { setNextText(""); setNextAt(""); setOpen(null); await load(); }
+    } catch { setErr("Проверьте следующий шаг: текст от 2 символов и дата."); }
+    setBusy(false);
+  };
+  const visibleTasks = listTab ? tasks : tasks.filter((t) => t.pipeline === pipe);
+  const listTasks = sortTasksForList(visibleTasks);
+  const alarms = visibleTasks.filter((t) => { const s = nextActionState(t); return s === "missing" || s === "overdue"; }).length;
 
   return (
     <section className="mk-card mk-acc-block" aria-label="Задачи мастера">
-      <div className="flex items-center justify-between gap-3">
-        <p className="mk-cab-kicker"><ClipboardList size={14} aria-hidden="true" />Задачи</p>
-        <button type="button" className="mk-onb-btn inline-flex items-center gap-1 rounded-full px-4 py-2 text-sm" onClick={() => setForm((x) => !x)}>
-          {form ? <X size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}{form ? "Отмена" : "Создать задачу"}
-        </button>
-      </div>
       {err && <p className="mk-cp-err" role="alert">{err}</p>}
+      {demo && <p className="mk-crm-alarm">Предпросмотр: это примеры сделок. Их можно открывать и переносить по этапам, но ничего не сохраняется. Настоящие сделки — на мастеркасс.рф.</p>}
+
+      <div className="mk-crm-tabs" role="tablist" aria-label="Задачи и воронки">
+        <button type="button" role="tab" aria-selected={listTab} className="mk-crm-tab" data-active={listTab} onClick={() => setListTab(true)}>
+          Задачи · {tasks.length}
+        </button>
+        {PIPELINE_IDS.map((p) => (
+          <button key={p} type="button" role="tab" aria-selected={!listTab && pipe === p} className="mk-crm-tab" data-active={!listTab && pipe === p} onClick={() => { setPipe(p); setListTab(false); }}>
+            {PIPELINES[p].label} · {tasks.filter((t) => t.pipeline === p && t.status !== "done").length}
+          </button>
+        ))}
+      </div>
+      {alarms > 0 && <p className="mk-crm-alarm"><AlertTriangle size={14} aria-hidden="true" />Без следующего шага или просрочено: {alarms}</p>}
+
+      {!listTab ? (
+        <div className="mk-crm-board">
+          {PIPELINES[pipe].stages.map(([id, label], i, all) => {
+            const items = visibleTasks.filter((t) => t.stage === id);
+            const sum = items.reduce((a, t) => a + (t.amount ?? 0), 0);
+            const last = i === all.length - 1;
+            return (
+              <div key={id} className="mk-crm-col">
+                <div className="mk-crm-colhead">
+                  <p className="truncate text-sm font-semibold">{label}</p>
+                  <p className="text-xs opacity-70">{items.length}{sum > 0 ? ` · ${rub(sum)}` : ""}</p>
+                </div>
+                <div className="grid gap-2">
+                  {items.slice(0, last ? 8 : 50).map((t) => {
+                    const st = nextActionState(t);
+                    return (
+                      <button key={t.id} type="button" onClick={() => { setOpen(t); setNote(""); }} className="mk-crm-card" data-alarm={st === "missing" || st === "overdue"}>
+                        <span className="block truncate font-medium">{t.title}</span>
+                        <span className="block truncate text-xs opacity-70">{t.name ? `${t.name} · ` : ""}{sourceLabel(t.source)} · {fmtTime(t.createdAt)}</span>
+                        {t.amount ? <span className="block text-xs font-semibold">{rub(t.amount)}</span> : null}
+                        {st !== "closed" && (
+                          <span className="mk-crm-next" data-state={st}>
+                            <CalendarClock size={12} aria-hidden="true" />
+                            {st === "missing" ? "Нет следующего шага" : `${t.nextAction} · ${t.nextAt ? fmtTime(t.nextAt) : ""}`}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                  {items.length === 0 && <p className="text-xs opacity-60">Пусто</p>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <>
+          <div className="mk-crm-listhead" aria-hidden="true"><span>Задача и клиент</span><span>Воронка и этап</span><span>Следующий шаг</span><span>Сумма</span></div>
+          <ul className="mk-crm-tasklist" aria-label="Все задачи списком">
+            {listTasks.map((t) => {
+              const st = nextActionState(t);
+              const contact = [t.contactName || t.name, t.contactPhone ? `+${t.contactPhone}` : t.phone, t.companyName].filter(Boolean).join(" · ");
+              return (
+                <li key={t.id}>
+                  <button type="button" className="mk-crm-taskrow" data-alarm={st === "missing" || st === "overdue"} onClick={() => { setOpen(t); setNote(""); }}>
+                    <span className="mk-crm-taskmain">
+                      <span className="mk-crm-tasktitle">{t.title}</span>
+                      <span className="mk-crm-taskmeta">{contact || "Контакт не указан"}</span>
+                      <span className="mk-crm-taskmeta">{sourceLabel(t.source)} · создана {fmtTime(t.createdAt)}</span>
+                    </span>
+                    <span className="mk-crm-taskstage">{PIPELINES[t.pipeline].label} · {stageLabel(t)}</span>
+                    <span className="mk-crm-next" data-state={st}>
+                      <CalendarClock size={12} aria-hidden="true" />
+                      <span>{st === "closed" ? "Завершена" : st === "missing" ? "Нет следующего шага" : `${t.nextAction} · ${t.nextAt ? fmtTime(t.nextAt) : ""}`}</span>
+                    </span>
+                    <span className="mk-crm-taskamount">{t.amount !== null ? rub(t.amount) : "—"}</span>
+                  </button>
+                </li>
+              );
+            })}
+            {listTasks.length === 0 && <li className="mk-crm-taskempty">Задач пока нет</li>}
+          </ul>
+        </>
+      )}
+
+      <button type="button" className="mk-onb-btn mt-4 inline-flex items-center gap-1 rounded-full px-4 py-2 text-sm" onClick={() => setForm((x) => !x)}>
+        {form ? <X size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}{form ? "Отмена" : "Создать задачу"}
+      </button>
 
       {form && (
         <form onSubmit={submit} className="mt-3 grid gap-2">
           <input name="title" required minLength={3} placeholder="Что сделать (например, выезд: замена ФН)" className="mk-input rounded-lg border px-3 py-2" aria-label="Название задачи" />
           <textarea name="description" rows={3} placeholder="Подробности" className="mk-input rounded-lg border px-3 py-2" aria-label="Подробности" />
           <div className="grid gap-2 sm:grid-cols-2">
-            <input name="name" placeholder="Клиент или точка" className="mk-input rounded-lg border px-3 py-2" aria-label="Клиент" />
-            <input name="phone" placeholder="Телефон клиента" className="mk-input rounded-lg border px-3 py-2" aria-label="Телефон клиента" />
-            <input name="inn" type="text" inputMode="numeric" maxLength={12} pattern="(?:[0-9]{10}|[0-9]{12})" title="ИНН должен содержать 10 или 12 цифр" placeholder="ИНН клиента" className="mk-input rounded-lg border px-3 py-2" aria-label="ИНН клиента" />
-            <input name="address" placeholder="Адрес" className="mk-input rounded-lg border px-3 py-2" aria-label="Адрес" />
+            <div className="mk-crm-suggest sm:col-span-2">
+              <input value={cq} onChange={(e) => setCq(e.target.value)} placeholder="Найти в базе: имя, телефон, компания или ИНН" className="mk-input w-full rounded-lg border px-3 py-2" aria-label="Найти контакт или компанию" autoComplete="off" />
+              {(hits.contacts.length > 0 || hits.companies.length > 0) && (
+                <div className="mk-crm-drop" role="listbox" aria-label="Найдено в базе">
+                  {hits.contacts.map((c) => <button key={`c${c.id}`} type="button" role="option" aria-selected={false} onClick={() => pickContact(c)}><span className="mk-crm-badge">Контакт</span>{c.name || "Без имени"}{c.phone ? ` · +${c.phone}` : ""}{c.companyName ? ` · ${c.companyName}` : ""}</button>)}
+                  {hits.companies.map((c) => <button key={`o${c.id}`} type="button" role="option" aria-selected={false} onClick={() => pickCompany(c)}><span className="mk-crm-badge">Компания</span>{c.name || "Без названия"}{c.inn ? ` · ИНН ${c.inn}` : ""}</button>)}
+                </div>
+              )}
+              {(client.contactId || client.companyId) && <p className="mt-1 text-xs opacity-70">Привязано из базы: {[client.contactId && "контакт", client.companyId && "компания"].filter(Boolean).join(" и ")}</p>}
+            </div>
+            <input name="name" value={client.name} onChange={(e) => setField("name", e.target.value)} placeholder="Клиент или точка" className="mk-input rounded-lg border px-3 py-2" aria-label="Клиент" />
+            <input name="phone" value={client.phone} onChange={(e) => setField("phone", e.target.value)} placeholder="Телефон клиента" className="mk-input rounded-lg border px-3 py-2" aria-label="Телефон клиента" />
+            <input name="inn" value={client.inn} onChange={(e) => setField("inn", e.target.value)} type="text" inputMode="numeric" maxLength={12} pattern="(?:[0-9]{10}|[0-9]{12})" title="ИНН должен содержать 10 или 12 цифр" placeholder="ИНН клиента" className="mk-input rounded-lg border px-3 py-2" aria-label="ИНН клиента" />
+            <input name="address" value={client.address} onChange={(e) => setField("address", e.target.value)} placeholder="Адрес" className="mk-input rounded-lg border px-3 py-2" aria-label="Адрес" />
             <input name="deadline" type="date" className="mk-input rounded-lg border px-3 py-2" aria-label="Срок" />
+            <input name="amount" type="number" min={0} inputMode="numeric" placeholder="Сумма сделки, ₽" className="mk-input rounded-lg border px-3 py-2" aria-label="Сумма сделки" />
           </div>
+          <p className="text-xs opacity-70">Воронка: {PIPELINES[pipe].label}</p>
           <button type="submit" disabled={busy} className="mk-onb-btn rounded-full px-4 py-2 text-sm">Сохранить задачу</button>
         </form>
       )}
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        {COLS.map((c) => {
-          const items = tasks.filter((t) => t.status === c);
-          return (
-            <div key={c} className="min-w-0">
-              <p className="mb-2 text-sm font-semibold">{STATUS_LABEL[c]} · {items.length}</p>
-              <div className="grid gap-2">
-                {items.slice(0, c === "done" ? 8 : 50).map((t) => (
-                  <button key={t.id} type="button" onClick={() => setOpen(t)} className="rounded-xl border px-3 py-2 text-left text-sm">
-                    <span className="block truncate font-medium">{t.title}</span>
-                    <span className="block text-xs opacity-70">{sourceLabel(t.source)} · {fmt(t.createdAt)}{t.deadline ? ` · до ${fmt(t.deadline)}` : ""}</span>
-                  </button>
-                ))}
-                {items.length === 0 && <p className="text-xs opacity-60">Пусто</p>}
-              </div>
-            </div>
-          );
-        })}
-      </div>
 
       <div className="mt-5">
         <p className="mk-cab-kicker"><History size={14} aria-hidden="true" />Выполнено в этом месяце: {month.length}</p>
@@ -106,9 +221,12 @@ export function TaskBoard() {
               <h3 className="text-lg font-semibold">{open.title}</h3>
               <button type="button" aria-label="Закрыть" onClick={() => setOpen(null)}><X size={18} /></button>
             </div>
-            <p className="mt-1 text-xs opacity-70">{STATUS_LABEL[open.status as TaskStatus] ?? open.status} · {sourceLabel(open.source)} · создана {fmt(open.createdAt)}</p>
+            <p className="mt-1 text-xs opacity-70">{PIPELINES[open.pipeline].label} → {stageLabel(open)} · {sourceLabel(open.source)} · создана {fmtTime(open.createdAt)}</p>
+            {open.phone && <a href={`tel:${open.phone}`} className="mk-onb-btn mt-3 inline-flex items-center gap-1 rounded-full px-4 py-2 text-sm"><Phone size={14} aria-hidden="true" />Позвонить</a>}
             {open.description && <p className="mt-3 whitespace-pre-line text-sm">{open.description}</p>}
             <dl className="mt-3 grid gap-1 text-sm">
+              {(open.contactName || open.contactPhone) && <div><dt className="inline opacity-70">Контакт: </dt><dd className="inline">{[open.contactName, open.contactPhone && `+${open.contactPhone}`].filter(Boolean).join(" · ")}</dd></div>}
+              {(open.companyName || open.companyInn) && <div><dt className="inline opacity-70">Компания: </dt><dd className="inline">{[open.companyName, open.companyInn && `ИНН ${open.companyInn}`].filter(Boolean).join(" · ")}</dd></div>}
               {open.name && <div><dt className="inline opacity-70">Клиент: </dt><dd className="inline">{open.name}</dd></div>}
               {open.inn && <div><dt className="inline opacity-70">ИНН: </dt><dd className="inline">{open.inn}</dd></div>}
               {open.phone && <div><dt className="inline opacity-70">Телефон: </dt><dd className="inline"><a href={`tel:${open.phone}`}>{open.phone}</a></dd></div>}
@@ -117,12 +235,21 @@ export function TaskBoard() {
               {open.doneNote && <div><dt className="inline opacity-70">Что сделано: </dt><dd className="inline">{open.doneNote}</dd></div>}
             </dl>
             {open.status !== "done" && (
-              <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Что сделано (для истории работ)" className="mk-input mt-3 w-full rounded-lg border px-3 py-2 text-sm" aria-label="Что сделано" />
+              <div className="mk-crm-plan">
+                <p className="text-sm font-semibold">Следующий шаг{open.nextAction ? `: ${open.nextAction}${open.nextAt ? ` · ${fmtTime(open.nextAt)}` : ""}` : " не назначен"}</p>
+                <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                  <input value={nextText} onChange={(e) => setNextText(e.target.value)} placeholder="Например: позвонить, выезд, выставить счёт" className="mk-input rounded-lg border px-3 py-2 text-sm" aria-label="Следующий шаг" />
+                  <input type="datetime-local" value={nextAt} onChange={(e) => setNextAt(e.target.value)} className="mk-input rounded-lg border px-3 py-2 text-sm" aria-label="Когда" />
+                </div>
+                <button type="button" disabled={busy} className="mt-2 rounded-full border px-4 py-2 text-sm" onClick={() => saveNext(open)}>Назначить шаг</button>
+              </div>
             )}
-            <div className="mt-3 flex flex-wrap gap-2">
-              {open.status === "new" && <button type="button" disabled={busy} className="mk-onb-btn rounded-full px-4 py-2 text-sm" onClick={() => go(open, "in_progress")}>Взять в работу</button>}
-              {open.status !== "done" && <button type="button" disabled={busy} className="mk-onb-btn rounded-full px-4 py-2 text-sm" onClick={() => go(open, "done")}>Выполнена</button>}
-              {open.status === "done" && <button type="button" disabled={busy} className="rounded-full border px-4 py-2 text-sm" onClick={() => go(open, "in_progress")}>Вернуть в работу</button>}
+            <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Что сделано (для истории работ)" className="mk-input mt-3 w-full rounded-lg border px-3 py-2 text-sm" aria-label="Что сделано" />
+            <p className="mt-3 text-xs font-semibold opacity-70">Перенести на этап</p>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {PIPELINES[open.pipeline].stages.map(([id, label]) => (
+                <button key={id} type="button" disabled={busy || id === open.stage} className={id === open.stage ? "mk-onb-btn rounded-full px-3 py-1.5 text-xs" : "rounded-full border px-3 py-1.5 text-xs"} onClick={() => go(open, id)}>{label}</button>
+              ))}
             </div>
           </div>
         </div>

@@ -82,6 +82,32 @@ ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS inn text;
 ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS done_note text;
 ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS done_at timestamptz;
 ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS pipeline text;
+ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS stage text;
+ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS next_action text;
+ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS next_at timestamptz;
+ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS amount integer;
+CREATE TABLE IF NOT EXISTS mk_crm_companies (
+  id bigserial PRIMARY KEY,
+  name text,
+  inn text UNIQUE,
+  address text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS mk_crm_contacts (
+  id bigserial PRIMARY KEY,
+  name text,
+  phone text UNIQUE,
+  email text,
+  role text,
+  company_id bigint REFERENCES mk_crm_companies(id) ON DELETE SET NULL,
+  source text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS contact_id bigint;
+ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS company_id bigint;
 CREATE TABLE IF NOT EXISTS mk_evotor_accounts (
   evotor_user_id text PRIMARY KEY,
   installed boolean NOT NULL DEFAULT false,
