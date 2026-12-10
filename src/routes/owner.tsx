@@ -5,7 +5,7 @@ import { FileText, Keyboard, Mic, Paperclip, Plus, Send, X } from "lucide-react"
 import { BackHome, LogoutButton } from "@/components/back-home";
 import { OwnerBoard } from "@/components/owner-dashboards";
 import { BreakevenPanel } from "@/components/breakeven-panel";
-import { DataPathDoc, FileDownload, ARCH_DOC_NAME, LINK_DOC_NAME, ACCOUNTING_DOC_NAME, AUTH_DOC_NAME, REREG_DOC_NAME, AGENT_DOC_NAME, DIAG_DOC_NAME, LOYALTY_DOC_NAME, DATA_PATH_DOC_NAME, EVOTOR_DOC_NAME, FN_DOC_NAME, OFD_DOC_NAME, OWNER_DOCS } from "@/components/data-path-doc";
+import { DataPathDoc, FileDownload, ARCH_DOC_NAME, LINK_DOC_NAME, ACCOUNTING_DOC_NAME, AUTH_DOC_NAME, REREG_DOC_NAME, AGENT_DOC_NAME, DIAG_DOC_NAME, LOYALTY_DOC_NAME, DATA_PATH_DOC_NAME, EVOTOR_DOC_NAME, FN_DOC_NAME, OFD_DOC_NAME, LOVABLE_MOVE_DOC_NAME, OWNER_DOCS } from "@/components/data-path-doc";
 import { useServerFn } from "@tanstack/react-start";
 import { createFnReplacementTask, createLinkSilenceTask, getEvotorCabinet, troubleshootCashRegister } from "@/lib/evotor.functions";
 import { linkStatus, linkNeedsTask } from "@/lib/evotor";
@@ -79,6 +79,9 @@ const SECTIONS: Record<string, Doc[]> = {
   "Юридический отдел": [
     { name: "ТЗ юристу: 152-ФЗ, ИИ и запись звонков.pdf", date: "25 ноя", note: "Политика, оферта, согласия, поручения обработки, обезличивание для обучения ИИ", href: "/downloads/tz-yurist-masterkass.pdf" },
     { name: "ТЗ юристу: 152-ФЗ, ИИ и запись звонков.docx", date: "25 ноя", note: "Редактируемая версия для аутсорс-юриста", href: "/downloads/tz-yurist-masterkass.docx" },
+  ],
+  "Работа с Lovable": [
+    { name: LOVABLE_MOVE_DOC_NAME, date: "10 дек", note: "Пошаговый план: приглашение, перенос проекта, альтернатива с ремиксом" },
   ],
   Биллинг: [
     { name: "Модель юнитов.xlsx", date: "3 ноя", note: "1 юнит = 1 000 токенов ≈ 1 ₽, лимиты тарифов" },
