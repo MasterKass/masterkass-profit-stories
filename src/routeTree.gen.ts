@@ -21,6 +21,7 @@ import { Route as DigestRouteImport } from './routes/digest'
 import { Route as EngineerRouteImport } from './routes/engineer'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LoyaltyRouteImport } from './routes/loyalty'
+import { Route as OfferRouteImport } from './routes/offer'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as OwnerRouteImport } from './routes/owner'
 import { Route as PartnerRouteImport } from './routes/partner'
@@ -96,6 +97,11 @@ const LoginRoute = LoginRouteImport.update({
 const LoyaltyRoute = LoyaltyRouteImport.update({
   id: '/loyalty',
   path: '/loyalty',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OfferRoute = OfferRouteImport.update({
+  id: '/offer',
+  path: '/offer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRoute = OnboardingRouteImport.update({
@@ -193,6 +199,7 @@ export interface FileRoutesByFullPath {
   '/engineer': typeof EngineerRoute
   '/login': typeof LoginRoute
   '/loyalty': typeof LoyaltyRoute
+  '/offer': typeof OfferRoute
   '/onboarding': typeof OnboardingRoute
   '/owner': typeof OwnerRoute
   '/partner': typeof PartnerRoute
@@ -223,6 +230,7 @@ export interface FileRoutesByTo {
   '/engineer': typeof EngineerRoute
   '/login': typeof LoginRoute
   '/loyalty': typeof LoyaltyRoute
+  '/offer': typeof OfferRoute
   '/onboarding': typeof OnboardingRoute
   '/owner': typeof OwnerRoute
   '/partner': typeof PartnerRoute
@@ -254,6 +262,7 @@ export interface FileRoutesById {
   '/engineer': typeof EngineerRoute
   '/login': typeof LoginRoute
   '/loyalty': typeof LoyaltyRoute
+  '/offer': typeof OfferRoute
   '/onboarding': typeof OnboardingRoute
   '/owner': typeof OwnerRoute
   '/partner': typeof PartnerRoute
@@ -286,6 +295,7 @@ export interface FileRouteTypes {
     | '/engineer'
     | '/login'
     | '/loyalty'
+    | '/offer'
     | '/onboarding'
     | '/owner'
     | '/partner'
@@ -316,6 +326,7 @@ export interface FileRouteTypes {
     | '/engineer'
     | '/login'
     | '/loyalty'
+    | '/offer'
     | '/onboarding'
     | '/owner'
     | '/partner'
@@ -346,6 +357,7 @@ export interface FileRouteTypes {
     | '/engineer'
     | '/login'
     | '/loyalty'
+    | '/offer'
     | '/onboarding'
     | '/owner'
     | '/partner'
@@ -377,6 +389,7 @@ export interface RootRouteChildren {
   EngineerRoute: typeof EngineerRoute
   LoginRoute: typeof LoginRoute
   LoyaltyRoute: typeof LoyaltyRoute
+  OfferRoute: typeof OfferRoute
   OnboardingRoute: typeof OnboardingRoute
   OwnerRoute: typeof OwnerRoute
   PartnerRoute: typeof PartnerRoute
@@ -479,6 +492,13 @@ declare module '@tanstack/react-router' {
       path: '/loyalty'
       fullPath: '/loyalty'
       preLoaderRoute: typeof LoyaltyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/offer': {
+      id: '/offer'
+      path: '/offer'
+      fullPath: '/offer'
+      preLoaderRoute: typeof OfferRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -609,6 +629,7 @@ const rootRouteChildren: RootRouteChildren = {
   EngineerRoute: EngineerRoute,
   LoginRoute: LoginRoute,
   LoyaltyRoute: LoyaltyRoute,
+  OfferRoute: OfferRoute,
   OnboardingRoute: OnboardingRoute,
   OwnerRoute: OwnerRoute,
   PartnerRoute: PartnerRoute,

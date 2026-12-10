@@ -21,10 +21,10 @@ export const Route = createFileRoute("/partner")({
 const LINK = "masterkass.ru/?ref=IVANOVA";
 
 const CLIENTS = [
-  { name: "Кофейня «Утро»", tariff: "Учёт", status: "Оплатил", reward: "2 000 ₽", paid: true },
-  { name: "Цветы «Лаванда»", tariff: "Просто", status: "Оплатил", reward: "2 000 ₽", paid: true },
-  { name: "Барбершоп «Борода»", tariff: "Контроль", status: "Бесплатный месяц", reward: "ждёт оплаты" },
-  { name: "Магазин «У дома»", tariff: "Учёт", status: "Подключается", reward: "ждёт оплаты" },
+  { name: "Кофейня «Утро»", tariff: "Мастер-учёт", status: "Оплатил", reward: "2 000 ₽", paid: true },
+  { name: "Цветы «Лаванда»", tariff: "Мастер", status: "Оплатил", reward: "2 000 ₽", paid: true },
+  { name: "Барбершоп «Борода»", tariff: "Мастер-контроль", status: "Бесплатный месяц", reward: "ждёт оплаты" },
+  { name: "Магазин «У дома»", tariff: "Мастер-учёт", status: "Подключается", reward: "ждёт оплаты" },
 ];
 
 const DOCS = [

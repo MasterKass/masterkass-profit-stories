@@ -488,7 +488,7 @@ body { font-family: var(--font-sans); }
 .mk-bubble[data-tail="tr"]::after { right: 22%; top: -8px; transform: rotate(225deg) skew(12deg,12deg); }
 
 /* Тарифы: тот же яркий фирменный спектр наискосок, что и в плашке заявки, без прозрачности, рамки и верхней линии.
-   В каждом тарифе своим цветом больше: «Просто» — голубого, «Учёт» — зелёного, «Контроль» — оранжевого. */
+   В каждом тарифе своим цветом больше: «Мастер» — голубого, «Мастер-учёт» — зелёного, «Мастер-контроль» — оранжевого. */
 .mk-tariff { position: relative; display: flex; flex-direction: column; border: 0; background: var(--mk-tariff-grad); }
 .mk-tariff h3 { color: var(--mk-tariff-deep); }
 .mk-tariff-cyan {

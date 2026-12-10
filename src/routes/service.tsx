@@ -126,7 +126,7 @@ function ServicePage() {
         </section>
 
 
-        <AskAi title={"Задайте вопрос\nИИ-менеджеру"} prompt={"Что входит в тариф «Учёт»?\nРасскажи подробнее"} />
+        <AskAi title={"Задайте вопрос\nИИ-менеджеру"} prompt={"Что входит в тариф «Мастер-учёт»?\nРасскажи подробнее"} />
 
         <section className="mt-24">
           <DayComic />

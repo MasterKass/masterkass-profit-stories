@@ -10,8 +10,8 @@ describe("onboarding", () => {
     expect(startingUnits("cyan", true)).toBe(600);
     expect(startingUnits("lime", false)).toBe(1000);
   });
-  it("unknown tariff falls back to «Просто»", () => {
-    expect(findTariff("x").name).toBe("Просто");
+  it("unknown tariff falls back to «Мастер»", () => {
+    expect(findTariff("x").name).toBe("Мастер");
   });
   it("email validation", () => {
     expect(isValidEmail("a@b.ru")).toBe(true);
