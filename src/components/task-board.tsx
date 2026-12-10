@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { AlertTriangle, CalendarClock, CheckCircle2, History, Phone, Plus, X } from "lucide-react";
+import { AlertTriangle, Bot, CalendarClock, CheckCircle2, History, Phone, Plus, X } from "lucide-react";
 import { demoTasks } from "@/lib/task-board-demo";
 import { TaskNotifications } from "@/components/task-notifications";
 import { TaskAttachments } from "@/components/task-attachments";
@@ -8,7 +8,7 @@ import type { DemoAttachment } from "@/lib/task-attachments";
 import { crmSuggest } from "@/lib/crm.functions";
 import type { CrmCompany, CrmContact } from "@/lib/crm";
 import { addMyTask, assignTask, moveStage, myTasks, planNext, taskHistory } from "@/lib/task-board.functions";
-import { activeTasks, completedTasks, doneThisMonth, nextActionState, PIPELINE_IDS, PIPELINES, sortTasksForList, sourceLabel, stageMoveText, statusForStage, masterName, TASK_MASTERS, type BoardTask, type Master, type PipelineId, type TaskEvent } from "@/lib/task-board";
+import { activeTasks, aiRole, completedTasks, doneThisMonth, nextActionState, PIPELINE_IDS, PIPELINES, sortTasksForList, sourceLabel, stageMoveText, statusForStage, masterName, TASK_MASTERS, type BoardTask, type Master, type PipelineId, type TaskEvent } from "@/lib/task-board";
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
 const fmtTime = (iso: string) => new Date(iso).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -196,7 +196,14 @@ export function TaskBoard() {
             return (
               <div key={id} className="mk-crm-col">
                 <div className="mk-crm-colhead">
-                  <p className="truncate text-sm font-semibold">{label}</p>
+                  <p className="mk-crm-colname text-sm font-semibold">
+                    {aiRole(pipe, id) && (
+                      <span className="mk-crm-ai" data-role={aiRole(pipe, id)} title={aiRole(pipe, id) === "ai" ? "Ведёт AI-помощник" : "AI-помощник вместе с человеком"} aria-label={aiRole(pipe, id) === "ai" ? "Ведёт AI-помощник" : "AI-помощник вместе с человеком"}>
+                        <Bot size={13} aria-hidden="true" />{aiRole(pipe, id) === "mixed" ? "+" : ""}
+                      </span>
+                    )}
+                    <span className="truncate">{label}</span>
+                  </p>
                   <p className="text-xs opacity-70">{items.length}{sum > 0 ? ` · ${rub(sum)}` : ""}</p>
                 </div>
                 <div className="grid gap-2">

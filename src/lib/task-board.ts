@@ -64,6 +64,11 @@ export const PIPELINES = {
   fn: { label: "Забота и замена ФН", stages: [["ok", "Касса работает"], ["signal", "30 дней до конца ФН"], ["agreed", "Согласована замена"], ["replaced", "ФН обновлён"]] },
 } as const satisfies Record<string, { label: string; stages: readonly (readonly [string, string])[] }>;
 export type PipelineId = keyof typeof PIPELINES;
+/** Этапы, которые ведёт AI-помощник («ai») или AI вместе с человеком («mixed»). */
+export const AI_STAGES: Partial<Record<PipelineId, Record<string, "ai" | "mixed">>> = {
+  sales: { lead: "ai", consult: "mixed", trial_offer: "ai", invoice: "ai", service_connect: "ai", handover_training: "mixed", review_request: "ai", done: "ai" },
+};
+export const aiRole = (p: PipelineId, stage: string) => AI_STAGES[p]?.[stage];
 export const PIPELINE_IDS = Object.keys(PIPELINES) as PipelineId[];
 export const isPipeline = (p: string): p is PipelineId => p in PIPELINES;
 

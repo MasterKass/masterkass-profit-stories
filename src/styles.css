@@ -1267,3 +1267,6 @@ a.mk-tariff-cta { text-decoration: none; }
 .mk-crm-drop button { display: block; width: 100%; text-align: left; padding: .5rem .75rem; font-size: .85rem; }
 .mk-crm-drop button:hover, .mk-crm-drop button:focus-visible { background: oklch(0.95 0.02 155); }
 .mk-crm-badge { display: inline-block; font-size: .65rem; padding: .05rem .4rem; border-radius: 999px; margin-right: .4rem; background: oklch(0.93 0.04 155); }
+.mk-crm-colname { display: flex; align-items: center; gap: 0.35rem; min-width: 0; }
+.mk-crm-ai { display: inline-flex; flex-shrink: 0; align-items: center; gap: 1px; padding: 1px 5px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #7c3aed, #2563eb); }
+.mk-crm-ai[data-role="mixed"] { background: linear-gradient(135deg, #7c3aed, #0d9488); }
