@@ -34,8 +34,8 @@
 - Demo login phones (+7900000000X, code 1234) work only on Lovable preview hosts (src/lib/preview-host.ts, checked on the server from the request URL); the live site мастеркасс.рф accepts only real call/SMS login and drops demo sessions, so a shared demo code can never manage real data there. Preview-only owner buttons (PREVIEW_OWNERS) sign in as the real owner phones so pre-publish checks persist.
 - After login an owner sees the full list of cabinets (OWNER_CABINETS in src/routes/login.tsx); add new cabinets there.
 - Preview iframe drops mk_session on phones: on preview hosts the cookie is SameSite=None plus X-MK-Session header (src/lib/preview-session.ts); live uses only the cookie.
-- Staff, sessions, clients, points: local() when DATABASE_URL, else Cloud.
+- Staff/sessions/clients/points: local() if DATABASE_URL, else Cloud.
 - New points: connect-point.tsx → points.functions.ts (staff session), table mk_points (server-only); "connected" = linkState in src/lib/points.ts. Evotor has no API to register client accounts.
 - Evotor installs/devices: src/lib/evotor-accounts.server.ts (local() or Cloud), so webhooks and linking share one store.
 - Task board: task-board.functions.ts over mk_tasks; rules in task-board.ts (tested).
-- Director cabinet (/cabinet) shows the signed-in client's real point via getMyPoint (src/lib/my-point.server.ts) with no demo values; the demo view appears only when the session has no point.
+- /cabinet: real point via getMyPoint, demo only without one.
