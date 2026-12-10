@@ -2,3 +2,4 @@
 - CRM search: crm.server.ts; manual deals link picked or phone/INN-upserted contacts.
 - Preview board: demo deals from task-board-demo.ts when no DB; moves stay local.
 - Task assignee & history: TASK_MASTERS + active engineers (task-board.ts); owners never auto-claim on move; every move/assign logs to mk_task_events.
+- CRM push uses a messaging-only worker, session-owned subscriptions, provider allowlisting and leased delivery keys; Selectel setup preserves VAPID keys and a minute tick delivers while tabs are closed.

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { AlertTriangle, CalendarClock, CheckCircle2, History, Phone, Plus, X } from "lucide-react";
 import { demoTasks } from "@/lib/task-board-demo";
+import { TaskNotifications } from "@/components/task-notifications";
 import { crmSuggest } from "@/lib/crm.functions";
 import type { CrmCompany, CrmContact } from "@/lib/crm";
 import { addMyTask, assignTask, moveStage, myTasks, planNext, taskHistory } from "@/lib/task-board.functions";
@@ -22,6 +23,8 @@ export function TaskBoard() {
   const history = useServerFn(taskHistory);
   const [masters, setMasters] = useState<Master[]>(TASK_MASTERS);
   const [isOwner, setIsOwner] = useState(true);
+  const [me, setMe] = useState("");
+  const openedFromPush = useRef(false);
   const [events, setEvents] = useState<TaskEvent[]>([]);
   const [demoEvents, setDemoEvents] = useState<Record<string, TaskEvent[]>>({});
   const [pipe, setPipe] = useState<PipelineId>("service");
@@ -53,11 +56,24 @@ export function TaskBoard() {
   const [demo, setDemo] = useState(false);
   const load = async () => {
     const r = await list();
-    if (r.ok) { setTasks(r.tasks); setMasters(r.masters); setIsOwner(r.owner); setErr(null); setDemo(false); }
+    if (r.ok) { setTasks(r.tasks); setMasters(r.masters); setIsOwner(r.owner); setMe(r.me); setErr(null); setDemo(false); }
     else if (r.error.includes("В предпросмотре")) { setDemo(true); setErr(null); setTasks((x) => (x.length ? x : demoTasks())); }
     else setErr(r.error);
   };
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    let running = false;
+    const refresh = async () => {
+      if (running || document.visibilityState !== "visible") return;
+      running = true;
+      try { await load(); } catch { setErr("Не удалось обновить задачи. Повторим автоматически."); }
+      finally { running = false; }
+    };
+    void refresh();
+    const timer = setInterval(() => void refresh(), 30_000);
+    const onVisible = () => { void refresh(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
+  }, []);
 
   const openTask = async (t: BoardTask) => {
     setOpen(t); setNote(""); setEvents([]);
@@ -65,6 +81,12 @@ export function TaskBoard() {
     const r = await history({ data: { id: t.id } });
     if (r.ok) setEvents(r.events);
   };
+  useEffect(() => {
+    if (openedFromPush.current || !tasks.length) return;
+    const id = new URLSearchParams(window.location.search).get("task");
+    const task = tasks.find((t) => t.id === id);
+    if (task) { openedFromPush.current = true; void openTask(task); }
+  }, [tasks]);
   const demoLog = (id: string, text: string) =>
     setDemoEvents((x) => ({ ...x, [id]: [{ at: new Date().toISOString(), by: "Вы (предпросмотр)", text }, ...(x[id] ?? [])] }));
   const reassign = async (t: BoardTask, phone: string) => {
@@ -143,6 +165,7 @@ export function TaskBoard() {
     <section className="mk-card mk-acc-block" aria-label="Задачи мастера">
       {err && <p className="mk-cp-err" role="alert">{err}</p>}
       {demo && <p className="mk-crm-alarm">Предпросмотр: это примеры сделок. Их можно открывать и переносить по этапам, но ничего не сохраняется. Настоящие сделки — на мастеркасс.рф.</p>}
+      {(me || demo) && <TaskNotifications key={me || "preview"} tasks={tasks} phone={me || "preview"} owner={isOwner} masters={masters} onOpen={(task) => void openTask(task)} />}
 
       <div ref={tabsRef} className="mk-crm-tabs" role="tablist" aria-label="Задачи и воронки">
         <button type="button" role="tab" aria-selected={listTab && !doneTab} className="mk-crm-tab" data-active={listTab && !doneTab} onClick={() => { setListTab(true); setDoneTab(false); }}>

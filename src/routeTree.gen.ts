@@ -31,6 +31,7 @@ import { Route as PulseRouteImport } from './routes/pulse'
 import { Route as ServiceRouteImport } from './routes/service'
 import { Route as StoriesRouteImport } from './routes/stories'
 import { Route as SupportRouteImport } from './routes/support'
+import { Route as ApiPublicCronCrmPushRouteImport } from './routes/api/public/cron/crm-push'
 import { Route as ApiPublicCronLinkCheckRouteImport } from './routes/api/public/cron/link-check'
 import { Route as ApiPublicEvotorDevicesRouteImport } from './routes/api/public/evotor/devices'
 import { Route as ApiPublicEvotorEventsRouteImport } from './routes/api/public/evotor/events'
@@ -149,6 +150,11 @@ const SupportRoute = SupportRouteImport.update({
   path: '/support',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCronCrmPushRoute = ApiPublicCronCrmPushRouteImport.update({
+  id: '/api/public/cron/crm-push',
+  path: '/api/public/cron/crm-push',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCronLinkCheckRoute = ApiPublicCronLinkCheckRouteImport.update({
   id: '/api/public/cron/link-check',
   path: '/api/public/cron/link-check',
@@ -209,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/service': typeof ServiceRoute
   '/stories': typeof StoriesRoute
   '/support': typeof SupportRoute
+  '/api/public/cron/crm-push': typeof ApiPublicCronCrmPushRoute
   '/api/public/cron/link-check': typeof ApiPublicCronLinkCheckRoute
   '/api/public/evotor/devices': typeof ApiPublicEvotorDevicesRoute
   '/api/public/evotor/events': typeof ApiPublicEvotorEventsRoute
@@ -240,6 +247,7 @@ export interface FileRoutesByTo {
   '/service': typeof ServiceRoute
   '/stories': typeof StoriesRoute
   '/support': typeof SupportRoute
+  '/api/public/cron/crm-push': typeof ApiPublicCronCrmPushRoute
   '/api/public/cron/link-check': typeof ApiPublicCronLinkCheckRoute
   '/api/public/evotor/devices': typeof ApiPublicEvotorDevicesRoute
   '/api/public/evotor/events': typeof ApiPublicEvotorEventsRoute
@@ -272,6 +280,7 @@ export interface FileRoutesById {
   '/service': typeof ServiceRoute
   '/stories': typeof StoriesRoute
   '/support': typeof SupportRoute
+  '/api/public/cron/crm-push': typeof ApiPublicCronCrmPushRoute
   '/api/public/cron/link-check': typeof ApiPublicCronLinkCheckRoute
   '/api/public/evotor/devices': typeof ApiPublicEvotorDevicesRoute
   '/api/public/evotor/events': typeof ApiPublicEvotorEventsRoute
@@ -305,6 +314,7 @@ export interface FileRouteTypes {
     | '/service'
     | '/stories'
     | '/support'
+    | '/api/public/cron/crm-push'
     | '/api/public/cron/link-check'
     | '/api/public/evotor/devices'
     | '/api/public/evotor/events'
@@ -336,6 +346,7 @@ export interface FileRouteTypes {
     | '/service'
     | '/stories'
     | '/support'
+    | '/api/public/cron/crm-push'
     | '/api/public/cron/link-check'
     | '/api/public/evotor/devices'
     | '/api/public/evotor/events'
@@ -367,6 +378,7 @@ export interface FileRouteTypes {
     | '/service'
     | '/stories'
     | '/support'
+    | '/api/public/cron/crm-push'
     | '/api/public/cron/link-check'
     | '/api/public/evotor/devices'
     | '/api/public/evotor/events'
@@ -399,6 +411,7 @@ export interface RootRouteChildren {
   ServiceRoute: typeof ServiceRoute
   StoriesRoute: typeof StoriesRoute
   SupportRoute: typeof SupportRoute
+  ApiPublicCronCrmPushRoute: typeof ApiPublicCronCrmPushRoute
   ApiPublicCronLinkCheckRoute: typeof ApiPublicCronLinkCheckRoute
   ApiPublicEvotorDevicesRoute: typeof ApiPublicEvotorDevicesRoute
   ApiPublicEvotorEventsRoute: typeof ApiPublicEvotorEventsRoute
@@ -564,6 +577,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cron/crm-push': {
+      id: '/api/public/cron/crm-push'
+      path: '/api/public/cron/crm-push'
+      fullPath: '/api/public/cron/crm-push'
+      preLoaderRoute: typeof ApiPublicCronCrmPushRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/link-check': {
       id: '/api/public/cron/link-check'
       path: '/api/public/cron/link-check'
@@ -639,6 +659,7 @@ const rootRouteChildren: RootRouteChildren = {
   ServiceRoute: ServiceRoute,
   StoriesRoute: StoriesRoute,
   SupportRoute: SupportRoute,
+  ApiPublicCronCrmPushRoute: ApiPublicCronCrmPushRoute,
   ApiPublicCronLinkCheckRoute: ApiPublicCronLinkCheckRoute,
   ApiPublicEvotorDevicesRoute: ApiPublicEvotorDevicesRoute,
   ApiPublicEvotorEventsRoute: ApiPublicEvotorEventsRoute,
