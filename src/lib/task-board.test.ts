@@ -39,7 +39,7 @@ describe("доска задач", () => {
   });
 });
 
-import { masterName, mergeMasters, stageMoveText } from "./task-board";
+import { aiRole, masterName, mergeMasters, PIPELINES, stageMoveText } from "./task-board";
 describe("ответственный мастер и история", () => {
   it("в списке мастеров Денис, а Анастасии нет", () => {
     const m = mergeMasters([{ phone: "79181234567", name: "Иван" }]);
@@ -49,5 +49,21 @@ describe("ответственный мастер и история", () => {
   });
   it("перенос этапа записывается как «откуда → куда»", () => {
     expect(stageMoveText("service", "new", "visit")).toMatch(/^Этап: .+ → .+$/);
+  });
+});
+
+describe("этап «Выполнено»", () => {
+  it("не помечен как ведущий ИИ ни в одной воронке", () => {
+    for (const p of ["service", "sales", "fn"] as const) {
+      const stages = PIPELINES[p].stages;
+      const last = stages[stages.length - 1];
+      expect(last).toBeDefined();
+      expect(aiRole(p, last![0])).toBeUndefined();
+    }
+    expect(aiRole("sales", "done")).toBeUndefined();
+  });
+  it("рабочие этапы продаж остаются за ИИ", () => {
+    expect(aiRole("sales", "lead")).toBe("ai");
+    expect(aiRole("sales", "consult")).toBe("mixed");
   });
 });
