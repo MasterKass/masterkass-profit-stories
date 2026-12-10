@@ -1,7 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { defaultPipeline, nextActionState, sortTasksForList, stageFromStatus, statusForStage } from "./task-board";
+import { activeTasks, completedTasks, defaultPipeline, nextActionState, sortTasksForList, stageFromStatus, stageIds, statusForStage } from "./task-board";
 
 describe("воронки CRM", () => {
+  it("предложение периода идёт после консультации, подключение и отзыв — после фискализации", () => {
+    expect(stageIds("sales")).toEqual(["lead", "consult", "trial_offer", "invoice", "paid", "handed", "service_connect", "review_request", "done"]);
+    for (const stage of ["trial_offer", "handed", "service_connect", "review_request"]) {
+      expect(statusForStage("sales", stage)).toBe("in_progress");
+    }
+  });
+  it("только выполненная продажа попадает в завершённые и может вернуться в работу", () => {
+    const task = { id: "sale", status: statusForStage("sales", "done"), doneAt: "2026-12-10T21:26:00Z", createdAt: "2026-12-10T20:00:00Z" };
+    expect(task.status).toBe("done");
+    expect(activeTasks([task])).toEqual([]);
+    expect(completedTasks([task]).map((t) => t.id)).toEqual(["sale"]);
+    const returned = { ...task, status: statusForStage("sales", "service_connect"), doneAt: null };
+    expect(activeTasks([returned]).map((t) => t.id)).toEqual(["sale"]);
+    expect(completedTasks([returned])).toEqual([]);
+    expect(stageFromStatus("sales", "done")).toBe("done");
+  });
   it("последний этап закрывает заявку, первый — новая, остальные — в работе", () => {
     expect(statusForStage("service", "closed")).toBe("done");
     expect(statusForStage("service", "new")).toBe("new");
