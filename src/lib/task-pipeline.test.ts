@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { activeTasks, completedTasks, defaultPipeline, nextActionState, sortTasksForList, stageFromStatus, stageIds, statusForStage } from "./task-board";
 
 describe("воронки CRM", () => {
-  it("предложение периода идёт после консультации, подключение и отзыв — после фискализации", () => {
-    expect(stageIds("sales")).toEqual(["lead", "consult", "trial_offer", "invoice", "paid", "handed", "service_connect", "review_request", "done"]);
-    for (const stage of ["trial_offer", "handed", "service_connect", "review_request"]) {
+  it("после фискализации идут подключение к сервису, выдача и обучение, затем отзыв", () => {
+    expect(stageIds("sales")).toEqual(["lead", "consult", "trial_offer", "invoice", "paid", "handed", "service_connect", "handover_training", "review_request", "done"]);
+    for (const stage of ["trial_offer", "handed", "service_connect", "handover_training", "review_request"]) {
       expect(statusForStage("sales", stage)).toBe("in_progress");
     }
   });

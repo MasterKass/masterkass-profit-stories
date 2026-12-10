@@ -60,7 +60,7 @@ export type BoardTask = {
 /** Воронки CRM по образцу AmoCRM: у каждой — свои этапы, последний этап закрывает заявку. */
 export const PIPELINES = {
   service: { label: "Выезды и сервис", stages: [["new", "Новая заявка"], ["assigned", "Назначен мастер"], ["visit", "Выезд / в работе"], ["works_done", "Работы выполнены"], ["closed", "Оценка и закрытие"]] },
-  sales: { label: "Продажи касс", stages: [["lead", "Входящий лид"], ["consult", "Консультация"], ["trial_offer", "Предложить бесплатный период сервиса"], ["invoice", "Счёт выставлен"], ["paid", "Оплачено"], ["handed", "Фискализация и выдача"], ["service_connect", "Подключить к сервису"], ["review_request", "Запросить отзыв"], ["done", "Выполнено"]] },
+  sales: { label: "Продажи касс", stages: [["lead", "Входящий лид"], ["consult", "Консультация"], ["trial_offer", "Предложить бесплатный период сервиса"], ["invoice", "Счёт выставлен"], ["paid", "Оплачено"], ["handed", "Фискализация"], ["service_connect", "Подключение к сервису"], ["handover_training", "Выдача и обучение"], ["review_request", "Запросить отзыв"], ["done", "Выполнено"]] },
   fn: { label: "Забота и замена ФН", stages: [["ok", "Касса работает"], ["signal", "30 дней до конца ФН"], ["agreed", "Согласована замена"], ["replaced", "ФН обновлён"]] },
 } as const satisfies Record<string, { label: string; stages: readonly (readonly [string, string])[] }>;
 export type PipelineId = keyof typeof PIPELINES;
