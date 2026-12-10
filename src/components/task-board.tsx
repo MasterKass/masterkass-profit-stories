@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { AlertTriangle, Bot, CalendarClock, CheckCircle2, History, Phone, Plus, X } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, History, Phone, Plus, X } from "lucide-react";
 import { demoTasks } from "@/lib/task-board-demo";
 import { TaskNotifications } from "@/components/task-notifications";
 import { TaskAttachments } from "@/components/task-attachments";
@@ -199,7 +199,7 @@ export function TaskBoard() {
                   <p className="mk-crm-colname text-sm font-semibold">
                     {aiRole(pipe, id) && (
                       <span className="mk-crm-ai" data-role={aiRole(pipe, id)} title={aiRole(pipe, id) === "ai" ? "Ведёт AI-помощник" : "AI-помощник вместе с человеком"} aria-label={aiRole(pipe, id) === "ai" ? "Ведёт AI-помощник" : "AI-помощник вместе с человеком"}>
-                        <Bot size={13} aria-hidden="true" />{aiRole(pipe, id) === "mixed" ? "+" : ""}
+                        AI{aiRole(pipe, id) === "mixed" ? "+" : ""}
                       </span>
                     )}
                     <span className="truncate">{label}</span>
