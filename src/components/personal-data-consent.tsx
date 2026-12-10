@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { PrivacyLink } from "@/components/privacy-dialog";
 
 type Props = {
@@ -25,6 +26,11 @@ export function PersonalDataConsent({ id, checked, onChange, error }: Props) {
         <div className="mk-consent-copy">
           <label htmlFor={id}>Я соглашаюсь на обработку персональных данных согласно</label>{" "}
           <PrivacyLink />
+          <p className="mt-2">
+            <Link to="/offer" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">
+              Ознакомиться с публичной офертой
+            </Link>
+          </p>
         </div>
       </div>
       {error && <p className="mk-consent-error" id={errorId} role="alert">{error}</p>}
