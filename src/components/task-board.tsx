@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { AlertTriangle, CalendarClock, History, Phone, Plus, X } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, History, Phone, Plus, X } from "lucide-react";
 import { demoTasks } from "@/lib/task-board-demo";
 import { crmSuggest } from "@/lib/crm.functions";
 import type { CrmCompany, CrmContact } from "@/lib/crm";
 import { addMyTask, moveStage, myTasks, planNext } from "@/lib/task-board.functions";
-import { doneThisMonth, nextActionState, PIPELINE_IDS, PIPELINES, sortTasksForList, sourceLabel, statusForStage, type BoardTask, type PipelineId } from "@/lib/task-board";
+import { activeTasks, completedTasks, doneThisMonth, nextActionState, PIPELINE_IDS, PIPELINES, sortTasksForList, sourceLabel, statusForStage, type BoardTask, type PipelineId } from "@/lib/task-board";
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
 const fmtTime = (iso: string) => new Date(iso).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -20,6 +20,8 @@ export function TaskBoard() {
   const plan = useServerFn(planNext);
   const [pipe, setPipe] = useState<PipelineId>("service");
   const [listTab, setListTab] = useState(true);
+  const [doneTab, setDoneTab] = useState(false);
+  const tabsRef = useRef<HTMLDivElement>(null);
   const [nextText, setNextText] = useState("");
   const [nextAt, setNextAt] = useState("");
   const [tasks, setTasks] = useState<BoardTask[]>([]);
@@ -60,22 +62,33 @@ export function TaskBoard() {
     setBusy(true);
     try {
       const r = await add({ data: { title: v("title") ?? "", description: v("description"), name: v("name"), inn: v("inn"), phone: v("phone"), address: v("address"), contactId: client.contactId || undefined, companyId: client.companyId || undefined, companyName: client.companyName || undefined, deadline: v("deadline"), pipeline: pipe, ...(v("amount") ? { amount: Number(v("amount")) } : {}) } });
-      if (r.ok) { setForm(false); setClient(emptyClient); await load(); } else setErr(r.error);
+      if (r.ok) { setForm(false); setClient(emptyClient); setDoneTab(false); setListTab(true); await load(); } else setErr(r.error);
     } catch { setErr("Проверьте поля: название задачи — от 3 символов, ИНН — 10 или 12 цифр либо пустое поле."); }
     setBusy(false);
   };
 
   const go = async (t: BoardTask, stage: string) => {
+    const status = statusForStage(t.pipeline, stage);
+    const showMoved = () => {
+      if (status === "done") { setDoneTab(true); setListTab(false); }
+      else if (doneTab) { setDoneTab(false); setListTab(false); setPipe(t.pipeline); }
+      setTimeout(() => {
+        const tabs = tabsRef.current;
+        if (!tabs) return;
+        tabs.scrollIntoView({ behavior: "smooth", block: "start" });
+        const selected = tabs.querySelector<HTMLElement>('[data-active="true"]');
+        if (selected) tabs.scrollTo({ left: selected.offsetLeft - (tabs.clientWidth - selected.clientWidth) / 2, behavior: "smooth" });
+      }, 0);
+    };
     if (demo) {
-      const status = statusForStage(t.pipeline, stage);
       setTasks((x) => x.map((y) => y.id === t.id ? { ...y, stage, status, doneAt: status === "done" ? new Date().toISOString() : null, doneNote: note.trim() || y.doneNote } : y));
-      setOpen(null); setNote(""); return;
+      showMoved(); setOpen(null); setNote(""); return;
     }
     setBusy(true);
     const r = await move({ data: { id: t.id, stage, ...(note.trim() ? { note } : {}) } });
     setBusy(false);
     if (!r.ok) { setErr(r.error); return; }
-    setOpen(null); setNote(""); await load();
+    showMoved(); setOpen(null); setNote(""); await load();
   };
   const saveNext = async (t: BoardTask) => {
     if (!nextText.trim() || !nextAt) { setErr("Укажите, что сделать, и дату со временем."); return; }
@@ -90,28 +103,33 @@ export function TaskBoard() {
     } catch { setErr("Проверьте следующий шаг: текст от 2 символов и дата."); }
     setBusy(false);
   };
-  const visibleTasks = listTab ? tasks : tasks.filter((t) => t.pipeline === pipe);
-  const listTasks = sortTasksForList(visibleTasks);
-  const alarms = visibleTasks.filter((t) => { const s = nextActionState(t); return s === "missing" || s === "overdue"; }).length;
+  const active = activeTasks(tasks);
+  const completed = completedTasks(tasks);
+  const visibleTasks = doneTab ? completed : listTab ? active : active.filter((t) => t.pipeline === pipe);
+  const listTasks = doneTab ? visibleTasks : sortTasksForList(visibleTasks);
+  const alarms = doneTab ? 0 : visibleTasks.filter((t) => { const s = nextActionState(t); return s === "missing" || s === "overdue"; }).length;
 
   return (
     <section className="mk-card mk-acc-block" aria-label="Задачи мастера">
       {err && <p className="mk-cp-err" role="alert">{err}</p>}
       {demo && <p className="mk-crm-alarm">Предпросмотр: это примеры сделок. Их можно открывать и переносить по этапам, но ничего не сохраняется. Настоящие сделки — на мастеркасс.рф.</p>}
 
-      <div className="mk-crm-tabs" role="tablist" aria-label="Задачи и воронки">
-        <button type="button" role="tab" aria-selected={listTab} className="mk-crm-tab" data-active={listTab} onClick={() => setListTab(true)}>
-          Задачи · {tasks.length}
+      <div ref={tabsRef} className="mk-crm-tabs" role="tablist" aria-label="Задачи и воронки">
+        <button type="button" role="tab" aria-selected={listTab && !doneTab} className="mk-crm-tab" data-active={listTab && !doneTab} onClick={() => { setListTab(true); setDoneTab(false); }}>
+          Задачи · {active.length}
         </button>
         {PIPELINE_IDS.map((p) => (
-          <button key={p} type="button" role="tab" aria-selected={!listTab && pipe === p} className="mk-crm-tab" data-active={!listTab && pipe === p} onClick={() => { setPipe(p); setListTab(false); }}>
-            {PIPELINES[p].label} · {tasks.filter((t) => t.pipeline === p && t.status !== "done").length}
+          <button key={p} type="button" role="tab" aria-selected={!listTab && !doneTab && pipe === p} className="mk-crm-tab" data-active={!listTab && !doneTab && pipe === p} onClick={() => { setPipe(p); setListTab(false); setDoneTab(false); }}>
+            {PIPELINES[p].label} · {active.filter((t) => t.pipeline === p).length}
           </button>
         ))}
+        <button type="button" role="tab" aria-selected={doneTab} className="mk-crm-tab" data-active={doneTab} onClick={() => { setDoneTab(true); setListTab(false); }}>
+          Завершённые · {completed.length}
+        </button>
       </div>
       {alarms > 0 && <p className="mk-crm-alarm"><AlertTriangle size={14} aria-hidden="true" />Без следующего шага или просрочено: {alarms}</p>}
 
-      {!listTab ? (
+      {!listTab && !doneTab ? (
         <div className="mk-crm-board">
           {PIPELINES[pipe].stages.map(([id, label], i, all) => {
             const items = visibleTasks.filter((t) => t.stage === id);
@@ -148,8 +166,8 @@ export function TaskBoard() {
         </div>
       ) : (
         <>
-          <div className="mk-crm-listhead" aria-hidden="true"><span>Задача и клиент</span><span>Воронка и этап</span><span>Следующий шаг</span><span>Сумма</span></div>
-          <ul className="mk-crm-tasklist" aria-label="Все задачи списком">
+          <div className="mk-crm-listhead" aria-hidden="true"><span>Задача и клиент</span><span>{doneTab ? "Воронка" : "Воронка и этап"}</span><span>{doneTab ? "Дата завершения" : "Следующий шаг"}</span><span>Сумма</span></div>
+          <ul className="mk-crm-tasklist" aria-label={doneTab ? "Завершённые задачи" : "Все активные задачи списком"}>
             {listTasks.map((t) => {
               const st = nextActionState(t);
               const contact = [t.contactName || t.name, t.contactPhone ? `+${t.contactPhone}` : t.phone, t.companyName].filter(Boolean).join(" · ");
@@ -161,17 +179,17 @@ export function TaskBoard() {
                       <span className="mk-crm-taskmeta">{contact || "Контакт не указан"}</span>
                       <span className="mk-crm-taskmeta">{sourceLabel(t.source)} · создана {fmtTime(t.createdAt)}</span>
                     </span>
-                    <span className="mk-crm-taskstage">{PIPELINES[t.pipeline].label} · {stageLabel(t)}</span>
+                    <span className="mk-crm-taskstage">{PIPELINES[t.pipeline].label}{doneTab ? "" : ` · ${stageLabel(t)}`}</span>
                     <span className="mk-crm-next" data-state={st}>
-                      <CalendarClock size={12} aria-hidden="true" />
-                      <span>{st === "closed" ? "Завершена" : st === "missing" ? "Нет следующего шага" : `${t.nextAction} · ${t.nextAt ? fmtTime(t.nextAt) : ""}`}</span>
+                      {doneTab ? <CheckCircle2 size={12} aria-hidden="true" /> : <CalendarClock size={12} aria-hidden="true" />}
+                      <span>{doneTab ? (t.doneAt ? fmtTime(t.doneAt) : "Завершена") : st === "missing" ? "Нет следующего шага" : `${t.nextAction} · ${t.nextAt ? fmtTime(t.nextAt) : ""}`}</span>
                     </span>
                     <span className="mk-crm-taskamount">{t.amount !== null ? rub(t.amount) : "—"}</span>
                   </button>
                 </li>
               );
             })}
-            {listTasks.length === 0 && <li className="mk-crm-taskempty">Задач пока нет</li>}
+            {listTasks.length === 0 && <li className="mk-crm-taskempty">{doneTab ? "Завершённых задач пока нет" : "Активных задач пока нет"}</li>}
           </ul>
         </>
       )}
@@ -245,7 +263,7 @@ export function TaskBoard() {
               </div>
             )}
             <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Что сделано (для истории работ)" className="mk-input mt-3 w-full rounded-lg border px-3 py-2 text-sm" aria-label="Что сделано" />
-            <p className="mt-3 text-xs font-semibold opacity-70">Перенести на этап</p>
+            <p className="mt-3 text-xs font-semibold opacity-70">{open.status === "done" ? "Вернуть в работу — выберите этап" : "Перенести на этап"}</p>
             <div className="mt-1 flex flex-wrap gap-2">
               {PIPELINES[open.pipeline].stages.map(([id, label]) => (
                 <button key={id} type="button" disabled={busy || id === open.stage} className={id === open.stage ? "mk-onb-btn rounded-full px-3 py-1.5 text-xs" : "rounded-full border px-3 py-1.5 text-xs"} onClick={() => go(open, id)}>{label}</button>

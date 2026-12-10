@@ -22,6 +22,13 @@ export function doneThisMonth<T extends { status: string; doneAt: string | null 
   });
 }
 
+/** Рабочие разделы показывают только открытые задачи; завершённые живут в отдельной правой вкладке. */
+export const activeTasks = <T extends { status: string }>(tasks: T[]): T[] => tasks.filter((t) => t.status !== "done");
+export const completedTasks = <T extends { status: string; doneAt: string | null; createdAt: string }>(tasks: T[]): T[] =>
+  tasks
+    .filter((t) => t.status === "done")
+    .sort((a, b) => Date.parse(b.doneAt ?? b.createdAt) - Date.parse(a.doneAt ?? a.createdAt));
+
 export const SOURCE_LABEL: Record<string, string> = {
   engineer: "Создал мастер", site: "С сайта", fn: "Замена ФН", silence: "Нет связи", ai: "ИИ-помощник",
 };

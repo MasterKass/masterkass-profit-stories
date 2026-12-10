@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canMove, doneThisMonth, newTaskSchema } from "./task-board";
+import { activeTasks, canMove, completedTasks, doneThisMonth, newTaskSchema } from "./task-board";
 
 describe("доска задач", () => {
   it("принимает ИНН клиента из 10 или 12 цифр без потери начального нуля", () => {
@@ -18,6 +18,15 @@ describe("доска задач", () => {
     expect(canMove("new", "in_progress")).toBe(true);
     expect(canMove("done", "new")).toBe(false);
     expect(canMove("done", "in_progress")).toBe(true);
+  });
+  it("переносит завершённые из рабочих разделов в отдельный список, свежие — первыми", () => {
+    const list = [
+      { id: "old", status: "done", doneAt: "2026-12-01T10:00:00Z", createdAt: "2026-11-30T10:00:00Z" },
+      { id: "active", status: "in_progress", doneAt: null, createdAt: "2026-12-02T10:00:00Z" },
+      { id: "new", status: "done", doneAt: "2026-12-10T10:00:00Z", createdAt: "2026-12-01T10:00:00Z" },
+    ];
+    expect(activeTasks(list).map((t) => t.id)).toEqual(["active"]);
+    expect(completedTasks(list).map((t) => t.id)).toEqual(["new", "old"]);
   });
   it("история месяца учитывает только выполненные в текущем месяце", () => {
     const now = new Date("2026-12-15T10:00:00Z");
