@@ -38,3 +38,4 @@
 - New points: connect-point.tsx → points.functions.ts (staff session), table mk_points (server-only); "connected" = linkState in src/lib/points.ts. Evotor has no API to register client accounts.
 - Evotor installs/devices: src/lib/evotor-accounts.server.ts (local() or Cloud), so webhooks and linking share one store.
 - Task board: task-board.functions.ts over mk_tasks; rules in task-board.ts (tested).
+- Director cabinet (/cabinet) shows the signed-in client's real point via getMyPoint (src/lib/my-point.server.ts) with no demo values; the demo view appears only when the session has no point.

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/brand-mark";
 import { useQuery } from "@tanstack/react-query";
 import { getEvotorCabinet } from "@/lib/evotor.functions";
+import { getMyPoint } from "@/lib/points.functions";
 import { fnNeedsAlert, linkStatus } from "@/lib/evotor";
 import { quarantineSummary, QUARANTINE_INFO, type QuarantineCheck } from "@/lib/quarantine";
 import { unsentState, ofdSubState, OFD_PACKS } from "@/lib/ofd-watch";
@@ -66,6 +67,72 @@ const SECTIONS: Section[] = [
 ];
 
 function Cabinet() {
+  const { data: mine, isLoading: mineLoading } = useQuery({ queryKey: ["my-point"], queryFn: () => getMyPoint(), staleTime: 60_000 });
+  if (mineLoading) return <main className="mk-page mk-cab min-h-screen"><BackHome /><div className="mx-auto max-w-3xl px-5 pb-20 pt-24"><p className="mk-cab-muted">Загружаем вашу точку…</p></div></main>;
+  if (mine?.point) return <RealCabinet point={mine.point} />;
+  return <DemoCabinet />;
+}
+
+type MyPoint = NonNullable<Awaited<ReturnType<typeof getMyPoint>>["point"]>;
+
+/** Кабинет реального клиента: только записи из базы, без примеров. */
+function RealCabinet({ point }: { point: MyPoint }) {
+  const connected = point.state === "connected";
+  const daysLeft = point.trialEndsAt ? Math.max(0, Math.ceil((Date.parse(point.trialEndsAt) - Date.now()) / 86_400_000)) : null;
+  return (
+    <main className="mk-page mk-cab min-h-screen">
+      <BackHome />
+      <div className="mx-auto max-w-3xl px-5 pb-20 pt-24">
+        <header className="mk-cab-head">
+          <div className="flex items-center gap-3">
+            <BrandMark />
+            <div>
+              <p className="mk-cab-org">{point.name}</p>
+              <p className="mk-cab-muted">Директор{point.address ? ` · ${point.address}` : ""}</p>
+            </div>
+          </div>
+          <div className="mk-cab-headr">
+            <Button asChild variant="ghost" size="icon" className="mk-account-profile-link"><Link to="/account" aria-label="Учётная запись" title="Учётная запись"><UserRound /></Link></Button>
+            <span className="mk-cab-light" data-level={connected ? "ok" : "warn"}>
+              <span className="mk-link-dot" data-level={connected ? "ok" : "warn"} aria-hidden="true" />{connected ? "Касса подключена" : "Ждём установку приложения"}
+            </span>
+          </div>
+        </header>
+
+        <section className="mk-card mk-cab-pulse" aria-label="Период обслуживания">
+          <p className="mk-cab-kicker">Ознакомительный период</p>
+          {daysLeft !== null && point.trialEndsAt ? (<>
+            <p className="mk-cab-big">{daysLeft} дн.</p>
+            <p className="mk-cab-muted">действует до {new Date(point.trialEndsAt).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })}</p>
+          </>) : <p className="mk-cab-muted">Период начнётся, когда приложение «Мастер Касс» будет установлено на кассу.</p>}
+        </section>
+
+        <section className="mk-card mk-cab-pulse" aria-label="Выручка">
+          <p className="mk-cab-kicker">Выручка и чеки</p>
+          <p className="mk-cab-muted">{connected ? "Касса подключена, ждём первые продажи. Цифры появятся здесь после первых чеков." : "Нет данных: касса ещё не подключена."}</p>
+        </section>
+
+        <section className="mk-card mk-cab-sec" aria-label="Оборудование">
+          <p className="mk-cab-kicker"><MonitorSmartphone size={14} aria-hidden="true" /> Оборудование</p>
+          {point.devices.length ? (
+            <dl className="mk-cab-rows">
+              {point.devices.map((d, i) => (
+                <div key={d.serial ?? i}><dt>{d.name ?? `Касса №${i + 1}`}</dt><dd>{d.model ?? "Эвотор"}{d.serial ? ` · зав. № ${d.serial}` : ""}</dd></div>
+              ))}
+            </dl>
+          ) : <p className="mk-cab-muted">Эвотор ещё не прислал список касс. Он появится после синхронизации терминала с облаком.</p>}
+        </section>
+
+        <section className="mk-card mk-cab-sec" aria-label="История работ">
+          <p className="mk-cab-kicker">История работ</p>
+          <p className="mk-cab-muted">Пока работ не было. Здесь появятся выезды и работы мастера по вашей точке.</p>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function DemoCabinet() {
   const [open, setOpen] = useState<string | null>(null);
   const { data: live, isLoading } = useQuery({ queryKey: ["evotor-cabinet"], queryFn: () => getEvotorCabinet(), staleTime: 60_000 });
   const link = live?.ok ? linkStatus(live.summary.lastEventAt) : null;

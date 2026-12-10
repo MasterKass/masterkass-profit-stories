@@ -42,3 +42,13 @@ export const myPoints = createServerFn({ method: "POST" }).handler(async () => {
   const dev = await devicesForPhones([...new Set(points.filter((p) => p.state === "connected").map((p) => p.clientPhone))]);
   return { ok: true as const, points: points.map((p) => ({ ...p, devices: dev[p.clientPhone] ?? [] })) };
 });
+
+/** Точка вошедшего клиента для кабинета директора; без входа или без точки — null (кабинет показывает пример). */
+export const getMyPoint = createServerFn({ method: "POST" }).handler(async () => {
+  setResponseHeader("Cache-Control", "no-store");
+  const s = await readSession();
+  if (!s) return { point: null };
+  const { loadMyPoint } = await import("./my-point.server");
+  try { return { point: await loadMyPoint(normPhone(s.phone)) }; }
+  catch (e) { console.error("my point", (e as Error).message); return { point: null }; }
+});
