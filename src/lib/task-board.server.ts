@@ -1,4 +1,7 @@
 import { local, usesLocalDb } from "./staff-db.server";
+import { dbListEngineers } from "./staff-db.server";
+import { getDisplayName } from "./employees.server";
+import { canonPhone, masterName, mergeMasters, stageMoveText, type Master, type TaskEvent } from "./task-board";
 import { contactPhoneKey, defaultPipeline, hasStage, isPipeline, stageFromStatus, statusForStage, type BoardTask, type PipelineId, type TaskStatus } from "./task-board";
 
 const map = (r: Record<string, unknown>): BoardTask => {
@@ -34,7 +37,7 @@ export async function listBoard(phone: string, all: boolean): Promise<BoardTask[
   return rows.map((r) => map(r as Record<string, unknown>));
 }
 
-export async function createOwnTask(t: { title: string; description?: string | undefined; phone?: string | undefined; name?: string | undefined; inn?: string | undefined; address?: string | undefined; deadline?: string | undefined; pipeline?: PipelineId | undefined; amount?: number | undefined; contactId?: string | undefined; companyId?: string | undefined; companyName?: string | undefined }, by: string): Promise<string | null> {
+export async function createOwnTask(t: { title: string; description?: string | undefined; phone?: string | undefined; name?: string | undefined; inn?: string | undefined; address?: string | undefined; deadline?: string | undefined; pipeline?: PipelineId | undefined; amount?: number | undefined; contactId?: string | undefined; companyId?: string | undefined; companyName?: string | undefined; assigneePhone?: string | undefined }, by: string): Promise<string | null> {
   if (!usesLocalDb()) return null;
   const sql = await local();
   const [row] = await sql.begin(async (tx) => {
@@ -54,9 +57,13 @@ export async function createOwnTask(t: { title: string; description?: string | u
     }
     return tx<{ id: number }[]>`
       INSERT INTO mk_tasks (kind, title, description, source, phone, name, inn, address, deadline, assignee_phone, created_by_phone, pipeline, amount, contact_id, company_id)
-      VALUES ('task', ${t.title}, ${t.description || null}, 'engineer', ${t.phone || null}, ${t.name || null}, ${t.inn || null}, ${t.address || null}, ${t.deadline || null}, ${by}, ${by}, ${t.pipeline ?? "service"}, ${t.amount ?? null}, ${contactId}, ${companyId})
+      VALUES ('task', ${t.title}, ${t.description || null}, 'engineer', ${t.phone || null}, ${t.name || null}, ${t.inn || null}, ${t.address || null}, ${t.deadline || null}, ${t.assigneePhone ?? null}, ${by}, ${t.pipeline ?? "service"}, ${t.amount ?? null}, ${contactId}, ${companyId})
       RETURNING id`;
   });
+  if (row) {
+    const masters = await listMasters();
+    await logEvent(String(row.id), by, `Задача создана${t.assigneePhone ? `, ответственный: ${masterName(masters, t.assigneePhone)}` : ", ответственный не назначен"}`);
+  }
   return row ? String(row.id) : null;
 }
 
@@ -79,15 +86,16 @@ export async function setStatus(id: string, to: TaskStatus, by: string, note?: s
 }
 
 /** Перенос заявки на этап воронки; статус для истории работ выводится из этапа. */
-export async function setStage(id: string, pipeline: PipelineId, stage: string, by: string, note?: string | undefined): Promise<boolean> {
+export async function setStage(id: string, pipeline: PipelineId, stage: string, by: string, note: string | undefined, from: string, claim: boolean): Promise<boolean> {
   const sql = await local();
   const to = statusForStage(pipeline, stage);
   const rows = await sql`
     UPDATE mk_tasks SET pipeline = ${pipeline}, stage = ${stage}, status = ${to}, updated_at = now(),
-      assignee_phone = COALESCE(assignee_phone, ${by}),
+      assignee_phone = ${claim ? sql`COALESCE(assignee_phone, ${by})` : sql`assignee_phone`},
       done_at = ${to === "done" ? sql`COALESCE(done_at, now())` : null},
       done_note = ${to === "done" ? note || sql`done_note` : sql`done_note`}
     WHERE id = ${id} RETURNING id`;
+  if (rows.length > 0) await logEvent(id, by, `${stageMoveText(pipeline, from, stage)}${note ? `. ${note}` : ""}`);
   return rows.length > 0;
 }
 
@@ -95,4 +103,32 @@ export async function setNextAction(id: string, action: string, at: string): Pro
   const sql = await local();
   const rows = await sql`UPDATE mk_tasks SET next_action = ${action}, next_at = ${at}, updated_at = now() WHERE id = ${id} RETURNING id`;
   return rows.length > 0;
+}
+
+/** Кого можно назначить ответственным: официальные мастера и активные мастера из базы. */
+export async function listMasters(): Promise<Master[]> {
+  const eng = await dbListEngineers().catch(() => []);
+  return mergeMasters(eng.filter((e) => e.active).map((e) => ({ phone: e.phone, name: e.name })));
+}
+
+export async function setAssignee(id: string, phone: string, by: string, masters: Master[]): Promise<boolean> {
+  const sql = await local();
+  const rows = await sql`UPDATE mk_tasks SET assignee_phone = ${canonPhone(phone)}, updated_at = now() WHERE id = ${id} RETURNING id`;
+  if (rows.length > 0) await logEvent(id, by, `Ответственный: ${masterName(masters, phone)}`);
+  return rows.length > 0;
+}
+
+/** История задачи: кто и когда создал, назначил, перенёс. Сбой записи не мешает самому действию. */
+export async function logEvent(id: string, by: string, text: string): Promise<void> {
+  try {
+    const sql = await local();
+    const name = await getDisplayName(by).catch(() => null);
+    await sql`INSERT INTO mk_task_events (task_id, by_phone, by_name, text) VALUES (${id}, ${by}, ${name}, ${text})`;
+  } catch (e) { console.error("task history", e); }
+}
+
+export async function listEvents(id: string): Promise<TaskEvent[]> {
+  const sql = await local();
+  const rows = await sql<{ at: string; by_name: string | null; by_phone: string | null; text: string }[]>`SELECT at, by_name, by_phone, text FROM mk_task_events WHERE task_id = ${id} ORDER BY at DESC LIMIT 100`;
+  return rows.map((r) => ({ at: new Date(r.at).toISOString(), by: r.by_name ?? r.by_phone, text: r.text }));
 }

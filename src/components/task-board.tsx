@@ -4,8 +4,8 @@ import { AlertTriangle, CalendarClock, CheckCircle2, History, Phone, Plus, X } f
 import { demoTasks } from "@/lib/task-board-demo";
 import { crmSuggest } from "@/lib/crm.functions";
 import type { CrmCompany, CrmContact } from "@/lib/crm";
-import { addMyTask, moveStage, myTasks, planNext } from "@/lib/task-board.functions";
-import { activeTasks, completedTasks, doneThisMonth, nextActionState, PIPELINE_IDS, PIPELINES, sortTasksForList, sourceLabel, statusForStage, type BoardTask, type PipelineId } from "@/lib/task-board";
+import { addMyTask, assignTask, moveStage, myTasks, planNext, taskHistory } from "@/lib/task-board.functions";
+import { activeTasks, completedTasks, doneThisMonth, nextActionState, PIPELINE_IDS, PIPELINES, sortTasksForList, sourceLabel, stageMoveText, statusForStage, masterName, TASK_MASTERS, type BoardTask, type Master, type PipelineId, type TaskEvent } from "@/lib/task-board";
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
 const fmtTime = (iso: string) => new Date(iso).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -18,6 +18,12 @@ export function TaskBoard() {
   const add = useServerFn(addMyTask);
   const move = useServerFn(moveStage);
   const plan = useServerFn(planNext);
+  const assign = useServerFn(assignTask);
+  const history = useServerFn(taskHistory);
+  const [masters, setMasters] = useState<Master[]>(TASK_MASTERS);
+  const [isOwner, setIsOwner] = useState(true);
+  const [events, setEvents] = useState<TaskEvent[]>([]);
+  const [demoEvents, setDemoEvents] = useState<Record<string, TaskEvent[]>>({});
   const [pipe, setPipe] = useState<PipelineId>("service");
   const [listTab, setListTab] = useState(true);
   const [doneTab, setDoneTab] = useState(false);
@@ -47,11 +53,34 @@ export function TaskBoard() {
   const [demo, setDemo] = useState(false);
   const load = async () => {
     const r = await list();
-    if (r.ok) { setTasks(r.tasks); setErr(null); setDemo(false); }
+    if (r.ok) { setTasks(r.tasks); setMasters(r.masters); setIsOwner(r.owner); setErr(null); setDemo(false); }
     else if (r.error.includes("В предпросмотре")) { setDemo(true); setErr(null); setTasks((x) => (x.length ? x : demoTasks())); }
     else setErr(r.error);
   };
   useEffect(() => { void load(); }, []);
+
+  const openTask = async (t: BoardTask) => {
+    setOpen(t); setNote(""); setEvents([]);
+    if (demo) { setEvents(demoEvents[t.id] ?? []); return; }
+    const r = await history({ data: { id: t.id } });
+    if (r.ok) setEvents(r.events);
+  };
+  const demoLog = (id: string, text: string) =>
+    setDemoEvents((x) => ({ ...x, [id]: [{ at: new Date().toISOString(), by: "Вы (предпросмотр)", text }, ...(x[id] ?? [])] }));
+  const reassign = async (t: BoardTask, phone: string) => {
+    if (demo) {
+      setTasks((x) => x.map((y) => y.id === t.id ? { ...y, assigneePhone: phone } : y));
+      setOpen({ ...t, assigneePhone: phone });
+      const text = `Ответственный: ${masterName(masters, phone)}`;
+      demoLog(t.id, text); setEvents((e) => [{ at: new Date().toISOString(), by: "Вы (предпросмотр)", text }, ...e]); return;
+    }
+    setBusy(true);
+    const r = await assign({ data: { id: t.id, assigneePhone: phone } });
+    setBusy(false);
+    if (!r.ok) { setErr(r.error); return; }
+    setOpen({ ...t, assigneePhone: phone }); await load();
+    const h = await history({ data: { id: t.id } }); if (h.ok) setEvents(h.events);
+  };
 
   const month = useMemo(() => doneThisMonth(tasks), [tasks]);
 
@@ -61,7 +90,7 @@ export function TaskBoard() {
     const v = (k: string) => String(f.get(k) ?? "").trim() || undefined;
     setBusy(true);
     try {
-      const r = await add({ data: { title: v("title") ?? "", description: v("description"), name: v("name"), inn: v("inn"), phone: v("phone"), address: v("address"), contactId: client.contactId || undefined, companyId: client.companyId || undefined, companyName: client.companyName || undefined, deadline: v("deadline"), pipeline: pipe, ...(v("amount") ? { amount: Number(v("amount")) } : {}) } });
+      const r = await add({ data: { title: v("title") ?? "", description: v("description"), name: v("name"), inn: v("inn"), phone: v("phone"), address: v("address"), contactId: client.contactId || undefined, companyId: client.companyId || undefined, companyName: client.companyName || undefined, deadline: v("deadline"), pipeline: pipe, ...(v("assignee") ? { assigneePhone: v("assignee") } : {}), ...(v("amount") ? { amount: Number(v("amount")) } : {}) } });
       if (r.ok) { setForm(false); setClient(emptyClient); setDoneTab(false); setListTab(true); await load(); } else setErr(r.error);
     } catch { setErr("Проверьте поля: название задачи — от 3 символов, ИНН — 10 или 12 цифр либо пустое поле."); }
     setBusy(false);
@@ -81,6 +110,7 @@ export function TaskBoard() {
       }, 0);
     };
     if (demo) {
+      demoLog(t.id, `${stageMoveText(t.pipeline, t.stage, stage)}${note.trim() ? `. ${note.trim()}` : ""}`);
       setTasks((x) => x.map((y) => y.id === t.id ? { ...y, stage, status, doneAt: status === "done" ? new Date().toISOString() : null, doneNote: note.trim() || y.doneNote } : y));
       showMoved(); setOpen(null); setNote(""); return;
     }
@@ -145,7 +175,7 @@ export function TaskBoard() {
                   {items.slice(0, last ? 8 : 50).map((t) => {
                     const st = nextActionState(t);
                     return (
-                      <button key={t.id} type="button" onClick={() => { setOpen(t); setNote(""); }} className="mk-crm-card" data-alarm={st === "missing" || st === "overdue"}>
+                      <button key={t.id} type="button" onClick={() => void openTask(t)} className="mk-crm-card" data-alarm={st === "missing" || st === "overdue"}>
                         <span className="block truncate font-medium">{t.title}</span>
                         <span className="block truncate text-xs opacity-70">{t.name ? `${t.name} · ` : ""}{sourceLabel(t.source)} · {fmtTime(t.createdAt)}</span>
                         {t.amount ? <span className="block text-xs font-semibold">{rub(t.amount)}</span> : null}
@@ -173,11 +203,11 @@ export function TaskBoard() {
               const contact = [t.contactName || t.name, t.contactPhone ? `+${t.contactPhone}` : t.phone, t.companyName].filter(Boolean).join(" · ");
               return (
                 <li key={t.id}>
-                  <button type="button" className="mk-crm-taskrow" data-alarm={st === "missing" || st === "overdue"} onClick={() => { setOpen(t); setNote(""); }}>
+                  <button type="button" className="mk-crm-taskrow" data-alarm={st === "missing" || st === "overdue"} onClick={() => void openTask(t)}>
                     <span className="mk-crm-taskmain">
                       <span className="mk-crm-tasktitle">{t.title}</span>
                       <span className="mk-crm-taskmeta">{contact || "Контакт не указан"}</span>
-                      <span className="mk-crm-taskmeta">{sourceLabel(t.source)} · создана {fmtTime(t.createdAt)}</span>
+                      <span className="mk-crm-taskmeta">{sourceLabel(t.source)} · создана {fmtTime(t.createdAt)} · {t.assigneePhone ? `мастер: ${masterName(masters, t.assigneePhone)}` : "мастер не назначен"}</span>
                     </span>
                     <span className="mk-crm-taskstage">{PIPELINES[t.pipeline].label}{doneTab ? "" : ` · ${stageLabel(t)}`}</span>
                     <span className="mk-crm-next" data-state={st}>
@@ -217,6 +247,10 @@ export function TaskBoard() {
             <input name="phone" value={client.phone} onChange={(e) => setField("phone", e.target.value)} placeholder="Телефон клиента" className="mk-input rounded-lg border px-3 py-2" aria-label="Телефон клиента" />
             <input name="inn" value={client.inn} onChange={(e) => setField("inn", e.target.value)} type="text" inputMode="numeric" maxLength={12} pattern="(?:[0-9]{10}|[0-9]{12})" title="ИНН должен содержать 10 или 12 цифр" placeholder="ИНН клиента" className="mk-input rounded-lg border px-3 py-2" aria-label="ИНН клиента" />
             <input name="address" value={client.address} onChange={(e) => setField("address", e.target.value)} placeholder="Адрес" className="mk-input rounded-lg border px-3 py-2" aria-label="Адрес" />
+            <select name="assignee" defaultValue={masters[0]?.phone ?? ""} className="mk-input rounded-lg border px-3 py-2" aria-label="Ответственный мастер">
+              <option value="">Ответственный не назначен</option>
+              {masters.map((m) => <option key={m.phone} value={m.phone}>{m.name}</option>)}
+            </select>
             <input name="deadline" type="date" className="mk-input rounded-lg border px-3 py-2" aria-label="Срок" />
             <input name="amount" type="number" min={0} inputMode="numeric" placeholder="Сумма сделки, ₽" className="mk-input rounded-lg border px-3 py-2" aria-label="Сумма сделки" />
           </div>
@@ -242,6 +276,15 @@ export function TaskBoard() {
             <p className="mt-1 text-xs opacity-70">{PIPELINES[open.pipeline].label} → {stageLabel(open)} · {sourceLabel(open.source)} · создана {fmtTime(open.createdAt)}</p>
             {open.phone && <a href={`tel:${open.phone}`} className="mk-onb-btn mt-3 inline-flex items-center gap-1 rounded-full px-4 py-2 text-sm"><Phone size={14} aria-hidden="true" />Позвонить</a>}
             {open.description && <p className="mt-3 whitespace-pre-line text-sm">{open.description}</p>}
+            <label className="mt-3 grid gap-1 text-sm">
+              <span className="opacity-70">Ответственный мастер</span>
+              {isOwner ? (
+                <select value={open.assigneePhone ?? ""} disabled={busy} onChange={(e) => e.target.value && void reassign(open, e.target.value)} className="mk-input rounded-lg border px-3 py-2" aria-label="Ответственный мастер">
+                  <option value="" disabled>Не назначен — выберите мастера</option>
+                  {masters.map((m) => <option key={m.phone} value={m.phone}>{m.name}</option>)}
+                </select>
+              ) : <span className="font-medium">{masterName(masters, open.assigneePhone) ?? "Не назначен"}</span>}
+            </label>
             <dl className="mt-3 grid gap-1 text-sm">
               {(open.contactName || open.contactPhone) && <div><dt className="inline opacity-70">Контакт: </dt><dd className="inline">{[open.contactName, open.contactPhone && `+${open.contactPhone}`].filter(Boolean).join(" · ")}</dd></div>}
               {(open.companyName || open.companyInn) && <div><dt className="inline opacity-70">Компания: </dt><dd className="inline">{[open.companyName, open.companyInn && `ИНН ${open.companyInn}`].filter(Boolean).join(" · ")}</dd></div>}
@@ -268,6 +311,13 @@ export function TaskBoard() {
               {PIPELINES[open.pipeline].stages.map(([id, label]) => (
                 <button key={id} type="button" disabled={busy || id === open.stage} className={id === open.stage ? "mk-onb-btn rounded-full px-3 py-1.5 text-xs" : "rounded-full border px-3 py-1.5 text-xs"} onClick={() => go(open, id)}>{label}</button>
               ))}
+            </div>
+            <div className="mt-4">
+              <p className="mk-cab-kicker"><History size={14} aria-hidden="true" />История задачи</p>
+              <ul className="mt-2 grid gap-1 text-xs" aria-label="История задачи">
+                {events.map((e, i) => <li key={i}><span className="opacity-70">{fmtTime(e.at)}{e.by ? ` · ${e.by}` : ""}</span> — {e.text}</li>)}
+                {events.length === 0 && <li className="opacity-60">Пока без изменений</li>}
+              </ul>
             </div>
           </div>
         </div>

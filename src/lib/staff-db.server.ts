@@ -130,7 +130,16 @@ CREATE TABLE IF NOT EXISTS mk_devices (
   raw jsonb,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS mk_devices_user_idx ON mk_devices (evotor_user_id);`;
+CREATE INDEX IF NOT EXISTS mk_devices_user_idx ON mk_devices (evotor_user_id);
+CREATE TABLE IF NOT EXISTS mk_task_events (
+  id bigserial PRIMARY KEY,
+  task_id bigint NOT NULL,
+  at timestamptz NOT NULL DEFAULT now(),
+  by_phone text,
+  by_name text,
+  text text NOT NULL
+);
+CREATE INDEX IF NOT EXISTS mk_task_events_task_idx ON mk_task_events (task_id, at);`;
 
 export const usesLocalDb = () => !!process.env["DATABASE_URL"];
 

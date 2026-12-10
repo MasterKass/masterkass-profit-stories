@@ -47,6 +47,7 @@ export const newTaskSchema = z.object({
   contactId: z.string().regex(/^\d+$/).optional(),
   companyId: z.string().regex(/^\d+$/).optional(),
   companyName: z.string().trim().max(200).optional(),
+  assigneePhone: z.string().regex(/^\+\d{11,15}$/).optional(),
 });
 export type BoardTask = {
   id: string; kind: string; status: string; title: string; description: string | null; source: string;
@@ -132,3 +133,21 @@ export const nextActionSchema = z.object({
   at: z.string().datetime({ offset: true }),
 });
 export const stageMoveSchema = z.object({ id: z.string().regex(/^\d+$/), stage: z.string().max(40), note: z.string().trim().max(2000).optional() });
+
+/** Официальные мастера, которых можно назначить ответственными, кроме зарегистрированных мастеров. Анастасия — не мастер, она только смотрит и ставит задачи. */
+export const TASK_MASTERS: Master[] = [{ phone: "+79034021777", name: "Денис Иващенко" }];
+export type Master = { phone: string; name: string };
+export const canonPhone = (p: string) => `+${p.replace(/\D/g, "")}`;
+/** Список для выпадающего меню: официальные мастера и активные мастера из базы, без повторов. */
+export function mergeMasters(extra: Master[]): Master[] {
+  const out = new Map<string, Master>();
+  for (const m of [...TASK_MASTERS, ...extra]) { const k = canonPhone(m.phone); if (!out.has(k)) out.set(k, { phone: k, name: m.name }); }
+  return [...out.values()];
+}
+export const masterName = (masters: Master[], phone: string | null) =>
+  phone ? masters.find((m) => m.phone === canonPhone(phone))?.name ?? phone : null;
+export const stageName = (p: PipelineId, stage: string) => PIPELINES[p].stages.find((x) => x[0] === stage)?.[1] ?? stage;
+/** Запись истории о переносе задачи между этапами. */
+export const stageMoveText = (p: PipelineId, from: string, to: string) => `Этап: ${stageName(p, from)} → ${stageName(p, to)}`;
+export type TaskEvent = { at: string; by: string | null; text: string };
+export const assignSchema = z.object({ id: z.string().regex(/^\d+$/), assigneePhone: z.string().regex(/^\+\d{11,15}$/) });

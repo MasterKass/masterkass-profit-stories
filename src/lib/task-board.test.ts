@@ -38,3 +38,16 @@ describe("доска задач", () => {
     expect(doneThisMonth(list, now)).toHaveLength(1);
   });
 });
+
+import { masterName, mergeMasters, stageMoveText } from "./task-board";
+describe("ответственный мастер и история", () => {
+  it("в списке мастеров Денис, а Анастасии нет", () => {
+    const m = mergeMasters([{ phone: "79181234567", name: "Иван" }]);
+    expect(m.map((x) => x.name)).toEqual(["Денис Иващенко", "Иван"]);
+    expect(m.some((x) => x.phone === "+79064525200")).toBe(false);
+    expect(masterName(m, "+79181234567")).toBe("Иван");
+  });
+  it("перенос этапа записывается как «откуда → куда»", () => {
+    expect(stageMoveText("service", "new", "visit")).toMatch(/^Этап: .+ → .+$/);
+  });
+});

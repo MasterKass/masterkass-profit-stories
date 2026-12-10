@@ -2,8 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { readSession } from "./session.server";
-import { canMove, hasStage, newTaskSchema, nextActionSchema, stageMoveSchema, TASK_STATUSES } from "./task-board";
-import { createOwnTask, getTask, listBoard, setNextAction, setStage, setStatus } from "./task-board.server";
+import { assignSchema, canMove, hasStage, newTaskSchema, nextActionSchema, stageMoveSchema, TASK_STATUSES } from "./task-board";
+import { createOwnTask, getTask, listBoard, listEvents, listMasters, setAssignee, setNextAction, setStage, setStatus } from "./task-board.server";
 
 const staff = async () => {
   const s = await readSession();
@@ -17,7 +17,7 @@ export const myTasks = createServerFn({ method: "POST" }).handler(async () => {
   const s = await staff();
   if (!s) return denied;
   const tasks = await listBoard(s.phone, s.role === "owner");
-  return tasks ? { ok: true as const, tasks, me: s.phone } : noDb;
+  return tasks ? { ok: true as const, tasks, me: s.phone, owner: s.role === "owner", masters: await listMasters() } : noDb;
 });
 
 export const addMyTask = createServerFn({ method: "POST" })
@@ -26,6 +26,7 @@ export const addMyTask = createServerFn({ method: "POST" })
     setResponseHeader("Cache-Control", "no-store");
     const s = await staff();
     if (!s) return denied;
+    if (data.assigneePhone && !(await listMasters()).some((m) => m.phone === data.assigneePhone)) return { ok: false as const, error: "Выберите мастера из списка." };
     const id = await createOwnTask(data, s.phone);
     return id ? { ok: true as const, id } : noDb;
   });
@@ -56,7 +57,7 @@ export const moveStage = createServerFn({ method: "POST" })
     if (!t) return { ok: false as const, error: "Задача не найдена." };
     if (!own(s, t)) return { ok: false as const, error: "Эту задачу ведёт другой мастер." };
     if (!hasStage(t.pipeline, data.stage)) return { ok: false as const, error: "Такого этапа нет в воронке." };
-    return (await setStage(data.id, t.pipeline, data.stage, s.phone, data.note)) ? { ok: true as const } : { ok: false as const, error: "Не удалось сохранить." };
+    return (await setStage(data.id, t.pipeline, data.stage, s.phone, data.note, t.stage, s.role !== "owner")) ? { ok: true as const } : { ok: false as const, error: "Не удалось сохранить." };
   });
 
 export const planNext = createServerFn({ method: "POST" })
@@ -69,4 +70,29 @@ export const planNext = createServerFn({ method: "POST" })
     if (!t) return { ok: false as const, error: "Задача не найдена." };
     if (!own(s, t)) return { ok: false as const, error: "Эту задачу ведёт другой мастер." };
     return (await setNextAction(data.id, data.action, data.at)) ? { ok: true as const } : { ok: false as const, error: "Не удалось сохранить." };
+  });
+
+export const assignTask = createServerFn({ method: "POST" })
+  .inputValidator((d) => assignSchema.parse(d))
+  .handler(async ({ data }) => {
+    setResponseHeader("Cache-Control", "no-store");
+    const s = await staff();
+    if (!s) return denied;
+    if (s.role !== "owner") return { ok: false as const, error: "Ответственного назначает «Хозяин»." };
+    const masters = await listMasters();
+    if (!masters.some((m) => m.phone === data.assigneePhone)) return { ok: false as const, error: "Выберите мастера из списка." };
+    if (!(await getTask(data.id))) return { ok: false as const, error: "Задача не найдена." };
+    return (await setAssignee(data.id, data.assigneePhone, s.phone, masters)) ? { ok: true as const } : { ok: false as const, error: "Не удалось сохранить." };
+  });
+
+export const taskHistory = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ id: z.string().regex(/^\d+$/) }).parse(d))
+  .handler(async ({ data }) => {
+    setResponseHeader("Cache-Control", "no-store");
+    const s = await staff();
+    if (!s) return denied;
+    const t = await getTask(data.id);
+    if (!t) return { ok: false as const, error: "Задача не найдена." };
+    if (!own(s, t)) return { ok: false as const, error: "Эту задачу ведёт другой мастер." };
+    return { ok: true as const, events: await listEvents(data.id) };
   });
