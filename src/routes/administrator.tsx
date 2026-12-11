@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Check, ClipboardCheck, Keyboard, Mic, Package, Paperclip, Plus, Send, Truck, Users, X } from "lucide-react";
 import { BackHome } from "@/components/back-home";
+import { ClientWorkHistory } from "@/components/client-work-history";
 
 export const Route = createFileRoute("/administrator")({
   head: () => ({
@@ -67,6 +68,7 @@ function Administrator() {
           <span className="mk-csh-status"><Check size={14} aria-hidden="true" />Обе точки открыты</span>
         </header>
 
+        <ClientWorkHistory />
         <section className="mk-card mk-csh-ai" aria-label="Вопрос ИИ-помощнику">
           <form className="mk-csh-box" onSubmit={(e) => { e.preventDefault(); if (q.trim() || files.length) { setAsked(q.trim() || `Файл: ${files[0]?.name ?? ""}`); setQ(""); setFiles([]); } }}>
             {voice ? (

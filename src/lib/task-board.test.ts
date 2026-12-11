@@ -58,7 +58,8 @@ describe("этап «Выполнено»", () => {
       const stages = PIPELINES[p].stages;
       const last = stages[stages.length - 1];
       expect(last).toBeDefined();
-      expect(aiRole(p, last![0])).toBeUndefined();
+      if (!last) throw new Error("Нет завершающего этапа");
+      expect(aiRole(p, last[0])).toBeUndefined();
     }
     expect(aiRole("sales", "done")).toBeUndefined();
   });

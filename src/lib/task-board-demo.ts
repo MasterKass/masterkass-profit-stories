@@ -9,16 +9,16 @@ export function demoTasks(now = Date.now()): BoardTask[] {
     nextAction: null, nextAt: null, amount: null, contactName: null, contactPhone: null, companyName: null, companyInn: null, createdAt: iso(-20), ...t,
   });
   return [
-    mk("demo-1", "sales", "lead", {
+    mk("1048", "sales", "lead", {
       title: "Пример: заявка с сайта — подключить сервис", name: "Ольга Смирнова", phone: "+79185550101",
       contactName: "Ольга Смирнова", contactPhone: "79185550101", companyName: "ИП Смирнова (кофейня «Зерно»)", companyInn: "616512345678",
       description: "Хочет обслуживание двух касс Эвотор и МК Бонус.", nextAction: "Выяснение потребностей и продажа сервиса", nextAt: iso(10), amount: 3850,
     }),
-    mk("demo-2", "service", "assigned", {
+    mk("1049", "service", "assigned", {
       title: "Пример: выезд — касса не печатает чек", name: "Магазин «Фермер»", phone: "+79185550202", kind: "task", source: "engineer",
       address: "Батайск, ул. Ленина, 8", nextAction: "Выезд на точку", nextAt: iso(-30),
     }),
-    mk("demo-3", "fn", "signal", {
+    mk("1050", "fn", "signal", {
       title: "Пример: ФН заканчивается через 24 дня", name: "Кофейня «Утро», точка №2", phone: "+79185551234", kind: "task", source: "fn",
       nextAction: "Позвонить и согласовать замену", nextAt: iso(24 * 60),
     }),

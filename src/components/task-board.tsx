@@ -12,7 +12,9 @@ import type { AiPlan } from "@/lib/task-ai";
 import type { DemoAttachment } from "@/lib/task-attachments";
 import { crmSuggest } from "@/lib/crm.functions";
 import type { CrmCompany, CrmContact } from "@/lib/crm";
-import { addMyTask, assignTask, moveStage, myTasks, planNext, taskHistory } from "@/lib/task-board.functions";
+import { Button } from "@/components/ui/button";
+import { searchTasks } from "@/lib/task-board";
+import { addMyTask, assignTask, findMyTask, moveStage, myTasks, planNext, taskHistory } from "@/lib/task-board.functions";
 import { activeTasks, aiRole, completedTasks, doneThisMonth, nextActionState, PIPELINE_IDS, PIPELINES, sortTasksForList, sourceLabel, stageMoveText, statusForStage, masterName, TASK_MASTERS, type BoardTask, type Master, type PipelineId, type TaskEvent } from "@/lib/task-board";
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
@@ -24,6 +26,7 @@ const rub = (n: number) => `${n.toLocaleString("ru-RU")} ₽`;
  * notifySlot — узел внизу страницы, куда переносится блок уведомлений (колокольчик). */
 export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | null }) {
   const list = useServerFn(myTasks);
+  const find = useServerFn(findMyTask);
   const add = useServerFn(addMyTask);
   const move = useServerFn(moveStage);
   const plan = useServerFn(planNext);
@@ -52,6 +55,16 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
   const [form, setForm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const [query, setQuery] = useState("");
+  const [searchHit, setSearchHit] = useState<BoardTask | null>(null);
+  const [demo, setDemo] = useState(false);
+  useEffect(() => {
+    setSearchHit(null);
+    if (demo || !/^\d{1,18}$/.test(query.trim())) return;
+    let cancelled = false;
+    const timer = setTimeout(() => { void find({ data: { id: query.trim() } }).then((r) => { if (!cancelled) setSearchHit(r.task); }).catch(() => { if (!cancelled) setErr("Не удалось найти заявку. Повторите поиск."); }); }, 200);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [query, demo]);
   const suggest = useServerFn(crmSuggest);
   const emptyClient = { name: "", phone: "", inn: "", companyName: "", address: "", contactId: "", companyId: "" };
   const [client, setClient] = useState(emptyClient);
@@ -66,7 +79,6 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
   const pickCompany = (c: CrmCompany) => { setClient((x) => ({ ...x, companyId: c.id, companyName: c.name ?? "", inn: c.inn ?? "", address: c.address ?? x.address, name: x.name || c.name || "" })); setCq(""); };
   const setField = (k: keyof typeof emptyClient, v: string) => setClient((x) => ({ ...x, [k]: v, ...(k === "phone" || k === "name" ? { contactId: "" } : {}), ...(k === "inn" ? { companyId: "" } : {}) }));
 
-  const [demo, setDemo] = useState(false);
   const load = async () => {
     const r = await list();
     if (r.ok) { setTasks(r.tasks); setMasters(r.masters); setIsOwner(r.owner); setMe(r.me); setErr(null); setDemo(false); }
@@ -172,7 +184,7 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
   const applyAi = async (p: AiPlan, files: File[]): Promise<string | null> => {
     const at = new Date().toISOString();
     if (demo) {
-      const id = p.taskId ?? `ai-${Date.now()}`;
+      const id = p.taskId ?? String(Math.max(1000, ...tasks.map((t) => Number(t.id) || 0)) + 1);
       const t = tasks.find((x) => x.id === id);
       const status = p.stage ? statusForStage(p.pipeline, p.stage) : (t?.status ?? "new");
       if (!t) setTasks((x) => [{ id, kind: "task", status: "new", title: p.title, description: p.note || null, source: "engineer", phone: p.phone || null, name: p.clientName || null, inn: null, address: null, deadline: null, assigneePhone: p.assigneePhone || null, doneNote: null, doneAt: null, createdAt: at, pipeline: p.pipeline, stage: PIPELINES[p.pipeline].stages[0][0], nextAction: p.nextAction || null, nextAt: p.nextAt || null, amount: null, contactName: p.clientName || null, contactPhone: p.phone || null, companyName: null, companyInn: null }, ...x]);
@@ -204,7 +216,8 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
   };
   const active = activeTasks(tasks);
   const completed = completedTasks(tasks);
-  const visibleTasks = doneTab ? completed : listTab ? active : active.filter((t) => t.pipeline === pipe);
+  const searchPool = searchHit && !tasks.some((t) => t.id === searchHit.id) ? [...tasks, searchHit] : tasks;
+  const visibleTasks = query.trim() ? searchTasks(searchPool, query) : doneTab ? completed : listTab ? active : active.filter((t) => t.pipeline === pipe);
   const listTasks = doneTab ? visibleTasks : sortTasksForList(visibleTasks);
   const notifications = (me || demo)
     ? <TaskNotifications key={me || "preview"} tasks={tasks} phone={me || "preview"} owner={isOwner} masters={masters} onOpen={(task) => void openTask(task)} />
@@ -230,8 +243,9 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
           Завершённые · {completed.length}
         </button>
       </div>
+      <div className="my-3 flex items-center gap-2"><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Поиск заявки" placeholder="Номер заявки, клиент или тема" className="mk-input min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm" />{query && <Button variant="ghost" size="icon" aria-label="Сбросить поиск" onClick={() => setQuery("")}><X size={16} /></Button>}</div>
 
-      {!listTab && !doneTab ? (
+      {!listTab && !doneTab && !query.trim() ? (
         <div className="mk-crm-board">
           {PIPELINES[pipe].stages.map(([id, label], i, all) => {
             const items = visibleTasks.filter((t) => t.stage === id);
@@ -255,6 +269,7 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
                     const st = nextActionState(t);
                     return (
                       <button key={t.id} type="button" onClick={() => void openTask(t)} className="mk-crm-card" data-alarm={st === "missing" || st === "overdue"}>
+                        <span className="block text-xs opacity-60">{t.id}</span>
                         <span className="block truncate font-medium">{t.title}</span>
                         <span className="block truncate text-xs opacity-70">{t.name ? `${t.name} · ` : ""}{sourceLabel(t.source)} · {fmtTime(t.createdAt)}</span>
                         {t.amount ? <span className="block text-xs font-semibold">{rub(t.amount)}</span> : null}
@@ -284,6 +299,7 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
                 <li key={t.id}>
                   <button type="button" className="mk-crm-taskrow" data-alarm={st === "missing" || st === "overdue"} onClick={() => void openTask(t)}>
                     <span className="mk-crm-taskmain">
+                      <span className="mk-crm-taskmeta">{t.id}</span>
                       <span className="mk-crm-tasktitle">{t.title}</span>
                       <span className="mk-crm-taskmeta">{contact || "Контакт не указан"}</span>
                       <span className="mk-crm-taskmeta">{sourceLabel(t.source)} · создана {fmtTime(t.createdAt)} · {t.assigneePhone ? `мастер: ${masterName(masters, t.assigneePhone)}` : "мастер не назначен"}</span>
@@ -298,7 +314,7 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
                 </li>
               );
             })}
-            {listTasks.length === 0 && <li className="mk-crm-taskempty">{doneTab ? "Завершённых задач пока нет" : "Активных задач пока нет"}</li>}
+            {listTasks.length === 0 && <li className="mk-crm-taskempty">{query ? "Заявка не найдена" : doneTab ? "Завершённых задач пока нет" : "Активных задач пока нет"}</li>}
           </ul>
         </>
       )}
@@ -349,7 +365,7 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
         <div role="dialog" aria-label="Карточка задачи" className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={() => setOpen(null)}>
           <div className="mk-card max-h-[90vh] w-full max-w-lg overflow-auto rounded-2xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
-              <h3 className="text-lg font-semibold">{open.title}</h3>
+              <div><p className="text-xs opacity-60">{open.id}</p><h3 className="text-lg font-semibold">{open.title}</h3></div>
               <button type="button" aria-label="Закрыть" onClick={() => setOpen(null)}><X size={18} /></button>
             </div>
             <p className="mt-1 text-xs opacity-70">{PIPELINES[open.pipeline].label} → {stageLabel(open)} · {sourceLabel(open.source)} · создана {fmtTime(open.createdAt)}</p>

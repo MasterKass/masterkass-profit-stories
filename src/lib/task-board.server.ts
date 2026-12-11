@@ -3,6 +3,7 @@ import { dbListEngineers } from "./staff-db.server";
 import { getDisplayName } from "./employees.server";
 import { canonPhone, masterName, mergeMasters, stageMoveText, type Master, type TaskEvent } from "./task-board";
 import { contactPhoneKey, defaultPipeline, hasStage, isPipeline, stageFromStatus, statusForStage, type BoardTask, type PipelineId, type TaskStatus } from "./task-board";
+import { clientWork, type ClientWork } from "./client-work";
 
 const map = (r: Record<string, unknown>): BoardTask => {
   const kind = String(r["kind"]), source = String(r["source"]), status = String(r["status"]);
@@ -72,6 +73,18 @@ export async function getTask(id: string): Promise<BoardTask | null> {
   const sql = await local();
   const [r] = await sql`SELECT t.*, ct.name AS contact_name, ct.phone AS contact_phone, co.name AS company_name, co.inn AS company_inn FROM mk_tasks t LEFT JOIN mk_crm_contacts ct ON ct.id = t.contact_id LEFT JOIN mk_crm_companies co ON co.id = t.company_id WHERE t.id = ${id}`;
   return r ? map(r as Record<string, unknown>) : null;
+}
+
+/** Session phone only: never accept a client's phone or company from browser input. */
+export async function listClientWork(phone: string): Promise<ClientWork[] | null> {
+  const key = contactPhoneKey(phone);
+  if (!key || !usesLocalDb()) return null;
+  const sql = await local();
+  const rows = await sql`SELECT t.* FROM mk_tasks t
+    WHERE regexp_replace(coalesce(t.phone, ''), '[^0-9]', '', 'g') = ${key}
+      OR t.contact_id IN (SELECT id FROM mk_crm_contacts WHERE phone = ${key})
+    ORDER BY coalesce(t.done_at, t.updated_at, t.created_at) DESC LIMIT 200`;
+  return rows.map((r) => clientWork(map(r as Record<string, unknown>)));
 }
 
 export async function setStatus(id: string, to: TaskStatus, by: string, note?: string | undefined): Promise<boolean> {

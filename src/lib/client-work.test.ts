@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { clientWork, isClientRole } from "./client-work";
+import { demoTasks } from "./task-board-demo";
+import { searchTasks } from "./task-board";
+import { parseAiPlan } from "./task-ai";
+
+describe("цифровой номер и результат работ", () => {
+  it("точный поиск 1048 не совпадает с 10480 и находит завершённую заявку", () => {
+    const tasks = [{ id: "1048", title: "Выезд", name: null, status: "done" }, { id: "10480", title: "1048", name: null, status: "new" }];
+    expect(searchTasks(tasks, "1048").map((t) => t.id)).toEqual(["1048"]);
+  });
+  it("номер 1048 идентифицирует ту же заявку в плане помощника", () => {
+    expect(parseAiPlan(JSON.stringify({ taskId: "1048", note: "Согласован выезд" }), [{ id: "1048", pipeline: "service", stage: "new" }], [])?.taskId).toBe("1048");
+  });
+  it("клиент получает итог подтверждённой работы без внутренней информации", () => {
+    const task = demoTasks()[0];
+    if (!task) throw new Error("Нет примера");
+    const result = clientWork({ ...task, status: "done", doneNote: "Заменён ФН", description: "Внутренняя заметка", assigneePhone: "+79034021777" });
+    expect(result.result).toBe("Заменён ФН");
+    expect(result.master).toBe("Денис Иващенко");
+    expect(result).not.toHaveProperty("description");
+    expect(result).not.toHaveProperty("phone");
+    expect(result.nextAction).toBeNull();
+  });
+  it("незакрытая работа не выдаётся за выполненную", () => {
+    const task = demoTasks()[0];
+    if (!task) throw new Error("Нет примера");
+    expect(clientWork({ ...task, doneNote: "Старый итог", status: "in_progress" }).result).toBeNull();
+  });
+  it("клиентский доступ разрешён четырём ролям, не мастеру и не партнёру", () => {
+    for (const role of ["director", "administrator", "accountant", "cashier"]) expect(isClientRole(role)).toBe(true);
+    for (const role of ["engineer", "owner", "partner", ""]) expect(isClientRole(role)).toBe(false);
+  });
+});

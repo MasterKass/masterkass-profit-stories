@@ -8,7 +8,7 @@ vi.mock("./staff-db.server", () => ({
 }));
 vi.mock("./employees.server", () => ({ getDisplayName: async () => null }));
 
-import { createOwnTask, getTask, listBoard } from "./task-board.server";
+import { createOwnTask, getTask, listBoard, listClientWork, setStage } from "./task-board.server";
 
 describe("ИНН в сохранённой заявке", () => {
   beforeEach(() => db.query.mockReset());
@@ -32,5 +32,33 @@ describe("ИНН в сохранённой заявке", () => {
   it("возвращает пустое значение для прежних заявок без ИНН", async () => {
     db.query.mockResolvedValueOnce([{ id: 1, kind: "task", status: "new", title: "Выезд", source: "engineer", created_at: "2026-12-07T12:00:00Z" }]);
     expect((await getTask("1"))?.inn).toBeNull();
+  });
+});
+
+describe("история работ клиента", () => {
+  beforeEach(() => db.query.mockReset());
+  it("читает только по каноническому телефону клиента без доступа ко всем заявкам", async () => {
+    db.query.mockResolvedValue([]);
+    expect(await listClientWork("+7 (918) 555-01-01")).toEqual([]);
+    const call = db.query.mock.calls[0];
+    if (!call) throw new Error("Чтение не выполнено");
+    expect(call.slice(1)).toEqual(["79185550101", "79185550101"]);
+    expect(Array.from(call[0] as TemplateStringsArray).join("?")).toContain("WHERE regexp_replace");
+  });
+  it("после закрытия результат читается в клиентский отчёт с тем же номером", async () => {
+    const row = { id: 1048, kind: "task", status: "done", title: "Замена ФН", source: "engineer", created_at: "2026-12-11T09:20:00Z", done_note: "Заменён ФН, проверен чек", done_at: "2026-12-11T09:30:00Z" };
+    db.query.mockImplementation((parts?: TemplateStringsArray) => {
+      const text = Array.from(parts ?? []).join("?");
+      if (text.includes("SELECT t.*")) return Promise.resolve([row]);
+      if (text.includes("UPDATE mk_tasks")) return Promise.resolve([{ id: 1048 }]);
+      return Promise.resolve([]);
+    });
+    expect(await setStage("1048", "service", "closed", "+79034021777", "Заменён ФН, проверен чек", "visit", true)).toBe(true);
+    const works = await listClientWork("+79185550101");
+    expect(works?.[0]?.id).toBe("1048");
+    expect(works?.[0]?.result).toBe("Заменён ФН, проверен чек");
+    const update = db.query.mock.calls.find((c) => Array.from((c[0] ?? []) as TemplateStringsArray).join("").includes("UPDATE mk_tasks"));
+    if (!update) throw new Error("Закрытие не выполнено");
+    expect(update).toContain("Заменён ФН, проверен чек");
   });
 });

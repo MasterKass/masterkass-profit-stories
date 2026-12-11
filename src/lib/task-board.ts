@@ -24,6 +24,12 @@ export function doneThisMonth<T extends { status: string; doneAt: string | null 
 
 /** Рабочие разделы показывают только открытые задачи; завершённые живут в отдельной правой вкладке. */
 export const activeTasks = <T extends { status: string }>(tasks: T[]): T[] => tasks.filter((t) => t.status !== "done");
+/** Exact numeric lookup, text search otherwise; numbers are existing durable record IDs. */
+export function searchTasks<T extends { id: string; title: string; name: string | null }>(tasks: T[], query: string): T[] {
+  const q = query.trim().toLocaleLowerCase("ru-RU");
+  if (!q) return tasks;
+  return tasks.filter((t) => /^\d+$/.test(q) ? t.id === q : `${t.title} ${t.name ?? ""}`.toLocaleLowerCase("ru-RU").includes(q));
+}
 export const completedTasks = <T extends { status: string; doneAt: string | null; createdAt: string }>(tasks: T[]): T[] =>
   tasks
     .filter((t) => t.status === "done")

@@ -96,3 +96,14 @@ export const taskHistory = createServerFn({ method: "POST" })
     if (!own(s, t)) return { ok: false as const, error: "Эту задачу ведёт другой мастер." };
     return { ok: true as const, events: await listEvents(data.id) };
   });
+
+/** Exact lookup also reaches older records outside the recent board window. */
+export const findMyTask = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ id: z.string().regex(/^\d{1,18}$/) }).parse(d))
+  .handler(async ({ data }) => {
+    setResponseHeader("Cache-Control", "no-store");
+    const s = await staff();
+    if (!s) return { task: null };
+    const task = await getTask(data.id);
+    return { task: task && own(s, task) ? task : null };
+  });

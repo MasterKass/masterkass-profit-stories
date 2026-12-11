@@ -1,4 +1,5 @@
 - CRM board: mk_tasks, PIPELINES in task-board.ts; status derives from stage.
+- CRM numeric references use the existing durable record ID; client work reads use only the session phone and a narrow DTO without internal events/files, to keep accounting private.
 - CRM search: crm.server.ts; manual deals link picked or phone/INN-upserted contacts.
 - Preview board: demo deals from task-board-demo.ts when no DB; moves stay local.
 - Task assignee & history: TASK_MASTERS + active engineers (task-board.ts); owners never auto-claim on move; every move/assign logs to mk_task_events.

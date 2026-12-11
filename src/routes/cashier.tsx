@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Keyboard, Mic, Send, Wrench, Check, HeartHandshake, GraduationCap, Plus, Paperclip, X } from "lucide-react";
 import { BackHome } from "@/components/back-home";
+import { ClientWorkHistory } from "@/components/client-work-history";
 
 export const Route = createFileRoute("/cashier")({
   head: () => ({
@@ -69,6 +70,7 @@ function Cashier() {
           <span className="mk-csh-status"><Check size={14} aria-hidden="true" />Касса в сети, чеки уходят</span>
         </header>
 
+        <ClientWorkHistory />
         <section className="mk-card mk-csh-script" aria-label="Скрипт лояльности на сегодня">
           <p className="mk-cab-kicker"><HeartHandshake size={14} aria-hidden="true" />Что сказать гостю сегодня</p>
           <p className="mk-csh-quote">«Хотите, начислим 100 приветственных бонусов на десерт прямо сейчас по номеру телефона?»</p>

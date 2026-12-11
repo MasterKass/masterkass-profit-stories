@@ -5,6 +5,13 @@
 @custom-variant dark (&:is(.dark *));
 
 .mk-account { letter-spacing: 0; }
+.mk-client-work { padding-block: 24px; border-top: 1px solid var(--mk-border); }
+.mk-client-work-list { display: grid; gap: 0; margin-top: 12px; }
+.mk-client-work-list > li { border-bottom: 1px solid var(--mk-border); }
+.mk-client-work-item { display: flex; flex-direction: column; align-items: flex-start; height: auto; width: 100%; padding: 16px 0; gap: 6px; text-align: left; white-space: normal; }
+.mk-client-work-item > span { max-width: 100%; overflow-wrap: anywhere; }
+.mk-client-work-dialog { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: color-mix(in oklab, var(--mk-fg) 40%, transparent); }
+.mk-client-work-detail { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 61; width: calc(100% - 32px); max-width: 520px; max-height: 85dvh; overflow: auto; border-radius: 8px; padding: 24px; background: var(--mk-surface); color: var(--mk-fg); }
 .mk-account p { letter-spacing: 0; }
 .mk-account-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-bottom: 32px; font-weight: 600; }
 .mk-account-title { display: flex; align-items: center; gap: 18px; padding: 12px 0 32px; }

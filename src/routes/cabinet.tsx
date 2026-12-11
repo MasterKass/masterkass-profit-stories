@@ -7,6 +7,7 @@ import { LoyaltyAdmin, LoyaltySettings } from "@/components/loyalty-admin";
 import { DirectorFinance, useStoreCosts } from "@/components/director-finance";
 import { storeBreakeven, breakevenDay } from "@/lib/store-breakeven";
 import { CareHistory } from "@/components/care-history";
+import { ClientWorkHistory } from "@/components/client-work-history";
 import { BackHome } from "@/components/back-home";
 import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/brand-mark";
@@ -123,10 +124,7 @@ function RealCabinet({ point }: { point: MyPoint }) {
           ) : <p className="mk-cab-muted">Эвотор ещё не прислал список касс. Он появится после синхронизации терминала с облаком.</p>}
         </section>
 
-        <section className="mk-card mk-cab-sec" aria-label="История работ">
-          <p className="mk-cab-kicker">История работ</p>
-          <p className="mk-cab-muted">Пока работ не было. Здесь появятся выезды и работы мастера по вашей точке.</p>
-        </section>
+        <ClientWorkHistory />
       </div>
     </main>
   );
@@ -298,6 +296,7 @@ function DemoCabinet() {
           })}
         </div>
 
+        <ClientWorkHistory />
         <CareHistory />
       </div>
     </main>
