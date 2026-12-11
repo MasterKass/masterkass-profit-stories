@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { getMyName, getMySession } from "@/lib/session.functions";
 import { useEffect, useMemo, useState } from "react";
 import { Activity, RefreshCw, AlertTriangle, BookOpen, Check, Cpu, History, Phone, Search, Wrench } from "lucide-react";
-import { BackHome } from "@/components/back-home";
+import { BackHome, LogoutButton } from "@/components/back-home";
 import { ConnectPoint } from "@/components/connect-point";
 import { TaskBoard } from "@/components/task-board";
 import { CrmDirectory } from "@/components/crm-directory";
@@ -165,14 +165,10 @@ function Engineer() {
 
   return (
     <main className="mk-page mk-cab min-h-screen">
-      <BackHome showLogout />
+      <BackHome />
       <div className="mx-auto max-w-3xl px-5 pb-20 pt-24">
         <header className="mk-cab-head">
-          <div>
-            <p className="mk-cab-org">{name ? `Мастер Касс — ${name}` : "Кабинет мастера"}</p>
-            <p className="mk-cab-muted">Сервисный инженер · демонстрационные кассы</p>
-          </div>
-          <span className="mk-csh-status"><Wrench size={14} aria-hidden="true" />На смене</span>
+          <p className="mk-cab-org">{name ? `Мастер Касс — ${name}` : "Кабинет мастера"}</p>
         </header>
 
         <TaskBoard />
@@ -297,6 +293,11 @@ function Engineer() {
           </ul>
         </section>
         <p className="mk-cab-muted">Мастер видит только технические данные кассы. Выручка и деньги клиента здесь не показываются.</p>
+
+        <div className="mk-cab-foot">
+          <span className="mk-csh-status"><Wrench size={14} aria-hidden="true" />На смене</span>
+          <LogoutButton className="mk-account-logout" />
+        </div>
       </div>
     </main>
   );
