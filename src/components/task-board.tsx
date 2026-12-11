@@ -4,6 +4,10 @@ import { AlertTriangle, CalendarClock, CheckCircle2, History, Phone, Plus, X } f
 import { demoTasks } from "@/lib/task-board-demo";
 import { TaskNotifications } from "@/components/task-notifications";
 import { TaskAttachments } from "@/components/task-attachments";
+import { TaskAiAssistant } from "@/components/task-ai-assistant";
+import { noteTask } from "@/lib/task-ai.functions";
+import { uploadTaskFile } from "@/lib/task-attachments.functions";
+import type { AiPlan } from "@/lib/task-ai";
 import type { DemoAttachment } from "@/lib/task-attachments";
 import { crmSuggest } from "@/lib/crm.functions";
 import type { CrmCompany, CrmContact } from "@/lib/crm";
@@ -23,6 +27,8 @@ export function TaskBoard() {
   const plan = useServerFn(planNext);
   const assign = useServerFn(assignTask);
   const history = useServerFn(taskHistory);
+  const noteFn = useServerFn(noteTask);
+  const uploadFn = useServerFn(uploadTaskFile);
   const [masters, setMasters] = useState<Master[]>(TASK_MASTERS);
   const [isOwner, setIsOwner] = useState(true);
   const [me, setMe] = useState("");
@@ -160,6 +166,40 @@ export function TaskBoard() {
     } catch { setErr("Проверьте следующий шаг: текст от 2 символов и дата."); }
     setBusy(false);
   };
+  /** Применяет подтверждённый мастером план AI-помощника теми же действиями, что и ручные кнопки, — с записью в историю. */
+  const applyAi = async (p: AiPlan, files: File[]): Promise<string | null> => {
+    const at = new Date().toISOString();
+    if (demo) {
+      const id = p.taskId ?? `ai-${Date.now()}`;
+      const t = tasks.find((x) => x.id === id);
+      const status = p.stage ? statusForStage(p.pipeline, p.stage) : (t?.status ?? "new");
+      if (!t) setTasks((x) => [{ id, kind: "task", status: "new", title: p.title, description: p.note || null, source: "engineer", phone: p.phone || null, name: p.clientName || null, inn: null, address: null, deadline: null, assigneePhone: p.assigneePhone || null, doneNote: null, doneAt: null, createdAt: at, pipeline: p.pipeline, stage: PIPELINES[p.pipeline].stages[0][0], nextAction: p.nextAction || null, nextAt: p.nextAt || null, amount: null, contactName: p.clientName || null, contactPhone: p.phone || null, companyName: null, companyInn: null }, ...x]);
+      else setTasks((x) => x.map((y) => y.id === id ? { ...y, ...(p.stage ? { stage: p.stage, status, doneAt: status === "done" ? at : null } : {}), ...(p.nextAt ? { nextAction: p.nextAction, nextAt: p.nextAt } : {}), ...(p.assigneePhone ? { assigneePhone: p.assigneePhone } : {}) } : y));
+      if (!t) demoLog(id, "Задача создана AI-помощником");
+      if (t && p.stage) demoLog(id, stageMoveText(t.pipeline, t.stage, p.stage));
+      if (p.note) demoLog(id, `Сделано: ${p.note}`);
+      if (p.assigneePhone) demoLog(id, `Ответственный: ${masterName(masters, p.assigneePhone)}`);
+      if (files.length) { const add = files.map((f, i) => { const url = URL.createObjectURL(f); demoFileUrls.current.push(url); return { id: `${id}-${Date.now()}-${i}`, name: f.name, mime: f.type, size: f.size, at, by: "Вы (предпросмотр)", url }; }); setDemoFiles((x) => ({ ...x, [id]: [...(x[id] ?? []), ...add] })); }
+      return null;
+    }
+    try {
+      let id = p.taskId;
+      const t = id ? tasks.find((x) => x.id === id) : undefined;
+      if (!id) {
+        const r = await add({ data: { title: p.title, pipeline: p.pipeline, ...(p.note ? { description: p.note } : {}), ...(p.clientName ? { name: p.clientName } : {}), ...(p.phone ? { phone: p.phone } : {}), ...(p.assigneePhone ? { assigneePhone: p.assigneePhone } : {}) } });
+        if (!r.ok) return r.error;
+        id = r.id;
+      } else {
+        if (p.stage) { const r = await move({ data: { id, stage: p.stage, ...(p.note ? { note: p.note } : {}) } }); if (!r.ok) return r.error; }
+        else if (p.note) { const r = await noteFn({ data: { id, note: p.note } }); if (!r.ok) return r.error; }
+        if (p.assigneePhone && isOwner && p.assigneePhone !== t?.assigneePhone) { const r = await assign({ data: { id, assigneePhone: p.assigneePhone } }); if (!r.ok) return r.error; }
+      }
+      if (p.nextAt) { const r = await plan({ data: { id, action: p.nextAction, at: p.nextAt } }); if (!r.ok) return r.error; }
+      for (const f of files) { const fd = new FormData(); fd.set("taskId", id); fd.set("file", f); const r = await uploadFn({ data: fd }); if (!r.ok) return `${f.name}: ${r.error}`; }
+      await load();
+      return null;
+    } catch { return "Не удалось сохранить. Проверьте сообщение и попробуйте ещё раз."; }
+  };
   const active = activeTasks(tasks);
   const completed = completedTasks(tasks);
   const visibleTasks = doneTab ? completed : listTab ? active : active.filter((t) => t.pipeline === pipe);
@@ -168,6 +208,7 @@ export function TaskBoard() {
 
   return (
     <section className="mk-card mk-acc-block" aria-label="Задачи мастера">
+      <TaskAiAssistant tasks={tasks} masters={masters} onApply={applyAi} />
       {err && <p className="mk-cp-err" role="alert">{err}</p>}
       {demo && <p className="mk-crm-alarm">Предпросмотр: это примеры сделок. Их можно открывать и переносить по этапам, но ничего не сохраняется. Настоящие сделки — на мастеркасс.рф.</p>}
       {(me || demo) && <TaskNotifications key={me || "preview"} tasks={tasks} phone={me || "preview"} owner={isOwner} masters={masters} onOpen={(task) => void openTask(task)} />}
