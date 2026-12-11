@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { activeTasks, canMove, completedTasks, doneThisMonth, newTaskSchema } from "./task-board";
+import { activeTasks, canMove, completedTasks, doneThisMonth, newTaskSchema, taskClientName } from "./task-board";
+
+describe("идентификация клиента заявки", () => {
+  const client = { companyName: "Салон красоты", name: "Ирина", contactName: "Контакт", contactPhone: "79000000001", phone: "+79000000002" };
+  it("выбирает название компании раньше контактного лица", () => {
+    expect(taskClientName(client)).toBe("Салон красоты");
+  });
+  it("использует имя Ирина, если компания не указана", () => {
+    expect(taskClientName({ ...client, companyName: null })).toBe("Ирина");
+  });
+  it("не придумывает имя при отсутствии данных клиента", () => {
+    expect(taskClientName({ companyName: null, name: null, contactName: null, contactPhone: null, phone: null })).toBe("Клиент не указан");
+  });
+});
 
 describe("доска задач", () => {
   it("принимает ИНН клиента из 10 или 12 цифр без потери начального нуля", () => {

@@ -13,7 +13,7 @@ import type { DemoAttachment } from "@/lib/task-attachments";
 import { crmSuggest } from "@/lib/crm.functions";
 import type { CrmCompany, CrmContact } from "@/lib/crm";
 import { Button } from "@/components/ui/button";
-import { searchTasks } from "@/lib/task-board";
+import { searchTasks, taskClientName } from "@/lib/task-board";
 import { addMyTask, assignTask, findMyTask, moveStage, myTasks, planNext, taskHistory } from "@/lib/task-board.functions";
 import { activeTasks, aiRole, completedTasks, doneThisMonth, nextActionState, PIPELINE_IDS, PIPELINES, sortTasksForList, sourceLabel, stageMoveText, statusForStage, masterName, TASK_MASTERS, type BoardTask, type Master, type PipelineId, type TaskEvent } from "@/lib/task-board";
 
@@ -269,9 +269,9 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
                     const st = nextActionState(t);
                     return (
                       <button key={t.id} type="button" onClick={() => void openTask(t)} className="mk-crm-card" data-alarm={st === "missing" || st === "overdue"}>
-                        <span className="block text-xs opacity-60">{t.id}</span>
-                        <span className="block truncate font-medium">{t.title}</span>
-                        <span className="block truncate text-xs opacity-70">{t.name ? `${t.name} · ` : ""}{sourceLabel(t.source)} · {fmtTime(t.createdAt)}</span>
+                        <span className="mk-crm-heading"><span className="mk-crm-number">{t.id}</span><span className="mk-crm-clientname">{taskClientName(t)}</span></span>
+                        <span className="mk-crm-topic">{t.title}</span>
+                        <span className="mk-crm-taskmeta">{t.source.startsWith("site") ? "Заявка с сайта" : sourceLabel(t.source)} · {fmtTime(t.createdAt)}</span>
                         {t.amount ? <span className="block text-xs font-semibold">{rub(t.amount)}</span> : null}
                         {st !== "closed" && (
                           <span className="mk-crm-next" data-state={st}>
@@ -290,19 +290,19 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
         </div>
       ) : (
         <>
-          <div className="mk-crm-listhead" aria-hidden="true"><span>Задача и клиент</span><span>{doneTab ? "Воронка" : "Воронка и этап"}</span><span>{doneTab ? "Дата завершения" : "Следующий шаг"}</span><span>Сумма</span></div>
+          <div className="mk-crm-listhead" aria-hidden="true"><span>Клиент и задача</span><span>{doneTab ? "Воронка" : "Воронка и этап"}</span><span>{doneTab ? "Дата завершения" : "Следующий шаг"}</span><span>Сумма</span></div>
           <ul className="mk-crm-tasklist" aria-label={doneTab ? "Завершённые задачи" : "Все активные задачи списком"}>
             {listTasks.map((t) => {
               const st = nextActionState(t);
-              const contact = [t.contactName || t.name, t.contactPhone ? `+${t.contactPhone}` : t.phone, t.companyName].filter(Boolean).join(" · ");
+              const contact = [t.contactName && t.contactName !== taskClientName(t) ? t.contactName : null, t.contactPhone ? `+${t.contactPhone}` : t.phone].filter(Boolean).join(" · ");
               return (
                 <li key={t.id}>
                   <button type="button" className="mk-crm-taskrow" data-alarm={st === "missing" || st === "overdue"} onClick={() => void openTask(t)}>
                     <span className="mk-crm-taskmain">
-                      <span className="mk-crm-taskmeta">{t.id}</span>
-                      <span className="mk-crm-tasktitle">{t.title}</span>
-                      <span className="mk-crm-taskmeta">{contact || "Контакт не указан"}</span>
-                      <span className="mk-crm-taskmeta">{sourceLabel(t.source)} · создана {fmtTime(t.createdAt)} · {t.assigneePhone ? `мастер: ${masterName(masters, t.assigneePhone)}` : "мастер не назначен"}</span>
+                      <span className="mk-crm-heading"><span className="mk-crm-number">{t.id}</span><span className="mk-crm-clientname">{taskClientName(t)}</span></span>
+                      <span className="mk-crm-topic">{t.title}</span>
+                      {contact && <span className="mk-crm-taskmeta">{contact}</span>}
+                      <span className="mk-crm-taskmeta">{t.source.startsWith("site") ? "Заявка с сайта" : sourceLabel(t.source)} · создана {fmtTime(t.createdAt)} · {t.assigneePhone ? `мастер: ${masterName(masters, t.assigneePhone)}` : "мастер не назначен"}</span>
                     </span>
                     <span className="mk-crm-taskstage">{PIPELINES[t.pipeline].label}{doneTab ? "" : ` · ${stageLabel(t)}`}</span>
                     <span className="mk-crm-next" data-state={st}>
@@ -365,7 +365,7 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
         <div role="dialog" aria-label="Карточка задачи" className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={() => setOpen(null)}>
           <div className="mk-card max-h-[90vh] w-full max-w-lg overflow-auto rounded-2xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
-              <div><p className="text-xs opacity-60">{open.id}</p><h3 className="text-lg font-semibold">{open.title}</h3></div>
+              <div className="min-w-0"><h3 className="mk-crm-heading"><span className="mk-crm-number">{open.id}</span><span className="mk-crm-clientname text-lg">{taskClientName(open)}</span></h3><p className="mk-crm-topic">{open.title}</p></div>
               <button type="button" aria-label="Закрыть" onClick={() => setOpen(null)}><X size={18} /></button>
             </div>
             <p className="mt-1 text-xs opacity-70">{PIPELINES[open.pipeline].label} → {stageLabel(open)} · {sourceLabel(open.source)} · создана {fmtTime(open.createdAt)}</p>

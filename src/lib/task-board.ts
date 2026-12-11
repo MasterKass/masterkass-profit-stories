@@ -63,6 +63,11 @@ export type BoardTask = {
   contactName: string | null; contactPhone: string | null; companyName: string | null; companyInn: string | null;
 };
 
+/** Client identity for staff headings, without inventing an unnamed customer. */
+export function taskClientName(t: Pick<BoardTask, "companyName" | "name" | "contactName" | "contactPhone" | "phone">): string {
+  return [t.companyName, t.name, t.contactName, t.contactPhone, t.phone].find((value) => value?.trim())?.trim() ?? "Клиент не указан";
+}
+
 /** Воронки CRM по образцу AmoCRM: у каждой — свои этапы, последний этап закрывает заявку. */
 export const PIPELINES = {
   service: { label: "Выезды и сервис", stages: [["new", "Новая заявка"], ["assigned", "Назначен мастер"], ["visit", "Выезд / в работе"], ["works_done", "Работы выполнены"], ["closed", "Оценка и закрытие"]] },

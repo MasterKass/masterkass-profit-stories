@@ -1259,6 +1259,10 @@ a.mk-tariff-cta { text-decoration: none; }
 .mk-crm-taskrow[data-alarm="true"] { border-left-color: var(--mk-warn); }
 .mk-crm-taskmain { grid-area: main; min-width: 0; }
 .mk-crm-tasktitle { display: block; font-size: .88rem; font-weight: 650; overflow-wrap: anywhere; }
+.mk-crm-heading { display: flex; align-items: baseline; gap: .5rem; min-width: 0; }
+.mk-crm-number { flex-shrink: 0; font-size: .72rem; font-weight: 400; opacity: .6; }
+.mk-crm-clientname { min-width: 0; color: var(--mk-fg); font-size: .94rem; font-weight: 700; overflow-wrap: anywhere; }
+.mk-crm-topic { display: block; margin-top: .25rem; font-size: .82rem; font-weight: 400; opacity: .75; overflow-wrap: anywhere; }
 .mk-crm-taskmeta { display: block; margin-top: .2rem; font-size: .72rem; opacity: .7; overflow-wrap: anywhere; }
 .mk-crm-taskstage { grid-area: stage; justify-self: start; border-radius: 999px; padding: .2rem .55rem; background: color-mix(in oklab, oklch(0.55 0.2 265) 10%, transparent); font-size: .72rem; font-weight: 600; }
 .mk-crm-taskrow .mk-crm-next { grid-area: next; align-items: flex-start; margin-top: 0; }
