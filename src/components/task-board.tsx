@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
 import { CalendarClock, CheckCircle2, History, Phone, Plus, X } from "lucide-react";
-import { demoTasks } from "@/lib/task-board-demo";
+import { demoTasks, demoTaskHistory } from "@/lib/task-board-demo";
+import { TaskNarrative } from "@/components/task-narrative";
 import { TaskNotifications } from "@/components/task-notifications";
 import { TaskAttachments } from "@/components/task-attachments";
 import { TaskAiAssistant } from "@/components/task-ai-assistant";
@@ -39,6 +40,8 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
   const [me, setMe] = useState("");
   const openedFromPush = useRef(false);
   const [events, setEvents] = useState<TaskEvent[]>([]);
+  const [knownHistory, setKnownHistory] = useState<Record<string, TaskEvent[]>>({});
+  const [aiNotes, setAiNotes] = useState<Record<string, string>>({});
   const [demoEvents, setDemoEvents] = useState<Record<string, TaskEvent[]>>({});
   const [demoFiles, setDemoFiles] = useState<Record<string, DemoAttachment[]>>({});
   const demoFileUrls = useRef<string[]>([]);
@@ -102,9 +105,9 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
 
   const openTask = async (t: BoardTask) => {
     setOpen(t); setNote(""); setEvents([]);
-    if (demo) { setEvents(demoEvents[t.id] ?? []); return; }
+    if (demo) { setEvents([...(demoEvents[t.id] ?? []), ...demoTaskHistory(t.id)]); return; }
     const r = await history({ data: { id: t.id } });
-    if (r.ok) setEvents(r.events);
+    if (r.ok) { setEvents(r.events); setKnownHistory((current) => ({ ...current, [t.id]: r.events })); }
   };
   useEffect(() => {
     if (openedFromPush.current || !tasks.length) return;
@@ -197,6 +200,7 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
         demoLog(id, `${stageMoveText(p.pipeline, t?.stage || PIPELINES[p.pipeline].stages[0][0], p.stage)}${transferred ? `. Передано мастеру: ${masterName(masters, assigneePhone)}` : ""}`);
       }
       if (p.note) demoLog(id, `Сделано: ${p.note}`);
+      if (p.note) setAiNotes((current) => ({ ...current, [id]: p.note }));
       if (p.assigneePhone) demoLog(id, `Ответственный: ${masterName(masters, p.assigneePhone)}`);
       if (files.length) { const add = files.map((f, i) => { const url = URL.createObjectURL(f); demoFileUrls.current.push(url); return { id: `${id}-${Date.now()}-${i}`, name: f.name, mime: f.type, size: f.size, at, by: "Вы (предпросмотр)", url }; }); setDemoFiles((x) => ({ ...x, [id]: [...(x[id] ?? []), ...add] })); }
       return null;
@@ -216,6 +220,7 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
       if (p.nextAt) { const r = await plan({ data: { id, action: p.nextAction, at: p.nextAt } }); if (!r.ok) return r.error; }
       for (const f of files) { const fd = new FormData(); fd.set("taskId", id); fd.set("file", f); const r = await uploadFn({ data: fd }); if (!r.ok) return `${f.name}: ${r.error}`; }
       await load();
+      if (p.note) setAiNotes((current) => ({ ...current, [id]: p.note }));
       return null;
     } catch { return "Не удалось сохранить. Проверьте сообщение и попробуйте ещё раз."; }
   };
@@ -275,6 +280,7 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
                     return (
                       <button key={t.id} type="button" onClick={() => void openTask(t)} className="mk-crm-card" data-alarm={taskNeedsMaster(t)}>
                         <span className="mk-crm-heading"><span className="mk-crm-number">{t.id}</span><span className="mk-crm-clientname">{taskClientName(t)}</span></span>
+                        <TaskNarrative task={t} events={demo ? [...(demoEvents[t.id] ?? []), ...demoTaskHistory(t.id)] : knownHistory[t.id] ?? []} {...(aiNotes[t.id] ? { confirmedNote: aiNotes[t.id] } : {})} />
                         <span className="mk-crm-topic">{t.title}</span>
                         <span className="mk-crm-taskmeta">{t.status === "done" ? "Завершена" : taskNeedsMaster(t) ? "Передано мастеру" : "Первичная обработка AI"}</span>
                         <span className="mk-crm-taskmeta">{t.source.startsWith("site") ? "Заявка с сайта" : sourceLabel(t.source)} · {fmtTime(t.createdAt)}</span>
@@ -306,6 +312,7 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
                   <button type="button" className="mk-crm-taskrow" data-alarm={taskNeedsMaster(t)} onClick={() => void openTask(t)}>
                     <span className="mk-crm-taskmain">
                       <span className="mk-crm-heading"><span className="mk-crm-number">{t.id}</span><span className="mk-crm-clientname">{taskClientName(t)}</span></span>
+                      <TaskNarrative task={t} events={demo ? [...(demoEvents[t.id] ?? []), ...demoTaskHistory(t.id)] : knownHistory[t.id] ?? []} {...(aiNotes[t.id] ? { confirmedNote: aiNotes[t.id] } : {})} />
                       <span className="mk-crm-topic">{t.title}</span>
                       <span className="mk-crm-taskmeta">{t.status === "done" ? "Завершена" : taskNeedsMaster(t) ? "Передано мастеру" : "Первичная обработка AI"}</span>
                       {contact && <span className="mk-crm-taskmeta">{contact}</span>}
@@ -368,17 +375,27 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
         </ul>
       </div>
 
-      {open && (
-        <div role="dialog" aria-label="Карточка задачи" className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={() => setOpen(null)}>
-          <div className="mk-card max-h-[90vh] w-full max-w-lg overflow-auto rounded-2xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
+      {open && createPortal(
+        <div role="dialog" aria-label="Карточка задачи" className="fixed inset-0 z-50 grid place-items-center bg-foreground/40 p-4" onClick={() => setOpen(null)}>
+          <div className="mk-card mk-crm-dialog max-h-[90vh] w-full max-w-lg overflow-auto bg-card p-5" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0"><h3 className="mk-crm-heading"><span className="mk-crm-number">{open.id}</span><span className="mk-crm-clientname text-lg">{taskClientName(open)}</span></h3><p className="mk-crm-topic">{open.title}</p></div>
-              <button type="button" aria-label="Закрыть" onClick={() => setOpen(null)}><X size={18} /></button>
+              <div className="min-w-0"><h3 className="mk-crm-heading"><span className="mk-crm-number">{open.id}</span><span className="mk-crm-clientname text-lg">{taskClientName(open)}</span></h3></div>
+              <Button variant="ghost" size="icon" type="button" aria-label="Закрыть" onClick={() => setOpen(null)}><X size={18} /></Button>
             </div>
+            <TaskNarrative task={open} events={events} {...(aiNotes[open.id] ? { confirmedNote: aiNotes[open.id] } : {})} />
+            <p className="mk-crm-topic">{open.title}</p>
+            <details className="mk-crm-history" open>
+              <summary>История заявки</summary>
+              <ul aria-label="История заявки">
+                {events.map((e, i) => <li key={i}><span className="mk-crm-history-meta">{fmtTime(e.at)}{e.by ? ` · ${e.by}` : ""}</span><p>{e.text}</p></li>)}
+                {events.length === 0 && <li className="mk-crm-history-meta">Пока без изменений</li>}
+              </ul>
+            </details>
+            <details className="mk-crm-details">
+            <summary>Данные и управление заявкой</summary>
             <p className="mt-1 text-xs opacity-70">{PIPELINES[open.pipeline].label} → {stageLabel(open)} · {sourceLabel(open.source)} · создана {fmtTime(open.createdAt)}</p>
             {open.status !== "done" && <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-sm">{taskNeedsMaster(open) ? "Передано мастеру" : "Первичная обработка AI"}</span>{!taskNeedsMaster(open) && <Button variant="outline" size="sm" disabled={busy || !open.assigneePhone} onClick={() => void go(open, MASTER_HANDOFF_STAGE[open.pipeline])}><Plus size={14} aria-hidden="true" />Передать мастеру</Button>}</div>}
             {open.phone && <a href={`tel:${open.phone}`} className="mk-onb-btn mt-3 inline-flex items-center gap-1 rounded-full px-4 py-2 text-sm"><Phone size={14} aria-hidden="true" />Позвонить</a>}
-            {open.description && <p className="mt-3 whitespace-pre-line text-sm">{open.description}</p>}
             <label className="mt-3 grid gap-1 text-sm">
               <span className="opacity-70">Ответственный мастер</span>
               {isOwner ? (
@@ -422,15 +439,9 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
                 <button key={id} type="button" disabled={busy || id === open.stage} className={id === open.stage ? "mk-onb-btn rounded-full px-3 py-1.5 text-xs" : "rounded-full border px-3 py-1.5 text-xs"} onClick={() => go(open, id)}>{label}</button>
               ))}
             </div>
-            <div className="mt-4">
-              <p className="mk-cab-kicker"><History size={14} aria-hidden="true" />История задачи</p>
-              <ul className="mt-2 grid gap-1 text-xs" aria-label="История задачи">
-                {events.map((e, i) => <li key={i}><span className="opacity-70">{fmtTime(e.at)}{e.by ? ` · ${e.by}` : ""}</span> — {e.text}</li>)}
-                {events.length === 0 && <li className="opacity-60">Пока без изменений</li>}
-              </ul>
-            </div>
+            </details>
           </div>
-        </div>
+        </div>, document.body
       )}
     </section>
   );

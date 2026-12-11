@@ -1,0 +1,3 @@
+- CRM narratives use existing descriptions and recorded notes; label AI authorship only for confirmed assistant notes or explicitly AI-authored events, because processing stages do not prove authorship.
+- Keep CRM dialog surfaces stationary on hover, so expanding history or management never shifts controls under the pointer.
+- Render the CRM task dialog into document.body through a portal, so transformed board cards cannot shift or clip the fixed overlay.

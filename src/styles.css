@@ -1263,6 +1263,17 @@ a.mk-tariff-cta { text-decoration: none; }
 .mk-crm-number { flex-shrink: 0; font-size: .72rem; font-weight: 400; opacity: .6; }
 .mk-crm-clientname { min-width: 0; color: var(--mk-fg); font-size: .94rem; font-weight: 700; overflow-wrap: anywhere; }
 .mk-crm-topic { display: block; margin-top: .25rem; font-size: .82rem; font-weight: 400; opacity: .75; overflow-wrap: anywhere; }
+.mk-crm-narrative { display: flex; align-items: flex-start; gap: .6rem; margin: .75rem 0; min-width: 0; color: var(--mk-fg); }
+.mk-card.mk-crm-dialog { border-radius: 8px; transition: none; }
+.mk-card.mk-crm-dialog:hover { transform: none; }
+.mk-crm-author { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 1.65rem; width: 1.65rem; height: 1.65rem; border-radius: 50%; background: var(--muted); color: var(--muted-foreground); border: 1px solid var(--border); font-size: .65rem; font-weight: 700; }
+.mk-crm-narrative-text { min-width: 0; font-size: .9rem; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.mk-crm-history, .mk-crm-details { margin-top: 1rem; border-top: 1px solid var(--border); padding-top: .8rem; }
+.mk-crm-history summary, .mk-crm-details summary { cursor: pointer; font-size: .8rem; color: var(--muted-foreground); }
+.mk-crm-history ul { display: grid; gap: .9rem; margin-top: .8rem; list-style: none; padding: 0; }
+.mk-crm-history li { padding-left: .75rem; border-left: 1px solid var(--border); font-size: .85rem; line-height: 1.5; overflow-wrap: anywhere; }
+.mk-crm-history-meta { display: block; margin-bottom: .2rem; font-size: .7rem; color: var(--muted-foreground); }
+.mk-crm-details[open] > summary { margin-bottom: .8rem; }
 .mk-crm-taskmeta { display: block; margin-top: .2rem; font-size: .72rem; opacity: .7; overflow-wrap: anywhere; }
 .mk-crm-taskstage { grid-area: stage; justify-self: start; border-radius: 999px; padding: .2rem .55rem; background: color-mix(in oklab, oklch(0.55 0.2 265) 10%, transparent); font-size: .72rem; font-weight: 600; }
 .mk-crm-taskrow .mk-crm-next { grid-area: next; align-items: flex-start; margin-top: 0; }
