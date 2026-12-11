@@ -43,7 +43,7 @@ export async function deliverTaskPush() {
     const tasks = await listBoard(phone, false);
     if (!tasks?.length) continue;
     // A reassignment is a new event even when the task itself is old.
-    const assignments = await sql<{ task_id: string; at: string }[]>`SELECT DISTINCT ON (task_id) task_id::text, at FROM mk_task_events WHERE task_id IN ${sql(tasks.map((t) => t.id))} AND text LIKE 'Ответственный:%' ORDER BY task_id, at DESC`;
+    const assignments = await sql<{ task_id: string; at: string }[]>`SELECT DISTINCT ON (task_id) task_id::text, at FROM mk_task_events WHERE task_id IN ${sql(tasks.map((t) => t.id))} AND (text LIKE 'Ответственный:%' OR text LIKE '%Передано мастеру:%') ORDER BY task_id, at DESC`;
     const dates = new Map(assignments.map((a) => [a.task_id, new Date(a.at).toISOString()]));
     const notices = taskNotices(tasks.map((t) => ({ ...t, createdAt: dates.get(t.id) ?? t.createdAt })), phone, false);
     for (const subscription of subscriptions.filter((s) => s.phone === phone)) {

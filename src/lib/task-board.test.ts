@@ -1,5 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { activeTasks, canMove, completedTasks, doneThisMonth, newTaskSchema, taskClientName } from "./task-board";
+import { activeTasks, canMove, completedTasks, doneThisMonth, initialTaskMaster, MASTER_HANDOFF_STAGE, newTaskSchema, taskClientName, taskNeedsMaster } from "./task-board";
+
+describe("первичная обработка и передача мастеру", () => {
+  const initial = { pipeline: "service" as const, stage: "new", status: "new", assigneePhone: "+79034021777" };
+  it("новая заявка закрепляется за Денисом без передачи в ручную работу", () => {
+    expect(initialTaskMaster()).toBe("+79034021777");
+    expect(taskNeedsMaster(initial)).toBe(false);
+  });
+  it("сохраняет выбранного ответственного вместо замены на мастера по умолчанию", () => {
+    expect(initialTaskMaster("+79181234567")).toBe("+79181234567");
+  });
+  it("передача мастеру и выезд требуют его действия независимо от следующего шага", () => {
+    expect(MASTER_HANDOFF_STAGE.service).toBe("assigned");
+    expect(taskNeedsMaster({ ...initial, stage: "assigned", status: "in_progress" })).toBe(true);
+    expect(taskNeedsMaster({ ...initial, stage: "visit", status: "in_progress" })).toBe(true);
+  });
+  it("этап обработки AI не передаёт заявку мастеру", () => {
+    expect(taskNeedsMaster({ ...initial, pipeline: "sales", stage: "invoice", status: "in_progress" })).toBe(false);
+    expect(taskNeedsMaster({ ...initial, pipeline: "fn", stage: "signal", status: "in_progress" })).toBe(false);
+  });
+  it("завершённая заявка или заявка без мастера не требует ручного действия", () => {
+    expect(taskNeedsMaster({ ...initial, stage: "visit", status: "done" })).toBe(false);
+    expect(taskNeedsMaster({ ...initial, stage: "visit", assigneePhone: null })).toBe(false);
+  });
+});
 
 describe("идентификация клиента заявки", () => {
   const client = { companyName: "Салон красоты", name: "Ирина", contactName: "Контакт", contactPhone: "79000000001", phone: "+79000000002" };

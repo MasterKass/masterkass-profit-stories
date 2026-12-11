@@ -5,9 +5,12 @@ import type { BoardTask } from "./task-board";
 
 const base = demoTasks()[0];
 if (!base) throw new Error("Missing task fixture");
-const task: BoardTask = { ...base, id: "1", status: "new", assigneePhone: "+79034021777", nextAction: "Позвонить", nextAt: "2026-12-10T20:00:00Z" };
+const task: BoardTask = { ...base, id: "1", pipeline: "service", stage: "assigned", status: "in_progress", assigneePhone: "+79034021777", nextAction: "Позвонить", nextAt: "2026-12-10T20:00:00Z" };
 const now = new Date("2026-12-10T20:53:00Z");
 describe("уведомления мастеру", () => {
+  it("назначенная заявка на обработке AI не тревожит мастера даже с просроченным шагом", () => {
+    expect(taskNotices([{ ...task, stage: "new" }], "+79034021777", false, now)).toEqual([]);
+  });
   it("Денис получает назначение своей задачи", () => {
     expect(taskNotices([task], "79034021777", false, now).map((n) => n.kind)).toContain("assigned");
   });

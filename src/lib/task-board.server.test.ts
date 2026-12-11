@@ -62,3 +62,20 @@ describe("история работ клиента", () => {
     expect(update).toContain("Заменён ФН, проверен чек");
   });
 });
+
+describe("ответственный и история передачи", () => {
+  beforeEach(() => db.query.mockReset());
+  it("при создании сохраняет Дениса ответственным по умолчанию", async () => {
+    db.query.mockResolvedValue([{ id: 1048 }]);
+    expect(await createOwnTask({ title: "Выезд" }, "+79064525200")).toBe("1048");
+    const insert = db.query.mock.calls.find((c) => Array.from(c[0] as TemplateStringsArray).join("").includes("INSERT INTO mk_tasks"));
+    expect(insert?.slice(1)).toContain("+79034021777");
+  });
+  it("передача на выезд записывается с мастером и автором, не меняя ответственного", async () => {
+    db.query.mockImplementation((parts?: TemplateStringsArray) => Promise.resolve(Array.from(parts ?? []).join("").includes("UPDATE mk_tasks") ? [{ id: 1048, assignee_phone: "+79034021777" }] : []));
+    expect(await setStage("1048", "service", "visit", "+79064525200", undefined, "new", false)).toBe(true);
+    const event = db.query.mock.calls.find((c) => Array.from((c[0] ?? []) as TemplateStringsArray).join("").includes("INSERT INTO mk_task_events"));
+    expect(event?.slice(1)).toContain("+79064525200");
+    expect(event?.slice(1)).toContain("Этап: Новая заявка → Выезд / в работе. Передано мастеру: Денис Иващенко");
+  });
+});

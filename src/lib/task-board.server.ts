@@ -1,7 +1,7 @@
 import { local, usesLocalDb } from "./staff-db.server";
 import { dbListEngineers } from "./staff-db.server";
 import { getDisplayName } from "./employees.server";
-import { canonPhone, masterName, mergeMasters, stageMoveText, type Master, type TaskEvent } from "./task-board";
+import { canonPhone, initialTaskMaster, masterName, mergeMasters, stageMoveText, taskNeedsMaster, type Master, type TaskEvent } from "./task-board";
 import { contactPhoneKey, defaultPipeline, hasStage, isPipeline, stageFromStatus, statusForStage, type BoardTask, type PipelineId, type TaskStatus } from "./task-board";
 import { clientWork, type ClientWork } from "./client-work";
 
@@ -41,6 +41,7 @@ export async function listBoard(phone: string, all: boolean): Promise<BoardTask[
 export async function createOwnTask(t: { title: string; description?: string | undefined; phone?: string | undefined; name?: string | undefined; inn?: string | undefined; address?: string | undefined; deadline?: string | undefined; pipeline?: PipelineId | undefined; amount?: number | undefined; contactId?: string | undefined; companyId?: string | undefined; companyName?: string | undefined; assigneePhone?: string | undefined }, by: string): Promise<string | null> {
   if (!usesLocalDb()) return null;
   const sql = await local();
+  const assignee = initialTaskMaster(t.assigneePhone);
   const [row] = await sql.begin(async (tx) => {
     // Сделка привязывается к выбранным из базы контакту и компании; если их не выбрали — находим или создаём по ИНН и телефону.
     let companyId: number | null = t.companyId ? Number(t.companyId) : null;
@@ -58,12 +59,12 @@ export async function createOwnTask(t: { title: string; description?: string | u
     }
     return tx<{ id: number }[]>`
       INSERT INTO mk_tasks (kind, title, description, source, phone, name, inn, address, deadline, assignee_phone, created_by_phone, pipeline, amount, contact_id, company_id)
-      VALUES ('task', ${t.title}, ${t.description || null}, 'engineer', ${t.phone || null}, ${t.name || null}, ${t.inn || null}, ${t.address || null}, ${t.deadline || null}, ${t.assigneePhone ?? null}, ${by}, ${t.pipeline ?? "service"}, ${t.amount ?? null}, ${contactId}, ${companyId})
+      VALUES ('task', ${t.title}, ${t.description || null}, 'engineer', ${t.phone || null}, ${t.name || null}, ${t.inn || null}, ${t.address || null}, ${t.deadline || null}, ${assignee}, ${by}, ${t.pipeline ?? "service"}, ${t.amount ?? null}, ${contactId}, ${companyId})
       RETURNING id`;
   });
   if (row) {
     const masters = await listMasters();
-    await logEvent(String(row.id), by, `Задача создана${t.assigneePhone ? `, ответственный: ${masterName(masters, t.assigneePhone)}` : ", ответственный не назначен"}`);
+    await logEvent(String(row.id), by, `Задача создана${assignee ? `, ответственный: ${masterName(masters, assignee)}` : ", ответственный не назначен"}. Первичная обработка AI`);
   }
   return row ? String(row.id) : null;
 }
@@ -107,8 +108,14 @@ export async function setStage(id: string, pipeline: PipelineId, stage: string, 
       assignee_phone = ${claim ? sql`COALESCE(assignee_phone, ${by})` : sql`assignee_phone`},
       done_at = ${to === "done" ? sql`COALESCE(done_at, now())` : null},
       done_note = ${to === "done" ? note || sql`done_note` : sql`done_note`}
-    WHERE id = ${id} RETURNING id`;
-  if (rows.length > 0) await logEvent(id, by, `${stageMoveText(pipeline, from, stage)}${note ? `. ${note}` : ""}`);
+    WHERE id = ${id} RETURNING id, assignee_phone`;
+  if (rows.length > 0) {
+    const assigneePhone = (rows[0]?.["assignee_phone"] as string | null) ?? null;
+    const transferred = taskNeedsMaster({ pipeline, stage, status: to, assigneePhone })
+      && !taskNeedsMaster({ pipeline, stage: from, status: statusForStage(pipeline, from), assigneePhone });
+    const handoff = transferred ? `. Передано мастеру: ${masterName(await listMasters(), assigneePhone)}` : "";
+    await logEvent(id, by, `${stageMoveText(pipeline, from, stage)}${handoff}${note ? `. ${note}` : ""}`);
+  }
   return rows.length > 0;
 }
 

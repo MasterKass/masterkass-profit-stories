@@ -77,6 +77,8 @@ export const PIPELINES = {
 export type PipelineId = keyof typeof PIPELINES;
 /** Этапы, которые ведёт AI-помощник («ai») или AI вместе с человеком («mixed»). «Выполнено» всегда ставит человек. */
 export const AI_STAGES: Partial<Record<PipelineId, Record<string, "ai" | "mixed">>> = {
+  service: { new: "ai" },
+  fn: { ok: "ai", signal: "ai" },
   sales: { lead: "ai", consult: "mixed", trial_offer: "ai", invoice: "ai", service_connect: "ai", handover_training: "mixed", review_request: "ai" },
 };
 export const aiRole = (p: PipelineId, stage: string) => AI_STAGES[p]?.[stage];
@@ -90,6 +92,13 @@ export function defaultPipeline(t: { kind: string; source: string }): PipelineId
 }
 export const stageIds = (p: PipelineId): string[] => PIPELINES[p].stages.map((s) => s[0]);
 export const hasStage = (p: PipelineId, s: string) => stageIds(p).includes(s);
+
+/** Assignment is supervision; only a human working stage hands the task to its master. */
+export function taskNeedsMaster(t: Pick<BoardTask, "status" | "pipeline" | "stage" | "assigneePhone">): boolean {
+  return t.status !== "done" && !!t.assigneePhone && hasStage(t.pipeline, t.stage)
+    && t.stage !== PIPELINES[t.pipeline].stages[0][0] && aiRole(t.pipeline, t.stage) !== "ai";
+}
+export const MASTER_HANDOFF_STAGE: Record<PipelineId, string> = { service: "assigned", sales: "consult", fn: "agreed" };
 
 /** Этап по старому статусу: новая — первый этап, выполнена — последний, в работе — второй. */
 export function stageFromStatus(p: PipelineId, status: string): string {
@@ -152,6 +161,7 @@ export const stageMoveSchema = z.object({ id: z.string().regex(/^\d+$/), stage: 
 
 /** Официальные мастера, которых можно назначить ответственными, кроме зарегистрированных мастеров. Анастасия — не мастер, она только смотрит и ставит задачи. */
 export const TASK_MASTERS: Master[] = [{ phone: "+79034021777", name: "Денис Иващенко" }];
+export const initialTaskMaster = (phone?: string | null): string | null => phone || TASK_MASTERS[0]?.phone || null;
 export type Master = { phone: string; name: string };
 export const canonPhone = (p: string) => `+${p.replace(/\D/g, "")}`;
 /** Список для выпадающего меню: официальные мастера и активные мастера из базы, без повторов. */

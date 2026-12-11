@@ -13,7 +13,7 @@ import type { DemoAttachment } from "@/lib/task-attachments";
 import { crmSuggest } from "@/lib/crm.functions";
 import type { CrmCompany, CrmContact } from "@/lib/crm";
 import { Button } from "@/components/ui/button";
-import { searchTasks, taskClientName } from "@/lib/task-board";
+import { initialTaskMaster, MASTER_HANDOFF_STAGE, searchTasks, taskClientName, taskNeedsMaster } from "@/lib/task-board";
 import { addMyTask, assignTask, findMyTask, moveStage, myTasks, planNext, taskHistory } from "@/lib/task-board.functions";
 import { activeTasks, aiRole, completedTasks, doneThisMonth, nextActionState, PIPELINE_IDS, PIPELINES, sortTasksForList, sourceLabel, stageMoveText, statusForStage, masterName, TASK_MASTERS, type BoardTask, type Master, type PipelineId, type TaskEvent } from "@/lib/task-board";
 
@@ -157,7 +157,8 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
       }, 0);
     };
     if (demo) {
-      demoLog(t.id, `${stageMoveText(t.pipeline, t.stage, stage)}${note.trim() ? `. ${note.trim()}` : ""}`);
+      const transferred = !taskNeedsMaster(t) && taskNeedsMaster({ ...t, stage, status });
+      demoLog(t.id, `${stageMoveText(t.pipeline, t.stage, stage)}${transferred ? `. Передано мастеру: ${masterName(masters, t.assigneePhone)}` : ""}${note.trim() ? `. ${note.trim()}` : ""}`);
       setTasks((x) => x.map((y) => y.id === t.id ? { ...y, stage, status, doneAt: status === "done" ? new Date().toISOString() : null, doneNote: note.trim() || y.doneNote } : y));
       showMoved(); setOpen(null); setNote(""); return;
     }
@@ -187,10 +188,14 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
       const id = p.taskId ?? String(Math.max(1000, ...tasks.map((t) => Number(t.id) || 0)) + 1);
       const t = tasks.find((x) => x.id === id);
       const status = p.stage ? statusForStage(p.pipeline, p.stage) : (t?.status ?? "new");
-      if (!t) setTasks((x) => [{ id, kind: "task", status: "new", title: p.title, description: p.note || null, source: "engineer", phone: p.phone || null, name: p.clientName || null, inn: null, address: null, deadline: null, assigneePhone: p.assigneePhone || null, doneNote: null, doneAt: null, createdAt: at, pipeline: p.pipeline, stage: PIPELINES[p.pipeline].stages[0][0], nextAction: p.nextAction || null, nextAt: p.nextAt || null, amount: null, contactName: p.clientName || null, contactPhone: p.phone || null, companyName: null, companyInn: null }, ...x]);
+      if (!t) setTasks((x) => [{ id, kind: "task", status, title: p.title, description: p.note || null, source: "engineer", phone: p.phone || null, name: p.clientName || null, inn: null, address: null, deadline: null, assigneePhone: initialTaskMaster(p.assigneePhone), doneNote: status === "done" ? p.note || null : null, doneAt: status === "done" ? at : null, createdAt: at, pipeline: p.pipeline, stage: p.stage || PIPELINES[p.pipeline].stages[0][0], nextAction: p.nextAction || null, nextAt: p.nextAt || null, amount: null, contactName: p.clientName || null, contactPhone: p.phone || null, companyName: null, companyInn: null }, ...x]);
       else setTasks((x) => x.map((y) => y.id === id ? { ...y, ...(p.stage ? { stage: p.stage, status, doneAt: status === "done" ? at : null } : {}), ...(p.nextAt ? { nextAction: p.nextAction, nextAt: p.nextAt } : {}), ...(p.assigneePhone ? { assigneePhone: p.assigneePhone } : {}) } : y));
       if (!t) demoLog(id, "Задача создана AI-помощником");
-      if (t && p.stage) demoLog(id, stageMoveText(t.pipeline, t.stage, p.stage));
+      if (p.stage) {
+        const assigneePhone = p.assigneePhone || t?.assigneePhone || initialTaskMaster();
+        const transferred = taskNeedsMaster({ pipeline: p.pipeline, stage: p.stage, status, assigneePhone });
+        demoLog(id, `${stageMoveText(p.pipeline, t?.stage || PIPELINES[p.pipeline].stages[0][0], p.stage)}${transferred ? `. Передано мастеру: ${masterName(masters, assigneePhone)}` : ""}`);
+      }
       if (p.note) demoLog(id, `Сделано: ${p.note}`);
       if (p.assigneePhone) demoLog(id, `Ответственный: ${masterName(masters, p.assigneePhone)}`);
       if (files.length) { const add = files.map((f, i) => { const url = URL.createObjectURL(f); demoFileUrls.current.push(url); return { id: `${id}-${Date.now()}-${i}`, name: f.name, mime: f.type, size: f.size, at, by: "Вы (предпросмотр)", url }; }); setDemoFiles((x) => ({ ...x, [id]: [...(x[id] ?? []), ...add] })); }
@@ -204,10 +209,10 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
         if (!r.ok) return r.error;
         id = r.id;
       } else {
-        if (p.stage) { const r = await move({ data: { id, stage: p.stage, ...(p.note ? { note: p.note } : {}) } }); if (!r.ok) return r.error; }
-        else if (p.note) { const r = await noteFn({ data: { id, note: p.note } }); if (!r.ok) return r.error; }
+        if (!p.stage && p.note) { const r = await noteFn({ data: { id, note: p.note } }); if (!r.ok) return r.error; }
         if (p.assigneePhone && isOwner && p.assigneePhone !== t?.assigneePhone) { const r = await assign({ data: { id, assigneePhone: p.assigneePhone } }); if (!r.ok) return r.error; }
       }
+      if (p.stage) { const r = await move({ data: { id, stage: p.stage, ...(p.note ? { note: p.note } : {}) } }); if (!r.ok) return r.error; }
       if (p.nextAt) { const r = await plan({ data: { id, action: p.nextAction, at: p.nextAt } }); if (!r.ok) return r.error; }
       for (const f of files) { const fd = new FormData(); fd.set("taskId", id); fd.set("file", f); const r = await uploadFn({ data: fd }); if (!r.ok) return `${f.name}: ${r.error}`; }
       await load();
@@ -268,13 +273,14 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
                   {items.slice(0, last ? 8 : 50).map((t) => {
                     const st = nextActionState(t);
                     return (
-                      <button key={t.id} type="button" onClick={() => void openTask(t)} className="mk-crm-card" data-alarm={st === "missing" || st === "overdue"}>
+                      <button key={t.id} type="button" onClick={() => void openTask(t)} className="mk-crm-card" data-alarm={taskNeedsMaster(t)}>
                         <span className="mk-crm-heading"><span className="mk-crm-number">{t.id}</span><span className="mk-crm-clientname">{taskClientName(t)}</span></span>
                         <span className="mk-crm-topic">{t.title}</span>
+                        <span className="mk-crm-taskmeta">{t.status === "done" ? "Завершена" : taskNeedsMaster(t) ? "Передано мастеру" : "Первичная обработка AI"}</span>
                         <span className="mk-crm-taskmeta">{t.source.startsWith("site") ? "Заявка с сайта" : sourceLabel(t.source)} · {fmtTime(t.createdAt)}</span>
                         {t.amount ? <span className="block text-xs font-semibold">{rub(t.amount)}</span> : null}
                         {st !== "closed" && (
-                          <span className="mk-crm-next" data-state={st}>
+                          <span className="mk-crm-next" data-state={taskNeedsMaster(t) ? st : "ok"}>
                             <CalendarClock size={12} aria-hidden="true" />
                             {st === "missing" ? "Нет следующего шага" : `${t.nextAction} · ${t.nextAt ? fmtTime(t.nextAt) : ""}`}
                           </span>
@@ -297,15 +303,16 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
               const contact = [t.contactName && t.contactName !== taskClientName(t) ? t.contactName : null, t.contactPhone ? `+${t.contactPhone}` : t.phone].filter(Boolean).join(" · ");
               return (
                 <li key={t.id}>
-                  <button type="button" className="mk-crm-taskrow" data-alarm={st === "missing" || st === "overdue"} onClick={() => void openTask(t)}>
+                  <button type="button" className="mk-crm-taskrow" data-alarm={taskNeedsMaster(t)} onClick={() => void openTask(t)}>
                     <span className="mk-crm-taskmain">
                       <span className="mk-crm-heading"><span className="mk-crm-number">{t.id}</span><span className="mk-crm-clientname">{taskClientName(t)}</span></span>
                       <span className="mk-crm-topic">{t.title}</span>
+                      <span className="mk-crm-taskmeta">{t.status === "done" ? "Завершена" : taskNeedsMaster(t) ? "Передано мастеру" : "Первичная обработка AI"}</span>
                       {contact && <span className="mk-crm-taskmeta">{contact}</span>}
                       <span className="mk-crm-taskmeta">{t.source.startsWith("site") ? "Заявка с сайта" : sourceLabel(t.source)} · создана {fmtTime(t.createdAt)} · {t.assigneePhone ? `мастер: ${masterName(masters, t.assigneePhone)}` : "мастер не назначен"}</span>
                     </span>
                     <span className="mk-crm-taskstage">{PIPELINES[t.pipeline].label}{doneTab ? "" : ` · ${stageLabel(t)}`}</span>
-                    <span className="mk-crm-next" data-state={st}>
+                    <span className="mk-crm-next" data-state={taskNeedsMaster(t) ? st : "ok"}>
                       {doneTab ? <CheckCircle2 size={12} aria-hidden="true" /> : <CalendarClock size={12} aria-hidden="true" />}
                       <span>{doneTab ? (t.doneAt ? fmtTime(t.doneAt) : "Завершена") : st === "missing" ? "Нет следующего шага" : `${t.nextAction} · ${t.nextAt ? fmtTime(t.nextAt) : ""}`}</span>
                     </span>
@@ -369,6 +376,7 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
               <button type="button" aria-label="Закрыть" onClick={() => setOpen(null)}><X size={18} /></button>
             </div>
             <p className="mt-1 text-xs opacity-70">{PIPELINES[open.pipeline].label} → {stageLabel(open)} · {sourceLabel(open.source)} · создана {fmtTime(open.createdAt)}</p>
+            {open.status !== "done" && <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-sm">{taskNeedsMaster(open) ? "Передано мастеру" : "Первичная обработка AI"}</span>{!taskNeedsMaster(open) && <Button variant="outline" size="sm" disabled={busy || !open.assigneePhone} onClick={() => void go(open, MASTER_HANDOFF_STAGE[open.pipeline])}><Plus size={14} aria-hidden="true" />Передать мастеру</Button>}</div>}
             {open.phone && <a href={`tel:${open.phone}`} className="mk-onb-btn mt-3 inline-flex items-center gap-1 rounded-full px-4 py-2 text-sm"><Phone size={14} aria-hidden="true" />Позвонить</a>}
             {open.description && <p className="mt-3 whitespace-pre-line text-sm">{open.description}</p>}
             <label className="mt-3 grid gap-1 text-sm">

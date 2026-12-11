@@ -1,5 +1,6 @@
 import { local, usesLocalDb } from "./staff-db.server";
-import { contactPhoneKey, firstLeadStep } from "./task-board";
+import { contactPhoneKey, firstLeadStep, initialTaskMaster, sourceLabel } from "./task-board";
+import { logEvent } from "./task-board.server";
 
 /**
  * Внутренняя очередь заявок и задач сервиса (вместо сторонней CRM).
@@ -25,6 +26,7 @@ export async function addTask(t: NewTask): Promise<{ ok: true; id: string } | { 
   }
   try {
     const sql = await local();
+    const assignee = initialTaskMaster();
     if (t.kind === "lead") {
       const [row] = await sql.begin(async (tx) => {
         let companyId: number | null = null;
@@ -45,17 +47,19 @@ export async function addTask(t: NewTask): Promise<{ ok: true; id: string } | { 
         }
         const step = firstLeadStep();
         return tx<{ id: number }[]>`
-          INSERT INTO mk_tasks (kind, title, description, source, phone, email, name, inn, deadline, pipeline, stage, next_action, next_at, contact_id, company_id)
+          INSERT INTO mk_tasks (kind, title, description, source, phone, email, name, inn, deadline, pipeline, stage, next_action, next_at, contact_id, company_id, assignee_phone)
           VALUES ('lead', ${t.title}, ${t.description ?? null}, ${t.source}, ${t.phone ?? null}, ${t.email ?? null}, ${t.name ?? null}, ${t.inn ?? null}, ${t.deadline ?? null},
-            'sales', 'lead', ${step.action}, ${step.at}, ${contactId}, ${companyId})
+            'sales', 'lead', ${step.action}, ${step.at}, ${contactId}, ${companyId}, ${assignee})
           RETURNING id`;
       });
+      if (row) await logEvent(String(row.id), "Система", `Заявка поступила: ${sourceLabel(t.source)}. Первичная обработка AI${t.description ? `. ${t.description}` : ""}`);
       return { ok: true, id: String(row?.id ?? "") };
     }
     const [row] = await sql<{ id: number }[]>`
-      INSERT INTO mk_tasks (kind, title, description, source, phone, email, name, deadline)
-      VALUES (${t.kind}, ${t.title}, ${t.description ?? null}, ${t.source}, ${t.phone ?? null}, ${t.email ?? null}, ${t.name ?? null}, ${t.deadline ?? null})
+      INSERT INTO mk_tasks (kind, title, description, source, phone, email, name, deadline, assignee_phone)
+      VALUES (${t.kind}, ${t.title}, ${t.description ?? null}, ${t.source}, ${t.phone ?? null}, ${t.email ?? null}, ${t.name ?? null}, ${t.deadline ?? null}, ${assignee})
       RETURNING id`;
+    if (row) await logEvent(String(row.id), "Система", `Заявка поступила: ${sourceLabel(t.source)}. Первичная обработка AI${t.description ? `. ${t.description}` : ""}`);
     return { ok: true, id: String(row?.id ?? "") };
   } catch (e) {
     console.error("service task save failed", e);

@@ -1,9 +1,9 @@
-import { statusForStage, type BoardTask, type PipelineId } from "./task-board";
+import { initialTaskMaster, statusForStage, type BoardTask, type PipelineId } from "./task-board";
 
 /** Примеры сделок только для предпросмотра, где нет базы мастеркасс.рф; ничего не сохраняют. */
 export function demoTasks(now = Date.now()): BoardTask[] {
   const iso = (min: number) => new Date(now + min * 60_000).toISOString();
-  const base = { kind: "lead", description: null, deadline: null, assigneePhone: null, doneNote: null, doneAt: null, address: null } as const;
+  const base = { kind: "lead", description: null, deadline: null, assigneePhone: initialTaskMaster(), doneNote: null, doneAt: null, address: null } as const;
   const mk = (id: string, pipeline: PipelineId, stage: string, t: Partial<BoardTask>): BoardTask => ({
     ...base, id, pipeline, stage, status: statusForStage(pipeline, stage), title: "", source: "site", phone: null, name: null, inn: null,
     nextAction: null, nextAt: null, amount: null, contactName: null, contactPhone: null, companyName: null, companyInn: null, createdAt: iso(-20), ...t,
