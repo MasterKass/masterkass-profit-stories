@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
 import { CalendarClock, CheckCircle2, History, Phone, Plus, X } from "lucide-react";
 import { demoTasks } from "@/lib/task-board-demo";
@@ -19,8 +20,9 @@ const fmtTime = (iso: string) => new Date(iso).toLocaleString("ru-RU", { day: "n
 const stageLabel = (t: BoardTask) => PIPELINES[t.pipeline].stages.find((x) => x[0] === t.stage)?.[1] ?? t.stage;
 const rub = (n: number) => `${n.toLocaleString("ru-RU")} ₽`;
 
-/** Доска задач мастера: заявки с сайта и служебные задачи из очереди mk_tasks плюс собственные задачи. */
-export function TaskBoard() {
+/** Доска задач мастера: заявки с сайта и служебные задачи из очереди mk_tasks плюс собственные задачи.
+ * notifySlot — узел внизу страницы, куда переносится блок уведомлений (колокольчик). */
+export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | null }) {
   const list = useServerFn(myTasks);
   const add = useServerFn(addMyTask);
   const move = useServerFn(moveStage);
@@ -204,13 +206,16 @@ export function TaskBoard() {
   const completed = completedTasks(tasks);
   const visibleTasks = doneTab ? completed : listTab ? active : active.filter((t) => t.pipeline === pipe);
   const listTasks = doneTab ? visibleTasks : sortTasksForList(visibleTasks);
+  const notifications = (me || demo)
+    ? <TaskNotifications key={me || "preview"} tasks={tasks} phone={me || "preview"} owner={isOwner} masters={masters} onOpen={(task) => void openTask(task)} />
+    : null;
 
   return (
     <section className="mk-card mk-acc-block" aria-label="Задачи мастера">
       <TaskAiAssistant tasks={tasks} masters={masters} onApply={applyAi} />
       {err && <p className="mk-cp-err" role="alert">{err}</p>}
       {demo && <p className="mk-crm-alarm">Предпросмотр: это примеры сделок. Их можно открывать и переносить по этапам, но ничего не сохраняется. Настоящие сделки — на мастеркасс.рф.</p>}
-      {(me || demo) && <TaskNotifications key={me || "preview"} tasks={tasks} phone={me || "preview"} owner={isOwner} masters={masters} onOpen={(task) => void openTask(task)} />}
+      {notifications && (notifySlot ? createPortal(notifications, notifySlot) : <div className="mt-3">{notifications}</div>)}
 
       <div ref={tabsRef} className="mk-crm-tabs" role="tablist" aria-label="Задачи и воронки">
         <button type="button" role="tab" aria-selected={listTab && !doneTab} className="mk-crm-tab" data-active={listTab && !doneTab} onClick={() => { setListTab(true); setDoneTab(false); }}>

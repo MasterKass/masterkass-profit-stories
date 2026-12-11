@@ -685,6 +685,8 @@ a.mk-tariff-cta { text-decoration: none; }
 
 /* Кабинет директора */
 .mk-cab-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px solid var(--mk-border); }
+.mk-cab-notify:empty { display: none; }
+.mk-crm-notify { display: grid; gap: .35rem; }
 .mk-cab-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
 .mk-cab-org { font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
 .mk-cab-muted { display: block; font-size: 13px; color: var(--mk-muted); }

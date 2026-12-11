@@ -129,6 +129,7 @@ function Engineer() {
   const [note, setNote] = useState("");
   const [extra, setExtra] = useState<Record<string, { date: string; who: string; what: string }[]>>({});
   const [name, setName] = useState<string | null>(null);
+  const [notifySlot, setNotifySlot] = useState<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -171,7 +172,7 @@ function Engineer() {
           <p className="mk-cab-org">{name ? `Мастер Касс — ${name}` : "Кабинет мастера"}</p>
         </header>
 
-        <TaskBoard />
+        <TaskBoard notifySlot={notifySlot} />
         <CrmDirectory />
 
         <ConnectPoint />
@@ -293,6 +294,8 @@ function Engineer() {
           </ul>
         </section>
         <p className="mk-cab-muted">Мастер видит только технические данные кассы. Выручка и деньги клиента здесь не показываются.</p>
+
+        <div ref={setNotifySlot} className="mk-card mk-acc-block mk-cab-notify" role="region" aria-label="Уведомления мастера" />
 
         <div className="mk-cab-foot">
           <span className="mk-csh-status"><Wrench size={14} aria-hidden="true" />На смене</span>

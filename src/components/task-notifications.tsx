@@ -30,7 +30,7 @@ export function TaskNotifications({ tasks, phone, owner, masters, onOpen }: {
     try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Storage can be unavailable. */ }
   };
   return (
-    <div className="mt-3 border-b border-border pb-3">
+    <div className="mk-crm-notify">
       <div className="flex items-center justify-between gap-2">
         <Button variant="ghost" aria-label={`Уведомления${ready ? `: ${unread.length} непрочитанных` : ""}`} aria-expanded={expanded} onClick={() => setExpanded((x) => !x)}>
           <Bell aria-hidden="true" />Уведомления
