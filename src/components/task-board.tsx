@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { AlertTriangle, CalendarClock, CheckCircle2, History, Phone, Plus, X } from "lucide-react";
+import { CalendarClock, CheckCircle2, History, Phone, Plus, X } from "lucide-react";
 import { demoTasks } from "@/lib/task-board-demo";
 import { TaskNotifications } from "@/components/task-notifications";
 import { TaskAttachments } from "@/components/task-attachments";
@@ -204,7 +204,6 @@ export function TaskBoard() {
   const completed = completedTasks(tasks);
   const visibleTasks = doneTab ? completed : listTab ? active : active.filter((t) => t.pipeline === pipe);
   const listTasks = doneTab ? visibleTasks : sortTasksForList(visibleTasks);
-  const alarms = doneTab ? 0 : visibleTasks.filter((t) => { const s = nextActionState(t); return s === "missing" || s === "overdue"; }).length;
 
   return (
     <section className="mk-card mk-acc-block" aria-label="Задачи мастера">
@@ -226,7 +225,6 @@ export function TaskBoard() {
           Завершённые · {completed.length}
         </button>
       </div>
-      {alarms > 0 && <p className="mk-crm-alarm"><AlertTriangle size={14} aria-hidden="true" />Без следующего шага или просрочено: {alarms}</p>}
 
       {!listTab && !doneTab ? (
         <div className="mk-crm-board">
