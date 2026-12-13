@@ -27,7 +27,7 @@ export const addMyTask = createServerFn({ method: "POST" })
     const s = await staff();
     if (!s) return denied;
     if (data.assigneePhone && !(await listMasters()).some((m) => m.phone === data.assigneePhone)) return { ok: false as const, error: "Выберите мастера из списка." };
-    const id = await createOwnTask(data, s.phone);
+    const id = await createOwnTask(data, s.phone, s.role === "owner");
     return id ? { ok: true as const, id } : noDb;
   });
 

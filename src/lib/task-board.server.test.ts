@@ -16,7 +16,7 @@ describe("ИНН в сохранённой заявке", () => {
   it("записывает ИНН отдельным полем и возвращает его в карточке и списке", async () => {
     const inn = "0123456789";
     db.query.mockResolvedValueOnce([{ id: 7 }]).mockResolvedValueOnce([{ id: 42 }]);
-    expect(await createOwnTask({ title: "Выезд", inn }, "79000000000")).toBe("42");
+    expect(await createOwnTask({ title: "Выезд", inn }, "79000000000", true)).toBe("42");
     const call = db.query.mock.calls.find((c) => Array.from(c[0] as TemplateStringsArray).join("").includes("INSERT INTO mk_tasks"));
     if (!call) throw new Error("Запись не выполнена");
     expect(Array.from(call[0] as TemplateStringsArray).join("?")).toContain("name, inn, address");
@@ -65,11 +65,18 @@ describe("история работ клиента", () => {
 
 describe("ответственный и история передачи", () => {
   beforeEach(() => db.query.mockReset());
-  it("при создании сохраняет Дениса ответственным по умолчанию", async () => {
+  it("при создании «Хозяином» сохраняет Дениса ответственным по умолчанию", async () => {
     db.query.mockResolvedValue([{ id: 1048 }]);
-    expect(await createOwnTask({ title: "Выезд" }, "+79064525200")).toBe("1048");
+    expect(await createOwnTask({ title: "Выезд" }, "+79064525200", true)).toBe("1048");
     const insert = db.query.mock.calls.find((c) => Array.from(c[0] as TemplateStringsArray).join("").includes("INSERT INTO mk_tasks"));
-    expect(insert?.slice(1)).toContain("+79034021777");
+    expect(insert?.[8]).toBe("+79034021777");
+  });
+  it("при создании другим мастером назначает ответственным его, а не Дениса", async () => {
+    db.query.mockResolvedValue([{ id: 1049 }]);
+    expect(await createOwnTask({ title: "Выезд" }, "+79181234567", false)).toBe("1049");
+    const insert = db.query.mock.calls.find((c) => Array.from(c[0] as TemplateStringsArray).join("").includes("INSERT INTO mk_tasks"));
+    expect(insert?.[8]).toBe("+79181234567");
+    expect(insert?.[9]).toBe("+79181234567");
   });
   it("передача на выезд записывается с мастером и автором, не меняя ответственного", async () => {
     db.query.mockImplementation((parts?: TemplateStringsArray) => Promise.resolve(Array.from(parts ?? []).join("").includes("UPDATE mk_tasks") ? [{ id: 1048, assignee_phone: "+79034021777" }] : []));

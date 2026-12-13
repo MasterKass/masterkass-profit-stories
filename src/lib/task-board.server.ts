@@ -38,10 +38,10 @@ export async function listBoard(phone: string, all: boolean): Promise<BoardTask[
   return rows.map((r) => map(r as Record<string, unknown>));
 }
 
-export async function createOwnTask(t: { title: string; description?: string | undefined; phone?: string | undefined; name?: string | undefined; inn?: string | undefined; address?: string | undefined; deadline?: string | undefined; pipeline?: PipelineId | undefined; amount?: number | undefined; contactId?: string | undefined; companyId?: string | undefined; companyName?: string | undefined; assigneePhone?: string | undefined }, by: string): Promise<string | null> {
+export async function createOwnTask(t: { title: string; description?: string | undefined; phone?: string | undefined; name?: string | undefined; inn?: string | undefined; address?: string | undefined; deadline?: string | undefined; pipeline?: PipelineId | undefined; amount?: number | undefined; contactId?: string | undefined; companyId?: string | undefined; companyName?: string | undefined; assigneePhone?: string | undefined }, by: string, owner: boolean): Promise<string | null> {
   if (!usesLocalDb()) return null;
   const sql = await local();
-  const assignee = initialTaskMaster(t.assigneePhone);
+  const assignee = initialTaskMaster(t.assigneePhone ?? (owner ? undefined : by));
   const [row] = await sql.begin(async (tx) => {
     // Сделка привязывается к выбранным из базы контакту и компании; если их не выбрали — находим или создаём по ИНН и телефону.
     let companyId: number | null = t.companyId ? Number(t.companyId) : null;
