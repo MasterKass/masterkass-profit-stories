@@ -6,6 +6,7 @@ import { BackHome, LogoutButton } from "@/components/back-home";
 import { ConnectPoint } from "@/components/connect-point";
 import { TaskBoard } from "@/components/task-board";
 import { CrmDirectory } from "@/components/crm-directory";
+import { ClientCardsList } from "@/components/client-cards-list";
 import { ReregPanel, type RegCase } from "@/components/rereg-panel";
 import { OfdWatchPanel } from "@/components/ofd-watch-panel";
 import type { ShiftCheck } from "@/lib/reconciliation";
@@ -174,6 +175,7 @@ function Engineer() {
 
         <TaskBoard notifySlot={notifySlot} />
         <CrmDirectory />
+        <ClientCardsList />
 
         <ConnectPoint />
 

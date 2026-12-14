@@ -1,0 +1,22 @@
+import { createServerFn } from "@tanstack/react-start";
+import { setResponseHeader } from "@tanstack/react-start/server";
+import { readSession } from "./session.server";
+import { clientCardSchema } from "./client-cards";
+import { listClientCards, saveClientCard } from "./client-cards.server";
+
+/** Клиент сам добавляет себя в базу: вход не нужен, данные проверяются схемой. */
+export const submitClientCard = createServerFn({ method: "POST" })
+  .inputValidator((d) => clientCardSchema.parse(d))
+  .handler(async ({ data }) => {
+    try { return { ok: true as const, ...(await saveClientCard(data)) }; }
+    catch (e) { console.error("mk_client_cards", (e as Error).message); return { ok: false as const, error: "Не удалось сохранить. Попробуйте ещё раз." }; }
+  });
+
+/** Список карточек — только мастеру и «Хозяину». */
+export const clientCards = createServerFn({ method: "POST" }).handler(async () => {
+  setResponseHeader("Cache-Control", "no-store");
+  const s = await readSession();
+  if (!s || (s.role !== "engineer" && s.role !== "owner")) return { ok: false as const, error: "Карточки доступны только мастеру или «Хозяину»." };
+  try { return { ok: true as const, cards: await listClientCards() }; }
+  catch (e) { console.error("client cards", (e as Error).message); return { ok: false as const, error: "Не удалось загрузить карточки." }; }
+});

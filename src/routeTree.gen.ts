@@ -16,6 +16,7 @@ import { Route as AdministratorRouteImport } from './routes/administrator'
 import { Route as CabinetRouteImport } from './routes/cabinet'
 import { Route as CashierRouteImport } from './routes/cashier'
 import { Route as CatalogRouteImport } from './routes/catalog'
+import { Route as ClientRegisterRouteImport } from './routes/client-register'
 import { Route as ContactsRouteImport } from './routes/contacts'
 import { Route as DigestRouteImport } from './routes/digest'
 import { Route as EngineerRouteImport } from './routes/engineer'
@@ -73,6 +74,11 @@ const CashierRoute = CashierRouteImport.update({
 const CatalogRoute = CatalogRouteImport.update({
   id: '/catalog',
   path: '/catalog',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClientRegisterRoute = ClientRegisterRouteImport.update({
+  id: '/client-register',
+  path: '/client-register',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactsRoute = ContactsRouteImport.update({
@@ -200,6 +206,7 @@ export interface FileRoutesByFullPath {
   '/cabinet': typeof CabinetRoute
   '/cashier': typeof CashierRoute
   '/catalog': typeof CatalogRoute
+  '/client-register': typeof ClientRegisterRoute
   '/contacts': typeof ContactsRoute
   '/digest': typeof DigestRoute
   '/engineer': typeof EngineerRoute
@@ -232,6 +239,7 @@ export interface FileRoutesByTo {
   '/cabinet': typeof CabinetRoute
   '/cashier': typeof CashierRoute
   '/catalog': typeof CatalogRoute
+  '/client-register': typeof ClientRegisterRoute
   '/contacts': typeof ContactsRoute
   '/digest': typeof DigestRoute
   '/engineer': typeof EngineerRoute
@@ -265,6 +273,7 @@ export interface FileRoutesById {
   '/cabinet': typeof CabinetRoute
   '/cashier': typeof CashierRoute
   '/catalog': typeof CatalogRoute
+  '/client-register': typeof ClientRegisterRoute
   '/contacts': typeof ContactsRoute
   '/digest': typeof DigestRoute
   '/engineer': typeof EngineerRoute
@@ -299,6 +308,7 @@ export interface FileRouteTypes {
     | '/cabinet'
     | '/cashier'
     | '/catalog'
+    | '/client-register'
     | '/contacts'
     | '/digest'
     | '/engineer'
@@ -331,6 +341,7 @@ export interface FileRouteTypes {
     | '/cabinet'
     | '/cashier'
     | '/catalog'
+    | '/client-register'
     | '/contacts'
     | '/digest'
     | '/engineer'
@@ -363,6 +374,7 @@ export interface FileRouteTypes {
     | '/cabinet'
     | '/cashier'
     | '/catalog'
+    | '/client-register'
     | '/contacts'
     | '/digest'
     | '/engineer'
@@ -396,6 +408,7 @@ export interface RootRouteChildren {
   CabinetRoute: typeof CabinetRoute
   CashierRoute: typeof CashierRoute
   CatalogRoute: typeof CatalogRoute
+  ClientRegisterRoute: typeof ClientRegisterRoute
   ContactsRoute: typeof ContactsRoute
   DigestRoute: typeof DigestRoute
   EngineerRoute: typeof EngineerRoute
@@ -470,6 +483,13 @@ declare module '@tanstack/react-router' {
       path: '/catalog'
       fullPath: '/catalog'
       preLoaderRoute: typeof CatalogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/client-register': {
+      id: '/client-register'
+      path: '/client-register'
+      fullPath: '/client-register'
+      preLoaderRoute: typeof ClientRegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contacts': {
@@ -644,6 +664,7 @@ const rootRouteChildren: RootRouteChildren = {
   CabinetRoute: CabinetRoute,
   CashierRoute: CashierRoute,
   CatalogRoute: CatalogRoute,
+  ClientRegisterRoute: ClientRegisterRoute,
   ContactsRoute: ContactsRoute,
   DigestRoute: DigestRoute,
   EngineerRoute: EngineerRoute,
