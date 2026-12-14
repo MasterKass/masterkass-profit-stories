@@ -14,12 +14,14 @@ describe("Первичное обращение", () => {
 });
 
 describe("Категории обращения", () => {
-  it.each(["malfunction", "new_register", "erpk"] as const)("отправляет %s без подробностей", (category) => {
+  it.each(["malfunction", "new_register", "erpk", "fn_ofd", "marking"] as const)("отправляет %s без подробностей", (category) => {
     expect(supportSchema.parse({ ...form, category, problem: undefined }).problem).toBe(supportDestination(category).label);
     expect(supportSchema.parse({ ...form, category, problem: "" }).problem).toBe(supportDestination(category).label);
   });
   it("новая касса попадает в продажи", () => { expect(supportDestination("new_register")).toMatchObject({ pipeline: "sales", stage: "lead" }); });
   it("неполадки попадают в сервис", () => { expect(supportDestination("malfunction")).toMatchObject({ pipeline: "service", stage: "new" }); });
   it("ЕРВК направляется в отдельную воронку", () => { expect(supportDestination("erpk")).toMatchObject({ pipeline: "ervk", stage: "new", label: "Внесение данных в ЕРВК" }); });
+  it("замена ФН или ОФД направляется в отдельную воронку", () => { expect(supportDestination("fn_ofd")).toMatchObject({ pipeline: "fn_ofd", stage: "new" }); });
+  it("маркировка направляется в отдельную воронку", () => { expect(supportDestination("marking")).toMatchObject({ pipeline: "marking", stage: "new" }); });
   it("выбор обязателен, неизвестные категории запрещены", () => { for (const category of ["", undefined, "sales"]) expect(supportSchema.safeParse({ ...form, category }).success).toBe(false); });
 });

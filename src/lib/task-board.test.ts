@@ -86,6 +86,16 @@ describe("отдельная воронка ЕРВК", () => {
     expect(MASTER_HANDOFF_STAGE.ervk).toBe("assigned");
   });
 });
+describe("новые направления обращений", () => {
+  it.each(["fn_ofd", "marking"] as const)("принимает задачу %s, передаёт мастеру и завершает последним этапом", (pipeline) => {
+    expect(newTaskSchema.parse({ title: "Обращение", pipeline }).pipeline).toBe(pipeline);
+    expect(statusForStage(pipeline, "new")).toBe("new");
+    expect(statusForStage(pipeline, "processing")).toBe("in_progress");
+    expect(statusForStage(pipeline, "done")).toBe("done");
+    expect(MASTER_HANDOFF_STAGE[pipeline]).toBe("assigned");
+    expect(taskNeedsMaster({ pipeline, stage: "assigned", status: "in_progress", assigneePhone: "+79034021777" })).toBe(true);
+  });
+});
 describe("ответственный мастер и история", () => {
   it("в списке мастеров Денис, а Анастасии нет", () => {
     const m = mergeMasters([{ phone: "79181234567", name: "Иван" }]);
@@ -100,7 +110,7 @@ describe("ответственный мастер и история", () => {
 
 describe("этап «Выполнено»", () => {
   it("не помечен как ведущий ИИ ни в одной воронке", () => {
-    for (const p of ["service", "sales", "fn", "ervk"] as const) {
+    for (const p of ["service", "sales", "fn", "ervk", "fn_ofd", "marking"] as const) {
       const stages = PIPELINES[p].stages;
       const last = stages[stages.length - 1];
       expect(last).toBeDefined();
