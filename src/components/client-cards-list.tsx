@@ -4,7 +4,6 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Building2, ChevronDown, Copy, Phone, Search } from "lucide-react";
 import { clientCardsOptions } from "@/lib/client-cards.query";
 import { clientNumber, serviceLabel } from "@/lib/client-cards";
-import { CrmDirectory } from "./crm-directory";
 
 const fmt = (p: string) => (p.length === 11 ? `+7 ${p.slice(1, 4)} ${p.slice(4, 7)}-${p.slice(7, 9)}-${p.slice(9)}` : p);
 
@@ -63,11 +62,6 @@ export function ClientCardsList() {
         {!err && cards.length === 0 && <li className="text-sm opacity-70">{q ? "Клиенты не найдены." : "Пока пусто: карточки появятся, когда клиенты заполнят анкету."}</li>}
       </ul>
       {cards.length === 300 && <p className="text-sm opacity-70">Показаны первые 300 клиентов. Уточните поиск.</p>}
-      <details className="mt-4">
-        <summary className="cursor-pointer text-sm">Ранее внесённые контакты и компании</summary>
-        <p className="my-2 text-sm opacity-70">Существующие записи CRM. Их наличие не подтверждает самостоятельную регистрацию или согласие клиента.</p>
-        <CrmDirectory />
-      </details>
     </section>
   );
 }
