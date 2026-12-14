@@ -575,6 +575,8 @@ body { font-family: var(--font-sans); }
 .mk-support-submit:hover { background: linear-gradient(var(--mk-surface), var(--mk-surface)) padding-box, var(--welcome-spectrum) border-box; }
 .mk-support-submit:focus-visible { outline: 2px solid var(--mk-warn); outline-offset: 3px; }
 .mk-support-submit:disabled { opacity: .6; cursor: wait; }
+.mk-support-file { width: 100%; text-align: left; border: 1.5px solid color-mix(in oklch, var(--mk-fg) 25%, transparent); border-radius: 12px; background: var(--mk-bg); color: var(--mk-fg); padding: 13px 15px; font: inherit; cursor: pointer; }
+.mk-support-file:focus-visible { outline: 2px solid var(--mk-warn); outline-offset: 3px; }
 .mk-field-label { font-size: 11px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--mk-lead-muted); }
 .mk-field input { width: 100%; background: transparent; border: 0; border-bottom: 1px solid var(--mk-lead-line); border-radius: 0; padding: 0.55rem 0 0.6rem; font: inherit; font-size: 17px; letter-spacing: -0.01em; color: var(--mk-lead-fg); outline: none; transition: border-color 220ms ease; }
 .mk-field input::placeholder { color: color-mix(in oklch, var(--mk-lead-fg) 46%, transparent); }

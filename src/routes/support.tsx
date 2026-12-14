@@ -29,6 +29,7 @@ function Support() {
   const [error, setError] = useState("");
   const [sent, setSent] = useState<SupportContact | null>(null);
   const requestId = useRef("");
+  const photoInput = useRef<HTMLInputElement>(null);
   const submitting = useRef(false);
   const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -62,13 +63,13 @@ function Support() {
           <label className="mk-field"><span className="mk-field-label">Опишите свою проблему</span><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option value="" disabled>Выберите вид обращения</option>{SUPPORT_CATEGORIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
           <label className="mk-field"><span className="mk-field-label">Ваше имя</span><input autoComplete="name" placeholder="Введите ваше имя" maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
           <label className="mk-field"><span className="mk-field-label">Телефон для связи</span><input type="tel" inputMode="tel" autoComplete="tel" maxLength={24} placeholder="+7 900 000-00-00" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
-          <label className="mk-field"><span className="mk-field-label flex items-center gap-2"><Paperclip size={16} />Фото ошибки (необязательно)</span><input aria-label="Фото ошибки (необязательно)" type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.heic,.heif" onChange={(e) => {
+          <div className="mk-field"><span className="mk-field-label flex items-center gap-2"><Paperclip size={16} />Фото ошибки (необязательно)</span><button type="button" className="mk-support-file" onClick={() => photoInput.current?.click()}>Выбрать файл</button><input ref={photoInput} hidden aria-label="Фото ошибки (необязательно)" type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.heic,.heif" onChange={(e) => {
             const file = e.target.files?.[0]; e.target.value = "";
             if (!file) return;
             const issue = attachmentError(file.name, file.size);
             if (issue) { setError(issue); return; }
             setPhoto(file); setError("");
-          }} /><span className="text-sm opacity-65">Одно фото, до 5 МБ. Его увидит только сотрудник сервиса.</span></label>
+          }} /><span className="text-sm opacity-65">Одно фото, до 5 МБ. Его увидит только сотрудник сервиса.</span></div>
           {photo && <div className="flex min-w-0 items-center gap-2 text-sm"><span className="min-w-0 break-all">{photo.name}</span><button type="button" aria-label="Убрать фото" onClick={() => setPhoto(null)}><X size={18} /></button></div>}
           <PersonalDataConsent id="support-consent" checked={consent} onChange={(checked) => { setConsent(checked); setError(""); }} />
           {error && <p className="mk-field-error" role="alert">{error}</p>}
