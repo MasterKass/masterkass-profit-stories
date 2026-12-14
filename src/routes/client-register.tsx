@@ -70,7 +70,7 @@ function ClientRegister() {
             <p className="mt-2 opacity-75">Мы получили данные и свяжемся с вами по указанному телефону.</p>
           </div>
         ) : (
-          <form className="mk-card mk-acc-block grid gap-6" onSubmit={onSubmit} noValidate>
+          <form className="mk-card mk-acc-block mk-support-form grid gap-6" onSubmit={onSubmit} noValidate>
             <fieldset className="grid gap-3"><legend className="mk-cab-kicker">Компания</legend>
               {field("companyName", "Название компании или ИП", { placeholder: "ИП Иванова А.В." })}
               {field("inn", "ИНН", { inputMode: "numeric", placeholder: "10 или 12 цифр" })}

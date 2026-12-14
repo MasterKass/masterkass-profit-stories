@@ -44,3 +44,4 @@
 - ERVK uses its own pipeline in PIPELINES; keep task input validators and support routing aligned, because staff actions and intake must accept the same pipeline IDs. Preserve the existing internal support category ID for retry compatibility.
 - Short support intake derives the task description from the validated category when no details are supplied, so removing the details field never blocks persistence.
 - Customer-requested FN/OFD replacement and marking use dedicated pipelines, separate from automated FN care; register their IDs in all staff validators and support destinations so tasks stay actionable.
+- Client card form (/client-register) reuses .mk-support-form field styling so its inputs stand out like the support intake form.
