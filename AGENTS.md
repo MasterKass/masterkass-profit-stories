@@ -41,3 +41,4 @@
 - /cabinet: real point via getMyPoint, demo only without one.
 
 - Support intake categories and destinations live in src/lib/support.ts; server persistence and the Cloud RPC must agree on pipeline and first stage, so customer selection is preserved in CRM. Scope form styling to .mk-support-form to avoid changing other forms.
+- ERVK uses its own pipeline in PIPELINES; keep task input validators and support routing aligned, because staff actions and intake must accept the same pipeline IDs. Preserve the existing internal support category ID for retry compatibility.

@@ -48,7 +48,7 @@ export const newTaskSchema = z.object({
   inn: z.string().trim().regex(/^(?:\d{10}|\d{12})$/, "ИНН должен содержать 10 или 12 цифр.").optional(),
   address: z.string().trim().max(300).optional(),
   deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  pipeline: z.enum(["service", "sales", "fn"]).optional(),
+  pipeline: z.enum(["service", "sales", "fn", "ervk"]).optional(),
   amount: z.number().int().min(0).max(10_000_000).optional(),
   contactId: z.string().regex(/^\d+$/).optional(),
   companyId: z.string().regex(/^\d+$/).optional(),
@@ -73,6 +73,7 @@ export const PIPELINES = {
   service: { label: "Выезды и сервис", stages: [["new", "Новая заявка"], ["assigned", "Назначен мастер"], ["visit", "Выезд / в работе"], ["works_done", "Работы выполнены"], ["closed", "Оценка и закрытие"]] },
   sales: { label: "Продажи касс", stages: [["lead", "Входящий лид"], ["consult", "Консультация"], ["trial_offer", "Предложить бесплатный период сервиса"], ["invoice", "Счёт выставлен"], ["paid", "Оплачено"], ["handed", "Фискализация"], ["service_connect", "Подключение к сервису"], ["handover_training", "Выдача и обучение"], ["review_request", "Запросить отзыв"], ["done", "Выполнено"]] },
   fn: { label: "Забота и замена ФН", stages: [["ok", "Касса работает"], ["signal", "30 дней до конца ФН"], ["agreed", "Согласована замена"], ["replaced", "ФН обновлён"]] },
+  ervk: { label: "ЕРВК", stages: [["new", "Новая заявка"], ["assigned", "Назначен мастер"], ["processing", "Внесение данных"], ["done", "Выполнено"]] },
 } as const satisfies Record<string, { label: string; stages: readonly (readonly [string, string])[] }>;
 export type PipelineId = keyof typeof PIPELINES;
 /** Этапы, которые ведёт AI-помощник («ai») или AI вместе с человеком («mixed»). «Выполнено» всегда ставит человек. */
@@ -98,7 +99,7 @@ export function taskNeedsMaster(t: Pick<BoardTask, "status" | "pipeline" | "stag
   return t.status !== "done" && !!t.assigneePhone && hasStage(t.pipeline, t.stage)
     && t.stage !== PIPELINES[t.pipeline].stages[0][0] && aiRole(t.pipeline, t.stage) !== "ai";
 }
-export const MASTER_HANDOFF_STAGE: Record<PipelineId, string> = { service: "assigned", sales: "consult", fn: "agreed" };
+export const MASTER_HANDOFF_STAGE: Record<PipelineId, string> = { service: "assigned", sales: "consult", fn: "agreed", ervk: "assigned" };
 
 /** Этап по старому статусу: новая — первый этап, выполнена — последний, в работе — второй. */
 export function stageFromStatus(p: PipelineId, status: string): string {

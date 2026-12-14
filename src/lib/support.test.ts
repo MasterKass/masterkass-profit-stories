@@ -16,6 +16,6 @@ describe("Первичное обращение", () => {
 describe("Категории обращения", () => {
   it("новая касса попадает в продажи", () => { expect(supportDestination("new_register")).toMatchObject({ pipeline: "sales", stage: "lead" }); });
   it("неполадки попадают в сервис", () => { expect(supportDestination("malfunction")).toMatchObject({ pipeline: "service", stage: "new" }); });
-  it("ЕРПК пока направляется в сервис с отдельным названием", () => { expect(supportDestination("erpk")).toMatchObject({ pipeline: "service", stage: "new", label: "Внесение данных в ЕРПК" }); });
+  it("ЕРВК направляется в отдельную воронку", () => { expect(supportDestination("erpk")).toMatchObject({ pipeline: "ervk", stage: "new", label: "Внесение данных в ЕРВК" }); });
   it("выбор обязателен, неизвестные категории запрещены", () => { for (const category of ["", undefined, "sales"]) expect(supportSchema.safeParse({ ...form, category }).success).toBe(false); });
 });

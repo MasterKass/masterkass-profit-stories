@@ -3,7 +3,7 @@ import { requestSchema } from "./request";
 import { personalDataConsentSchema } from "./consent";
 
 export const SUPPORT_CATEGORIES = [
-  { id: "erpk", label: "Внесение данных в ЕРПК", pipeline: "service", stage: "new" },
+  { id: "erpk", label: "Внесение данных в ЕРВК", pipeline: "ervk", stage: "new" },
   { id: "new_register", label: "Новую кассу хочу", pipeline: "sales", stage: "lead" },
   { id: "malfunction", label: "Неполадки с кассой", pipeline: "service", stage: "new" },
 ] as const;

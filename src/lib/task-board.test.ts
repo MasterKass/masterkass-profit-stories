@@ -76,7 +76,16 @@ describe("доска задач", () => {
   });
 });
 
-import { aiRole, masterName, mergeMasters, PIPELINES, stageMoveText } from "./task-board";
+import { aiRole, masterName, mergeMasters, PIPELINES, stageMoveText, statusForStage } from "./task-board";
+describe("отдельная воронка ЕРВК", () => {
+  it("принимает создание задачи и закрывается только последним этапом", () => {
+    expect(newTaskSchema.parse({ title: "Внесение данных", pipeline: "ervk" }).pipeline).toBe("ervk");
+    expect(statusForStage("ervk", "new")).toBe("new");
+    expect(statusForStage("ervk", "processing")).toBe("in_progress");
+    expect(statusForStage("ervk", "done")).toBe("done");
+    expect(MASTER_HANDOFF_STAGE.ervk).toBe("assigned");
+  });
+});
 describe("ответственный мастер и история", () => {
   it("в списке мастеров Денис, а Анастасии нет", () => {
     const m = mergeMasters([{ phone: "79181234567", name: "Иван" }]);
@@ -91,7 +100,7 @@ describe("ответственный мастер и история", () => {
 
 describe("этап «Выполнено»", () => {
   it("не помечен как ведущий ИИ ни в одной воронке", () => {
-    for (const p of ["service", "sales", "fn"] as const) {
+    for (const p of ["service", "sales", "fn", "ervk"] as const) {
       const stages = PIPELINES[p].stages;
       const last = stages[stages.length - 1];
       expect(last).toBeDefined();
