@@ -566,17 +566,18 @@ body { font-family: var(--font-sans); }
 .mk-lead-form { display: grid; gap: 1.5rem; }
 .mk-field { display: grid; gap: 0.4rem; }
 .mk-support-form .mk-field-label { color: var(--mk-fg); font-size: 13px; letter-spacing: 0; text-transform: none; }
+.mk-support-form { --mk-support-focus: oklch(0.62 0.18 145); }
 .mk-support-form .mk-field input, .mk-support-form .mk-field select, .mk-support-form .mk-field textarea { width: 100%; min-width: 0; border: 1.5px solid color-mix(in oklch, var(--mk-fg) 25%, transparent); border-radius: 12px; background: var(--mk-bg); color: var(--mk-fg); padding: 13px 15px; font: inherit; font-size: 16px; outline-offset: 3px; }
 .mk-support-form .mk-field textarea { resize: vertical; }
 .mk-support-form .mk-field input::placeholder, .mk-support-form .mk-field textarea::placeholder { color: var(--mk-muted); }
-.mk-support-form .mk-field input:focus-visible, .mk-support-form .mk-field select:focus-visible, .mk-support-form .mk-field textarea:focus-visible { outline: 2px solid var(--mk-warn); border-color: var(--mk-warn); }
+.mk-support-form .mk-field input:focus, .mk-support-form .mk-field select:focus, .mk-support-form .mk-field textarea:focus { outline: 2px solid var(--mk-support-focus); border-color: var(--mk-support-focus); }
 .mk-support-form .mk-field-error { color: var(--mk-warn-ink); font-size: 14px; }
 .mk-support-submit { border: 2px solid transparent; border-radius: 14px; background: linear-gradient(var(--mk-bg), var(--mk-bg)) padding-box, var(--welcome-spectrum) border-box; color: var(--mk-fg); min-height: 54px; padding: 13px 25px; font-size: 16px; font-weight: 600; cursor: pointer; }
 .mk-support-submit:hover { background: linear-gradient(var(--mk-surface), var(--mk-surface)) padding-box, var(--welcome-spectrum) border-box; }
-.mk-support-submit:focus-visible { outline: 2px solid var(--mk-warn); outline-offset: 3px; }
+.mk-support-submit:focus-visible { outline: 2px solid var(--mk-support-focus); outline-offset: 3px; }
 .mk-support-submit:disabled { opacity: .6; cursor: wait; }
 .mk-support-file { width: 100%; text-align: left; border: 1.5px solid color-mix(in oklch, var(--mk-fg) 25%, transparent); border-radius: 12px; background: var(--mk-bg); color: var(--mk-fg); padding: 13px 15px; font: inherit; cursor: pointer; }
-.mk-support-file:focus-visible { outline: 2px solid var(--mk-warn); outline-offset: 3px; }
+.mk-support-file:focus-visible { outline: 2px solid var(--mk-support-focus); outline-offset: 3px; }
 .mk-field-label { font-size: 11px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--mk-lead-muted); }
 .mk-field input { width: 100%; background: transparent; border: 0; border-bottom: 1px solid var(--mk-lead-line); border-radius: 0; padding: 0.55rem 0 0.6rem; font: inherit; font-size: 17px; letter-spacing: -0.01em; color: var(--mk-lead-fg); outline: none; transition: border-color 220ms ease; }
 .mk-field input::placeholder { color: color-mix(in oklch, var(--mk-lead-fg) 46%, transparent); }
