@@ -72,7 +72,7 @@ export function taskClientName(t: Pick<BoardTask, "companyName" | "name" | "cont
 export const PIPELINES = {
   service: { label: "Выезды и сервис", stages: [["new", "Новая заявка"], ["assigned", "Назначен мастер"], ["visit", "Выезд / в работе"], ["works_done", "Работы выполнены"], ["closed", "Оценка и закрытие"]] },
   sales: { label: "Продажи касс", stages: [["lead", "Входящий лид"], ["consult", "Консультация"], ["trial_offer", "Предложить бесплатный период сервиса"], ["invoice", "Счёт выставлен"], ["paid", "Оплачено"], ["handed", "Фискализация"], ["service_connect", "Подключение к сервису"], ["handover_training", "Выдача и обучение"], ["review_request", "Запросить отзыв"], ["done", "Выполнено"]] },
-  fn: { label: "Забота и замена ФН", stages: [["ok", "Касса работает"], ["signal", "30 дней до конца ФН"], ["agreed", "Согласована замена"], ["replaced", "ФН обновлён"]] },
+  fn: { label: "Техобслуживание", stages: [["ok", "Касса работает"], ["signal", "30 дней до конца ФН"], ["agreed", "Согласована замена"], ["replaced", "ФН обновлён"]] },
   ervk: { label: "ЕРВК", stages: [["new", "Новая заявка"], ["assigned", "Назначен мастер"], ["processing", "Внесение данных"], ["done", "Выполнено"]] },
   fn_ofd: { label: "Замена ФН или ОФД", stages: [["new", "Новая заявка"], ["assigned", "Назначен мастер"], ["processing", "Замена / продление"], ["done", "Выполнено"]] },
   marking: { label: "Маркировка", stages: [["new", "Новая заявка"], ["assigned", "Назначен мастер"], ["processing", "Настройка маркировки"], ["done", "Выполнено"]] },
