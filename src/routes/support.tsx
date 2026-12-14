@@ -1,120 +1,80 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { Check, Keyboard, Mic, Paperclip, Plus, ArrowUp, X } from "lucide-react";
+import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
+import { useRef, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { Check, Paperclip, X } from "lucide-react";
 import { BackHome } from "@/components/back-home";
+import { PersonalDataConsent } from "@/components/personal-data-consent";
+import { supportSchema, type SupportContact } from "@/lib/support";
+import { submitSupport } from "@/lib/support.functions";
+import { attachmentError } from "@/lib/task-attachments";
 
 export const Route = createFileRoute("/support")({
-  head: () => ({
-    meta: [
-      { title: "Поддержка · Мастер Касс" },
-      { name: "description", content: "Опишите, что случилось на кассе: ИИ-помощник Мастер Касс ответит сразу, а по номеру телефона увидит ваше оборудование." },
-      { property: "og:title", content: "Поддержка · Мастер Касс" },
-      { property: "og:description", content: "ИИ-помощник по кассам 24/7: ответ сразу, точнее с учётом вашего оборудования." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
-  component: Support,
+  head: () => ({ meta: [
+    { title: "Обратиться в сервис · Мастер Касс" },
+    { name: "description", content: "Опишите проблему с кассой Эвотор, оставьте имя и телефон — передадим обращение мастеру." },
+    { property: "og:title", content: "Обратиться в сервис · Мастер Касс" },
+    { property: "og:description", content: "Короткая анкета обращения в сервис: проблема, имя и телефон для связи." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
+  ] }), component: Support,
 });
-
-type Msg = { from: "me" | "ai"; text: string };
-
 function Support() {
-  const [q, setQ] = useState("");
-  const [voice, setVoice] = useState(false);
-  const [files, setFiles] = useState<File[]>([]);
-  const [msgs, setMsgs] = useState<Msg[]>([
-    { from: "ai", text: "Здравствуйте! Опишите, что случилось на кассе, или прикрепите фото экрана с ошибкой." },
-  ]);
-  const [phone, setPhone] = useState("");
-  const [authed, setAuthed] = useState(false);
-  const field = useRef<HTMLTextAreaElement>(null);
-  const wantFocus = useRef(false);
-  const end = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!voice && wantFocus.current) { wantFocus.current = false; field.current?.focus(); }
-  }, [voice]);
-  useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [msgs]);
-
-  const send = () => {
-    const names = files.map((f) => f.name).join(", ");
-    const text = [q.trim(), names && `📎 ${names}`].filter(Boolean).join("\n");
-    if (!text) return;
-    const reply = authed
-      ? "Вижу вашу кассу и её состояние. В демо-режиме живые ответы пока не подключены, после запуска помощник разберёт ситуацию по вашему оборудованию."
-      : "В демо-режиме живые ответы пока не подключены. Укажите номер телефона ниже, чтобы ответ учитывал ваше оборудование.";
-    setMsgs((m) => [...m, { from: "me", text }, { from: "ai", text: reply }]);
-    setQ("");
-    setFiles([]);
+  const hydrated = useHydrated();
+  const send = useServerFn(submitSupport);
+  const cache = useQueryClient();
+  const mutation = useMutation({ mutationFn: send, onSuccess: (result) => { if (result.ok) void cache.invalidateQueries({ queryKey: ["tasks"] }); } });
+  const [form, setForm] = useState({ problem: "", name: "", phone: "" });
+  const [consent, setConsent] = useState(false);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState<SupportContact | null>(null);
+  const requestId = useRef("");
+  const submitting = useRef(false);
+  const onSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (submitting.current || sent) return;
+    requestId.current ||= crypto.randomUUID();
+    const parsed = supportSchema.safeParse({ ...form, consent, requestId: requestId.current });
+    if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Проверьте поля анкеты"); return; }
+    const data = new FormData();
+    Object.entries(parsed.data).forEach(([key, value]) => data.set(key, String(value)));
+    if (photo) data.set("photo", photo);
+    submitting.current = true; setError("");
+    try {
+      const result = await mutation.mutateAsync({ data });
+      if (result.ok) setSent({ name: parsed.data.name, phone: parsed.data.phone });
+      else setError(result.error);
+    } catch { setError("Не удалось отправить обращение. Проверьте поля, фото и интернет и попробуйте снова."); }
+    finally { submitting.current = false; }
   };
-
-  const digits = phone.replace(/\D/g, "");
-
-  return (
-    <main className="mk-page mk-cab min-h-screen">
-      <BackHome />
-      <div className="mx-auto max-w-3xl px-5 pb-20 pt-24">
-        <h1 className="text-3xl font-bold tracking-tight md:text-4xl">Обратиться в поддержку</h1>
-
-        <section className="mk-card mk-csh-ai mk-sup-chat" aria-label="Диалог с ИИ-помощником">
-          <div className="mk-sup-log" aria-live="polite">
-            {msgs.map((m, i) => (
-              <p key={i} className={m.from === "me" ? "mk-sup-me" : "mk-sup-ai"}>{m.text}</p>
-            ))}
-            <div ref={end} />
-          </div>
-
-          <form className="mk-csh-box" onSubmit={(e) => { e.preventDefault(); send(); }}>
-            {voice ? (
-              <div className="mk-csh-voice">
-                <span className="mk-wave flex h-5 items-center gap-1" aria-hidden="true">
-                  {Array.from({ length: 14 }).map((_, i) => <span key={i} style={{ animationDelay: `${i * 70}ms` }} />)}
-                </span>
-                <span>Голосовой режим скоро заработает</span>
-              </div>
-            ) : (
-              <textarea ref={field} value={q} onChange={(e) => setQ(e.target.value)} rows={2} placeholder="Опишите, что случилось на кассе" aria-label="Вопрос ИИ-помощнику"
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
-            )}
-            {files.length > 0 && (
-              <ul className="mk-csh-files">
-                {files.map((f, i) => (
-                  <li key={f.name + i}><Paperclip size={13} aria-hidden="true" /><span>{f.name}</span>
-                    <button type="button" aria-label={`Убрать ${f.name}`} onClick={() => setFiles(files.filter((_, j) => j !== i))}><X size={13} aria-hidden="true" /></button></li>
-                ))}
-              </ul>
-            )}
-            <div className="mk-csh-bar">
-              <label className="mk-csh-ibtn" aria-label="Прикрепить фото или файл">
-                <Plus size={22} aria-hidden="true" />
-                <input type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv" className="sr-only" onChange={(e) => { setFiles([...files, ...Array.from(e.target.files ?? [])]); e.target.value = ""; }} />
-              </label>
-              <span className="flex-1" />
-              <button type="button" onClick={() => { wantFocus.current = true; setVoice(false); }} aria-label="Ввести текстом" className={`mk-csh-ibtn ${voice ? "opacity-50" : ""}`}><Keyboard size={20} aria-hidden="true" /></button>
-              <button type="button" onClick={() => setVoice(true)} aria-label="Спросить голосом" className={`mk-csh-ibtn ${voice ? "" : "opacity-60"}`}><Mic size={22} aria-hidden="true" /></button>
-              <button type="submit" aria-label="Отправить" className="ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--mk-fg)] text-[var(--mk-bg)] transition hover:opacity-85"><ArrowUp size={20} aria-hidden="true" /></button>
-            </div>
-          </form>
-        </section>
-
-        <section className="mk-card mk-sup-auth" aria-label="Авторизация по номеру телефона">
-          {authed ? (
-            <p className="mk-csh-sent"><Check size={16} aria-hidden="true" />Номер подтверждён. Помощник видит ваше оборудование.</p>
-          ) : (
-            <form onSubmit={(e) => { e.preventDefault(); if (digits.length >= 11) setAuthed(true); }}>
-              <label htmlFor="sup-phone" className="font-semibold">Введите номер телефона для авторизации</label>
-              <p className="mk-cab-muted mt-1">Это поможет нам увидеть ваше оборудование, его состояние и сделать ответ более точным.</p>
-              <div className="mk-sup-row">
-                <input id="sup-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+7 900 000-00-00" value={phone} onChange={(e) => setPhone(e.target.value)} />
-                <button type="submit" disabled={digits.length < 11}>Войти</button>
-              </div>
-            </form>
-          )}
-        </section>
-
-        <p className="mk-cab-muted mt-6">Демо-режим: ответы помощника примерные.</p>
-      </div>
-    </main>
-  );
+  return <main className="mk-page min-h-screen">
+    <BackHome />
+    <div className="mx-auto max-w-2xl px-5 pb-20 pt-24">
+      <h1 className="mb-2 text-3xl font-semibold">Обратиться в сервис</h1>
+      <p className="mb-8 opacity-75">Расскажите, что случилось с кассой Эвотор. Передадим обращение мастеру, чтобы он связался с вами.</p>
+      {sent ? <div className="mk-card mk-acc-block" role="status">
+        <p className="flex items-center gap-2 text-lg font-medium"><Check size={20} aria-hidden="true" />Обращение отправлено</p>
+        <p className="mt-3">Мы получили ваше обращение. Мастер свяжется с вами по указанному телефону.</p>
+        <p className="mt-5 opacity-75">Чтобы мастер знал вашу компанию, кассы и подключённые сервисы, заполните карточку клиента. Это можно сделать позже.</p>
+        <Link to="/client-register" state={{ supportContact: sent }} className="mk-onb-btn mt-5">Заполнить карточку клиента</Link>
+      </div> : <form onSubmit={onSubmit} noValidate className="mk-card mk-acc-block">
+        <div className="grid gap-5">
+          <label className="mk-field"><span className="mk-field-label">Опишите свою проблему</span><textarea rows={5} maxLength={2000} value={form.problem} placeholder="Например, касса не печатает чек. Что произошло и что показывает экран?" onChange={(e) => setForm({ ...form, problem: e.target.value })} /></label>
+          <label className="mk-field"><span className="mk-field-label">Ваше имя</span><input autoComplete="name" maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+          <label className="mk-field"><span className="mk-field-label">Телефон для связи</span><input type="tel" inputMode="tel" autoComplete="tel" maxLength={24} placeholder="+7 900 000-00-00" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
+          <label className="mk-field"><span className="mk-field-label flex items-center gap-2"><Paperclip size={16} />Фото ошибки (необязательно)</span><input aria-label="Фото ошибки (необязательно)" type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.heic,.heif" onChange={(e) => {
+            const file = e.target.files?.[0]; e.target.value = "";
+            if (!file) return;
+            const issue = attachmentError(file.name, file.size);
+            if (issue) { setError(issue); return; }
+            setPhoto(file); setError("");
+          }} /><span className="text-sm opacity-65">Одно фото, до 5 МБ. Его увидит только сотрудник сервиса.</span></label>
+          {photo && <div className="flex min-w-0 items-center gap-2 text-sm"><span className="min-w-0 break-all">{photo.name}</span><button type="button" aria-label="Убрать фото" onClick={() => setPhoto(null)}><X size={18} /></button></div>}
+          <PersonalDataConsent id="support-consent" checked={consent} onChange={(checked) => { setConsent(checked); setError(""); }} />
+          {error && <p className="mk-field-error" role="alert">{error}</p>}
+          <button type="submit" className="mk-onb-btn justify-self-start" disabled={!hydrated || mutation.isPending}>{mutation.isPending ? "Отправляем…" : "Отправить обращение"}</button>
+        </div>
+      </form>}
+    </div>
+  </main>;
 }

@@ -75,6 +75,9 @@ CREATE TABLE IF NOT EXISTS mk_tasks (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS mk_tasks_created_idx ON mk_tasks (created_at DESC);
+ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS support_request_id uuid;
+ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS consent_at timestamptz;
+CREATE UNIQUE INDEX IF NOT EXISTS mk_tasks_support_request_idx ON mk_tasks(support_request_id);
 ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS assignee_phone text;
 ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS created_by_phone text;
 ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS address text;

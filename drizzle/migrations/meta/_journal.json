@@ -85,6 +85,13 @@
       "when": 1797259928760,
       "tag": "0011_create_self_registered_client_cards",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797261002181,
+      "tag": "0012_service_intake_queue",
+      "breakpoints": true
     }
   ]
 }

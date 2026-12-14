@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ query: vi.fn(), log: vi.fn() }));
-vi.mock("./staff-db.server", () => ({ local: async () => Object.assign(mocks.query, { begin: (fn: (tx: unknown) => unknown) => fn(mocks.query) }) }));
+vi.mock("./staff-db.server", () => ({ usesLocalDb: () => true, local: async () => Object.assign(mocks.query, { begin: (fn: (tx: unknown) => unknown) => fn(mocks.query) }) }));
 vi.mock("./task-board.server", () => ({ logEvent: mocks.log }));
 import { deleteTaskFile, listTaskFiles, readTaskFile, saveTaskFile } from "./task-attachments.server";
 const id = "bc2b36f0-2b80-4faf-b5eb-cc2a8f0ea43b";

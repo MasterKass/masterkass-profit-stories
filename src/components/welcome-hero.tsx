@@ -36,7 +36,7 @@ export function WelcomeHero() {
         <h1 id="welcome-title">Добро пожаловать в&nbsp;кассовый сервис</h1>
         <p>Заботимся о&nbsp;технологиях, пока вы заботитесь о&nbsp;клиентах</p>
         <Button asChild className="welcome-contact">
-          <Link to="/support"><MessageCircle />Обратиться в поддержку<ArrowUpRight /></Link>
+          <Link to="/support"><MessageCircle />Обратиться в сервис<ArrowUpRight /></Link>
         </Button>
       </div>
       <div className="team-scene" aria-label="Команда Мастер Касс и наши клиенты">

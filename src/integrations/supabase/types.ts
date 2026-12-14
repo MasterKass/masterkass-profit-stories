@@ -465,6 +465,123 @@ export type Database = {
         }
         Relationships: []
       }
+      mk_task_events: {
+        Row: {
+          at: string
+          by_name: string | null
+          by_phone: string | null
+          id: number
+          task_id: number
+          text: string
+        }
+        Insert: {
+          at?: string
+          by_name?: string | null
+          by_phone?: string | null
+          id?: number
+          task_id: number
+          text: string
+        }
+        Update: {
+          at?: string
+          by_name?: string | null
+          by_phone?: string | null
+          id?: number
+          task_id?: number
+          text?: string
+        }
+        Relationships: []
+      }
+      mk_tasks: {
+        Row: {
+          address: string | null
+          amount: number | null
+          assignee_phone: string | null
+          company_id: number | null
+          consent_at: string | null
+          contact_id: number | null
+          created_at: string
+          created_by_phone: string | null
+          deadline: string | null
+          description: string | null
+          done_at: string | null
+          done_note: string | null
+          email: string | null
+          id: number
+          inn: string | null
+          kind: string
+          name: string | null
+          next_action: string | null
+          next_at: string | null
+          phone: string | null
+          pipeline: string | null
+          source: string
+          stage: string | null
+          status: string
+          support_request_id: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          amount?: number | null
+          assignee_phone?: string | null
+          company_id?: number | null
+          consent_at?: string | null
+          contact_id?: number | null
+          created_at?: string
+          created_by_phone?: string | null
+          deadline?: string | null
+          description?: string | null
+          done_at?: string | null
+          done_note?: string | null
+          email?: string | null
+          id?: number
+          inn?: string | null
+          kind: string
+          name?: string | null
+          next_action?: string | null
+          next_at?: string | null
+          phone?: string | null
+          pipeline?: string | null
+          source: string
+          stage?: string | null
+          status?: string
+          support_request_id?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          amount?: number | null
+          assignee_phone?: string | null
+          company_id?: number | null
+          consent_at?: string | null
+          contact_id?: number | null
+          created_at?: string
+          created_by_phone?: string | null
+          deadline?: string | null
+          description?: string | null
+          done_at?: string | null
+          done_note?: string | null
+          email?: string | null
+          id?: number
+          inn?: string | null
+          kind?: string
+          name?: string | null
+          next_action?: string | null
+          next_at?: string | null
+          phone?: string | null
+          pipeline?: string | null
+          source?: string
+          stage?: string | null
+          status?: string
+          support_request_id?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -496,6 +613,19 @@ export type Database = {
       mk_register_engineer: {
         Args: { p_created_by_phone: string; p_name: string; p_phone: string }
         Returns: undefined
+      }
+      mk_submit_support: {
+        Args: {
+          p_assignee: string
+          p_name: string
+          p_phone: string
+          p_photo_base64?: string
+          p_photo_mime?: string
+          p_photo_name?: string
+          p_problem: string
+          p_request: string
+        }
+        Returns: number
       }
     }
     Enums: {

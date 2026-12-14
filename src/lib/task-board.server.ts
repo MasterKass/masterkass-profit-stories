@@ -5,6 +5,8 @@ import { canonPhone, initialTaskMaster, masterName, mergeMasters, stageMoveText,
 import { contactPhoneKey, defaultPipeline, hasStage, isPipeline, stageFromStatus, statusForStage, type BoardTask, type PipelineId, type TaskStatus } from "./task-board";
 import { clientWork, type ClientWork } from "./client-work";
 
+const cloud = async () => (await import("@/integrations/supabase/client.server")).supabaseAdmin;
+
 const map = (r: Record<string, unknown>): BoardTask => {
   const kind = String(r["kind"]), source = String(r["source"]), status = String(r["status"]);
   const rawP = (r["pipeline"] as string) ?? "";
@@ -30,7 +32,13 @@ const map = (r: Record<string, unknown>): BoardTask => {
 
 /** Владелец видит все задачи; мастер — свои и общие (не взятые никем). */
 export async function listBoard(phone: string, all: boolean): Promise<BoardTask[] | null> {
-  if (!usesLocalDb()) return null;
+  if (!usesLocalDb()) {
+    let query = (await cloud()).from("mk_tasks").select("*").gte("created_at", new Date(Date.now() - 120 * 86400000).toISOString());
+    if (!all) query = query.or(`assignee_phone.is.null,assignee_phone.eq.${canonPhone(phone)}`);
+    const { data, error } = await query.order("created_at", { ascending: false }).limit(300);
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((r) => map(r));
+  }
   const sql = await local();
   const rows = all
     ? await sql`SELECT t.*, ct.name AS contact_name, ct.phone AS contact_phone, co.name AS company_name, co.inn AS company_inn FROM mk_tasks t LEFT JOIN mk_crm_contacts ct ON ct.id = t.contact_id LEFT JOIN mk_crm_companies co ON co.id = t.company_id WHERE t.created_at > now() - interval '120 days' ORDER BY t.created_at DESC LIMIT 300`
@@ -70,7 +78,11 @@ export async function createOwnTask(t: { title: string; description?: string | u
 }
 
 export async function getTask(id: string): Promise<BoardTask | null> {
-  if (!usesLocalDb()) return null;
+  if (!usesLocalDb()) {
+    const { data, error } = await (await cloud()).from("mk_tasks").select("*").eq("id", Number(id)).maybeSingle();
+    if (error) throw new Error(error.message);
+    return data ? map(data) : null;
+  }
   const sql = await local();
   const [r] = await sql`SELECT t.*, ct.name AS contact_name, ct.phone AS contact_phone, co.name AS company_name, co.inn AS company_inn FROM mk_tasks t LEFT JOIN mk_crm_contacts ct ON ct.id = t.contact_id LEFT JOIN mk_crm_companies co ON co.id = t.company_id WHERE t.id = ${id}`;
   return r ? map(r as Record<string, unknown>) : null;
@@ -101,6 +113,13 @@ export async function setStatus(id: string, to: TaskStatus, by: string, note?: s
 
 /** Перенос заявки на этап воронки; статус для истории работ выводится из этапа. */
 export async function setStage(id: string, pipeline: PipelineId, stage: string, by: string, note: string | undefined, from: string, claim: boolean): Promise<boolean> {
+  if (!usesLocalDb()) {
+    const to = statusForStage(pipeline, stage);
+    const { data, error } = await (await cloud()).from("mk_tasks").update({ pipeline, stage, status: to, updated_at: new Date().toISOString(), done_at: to === "done" ? new Date().toISOString() : null, ...(note ? { done_note: note } : {}) }).eq("id", Number(id)).select("id");
+    if (error) throw new Error(error.message);
+    if (data?.length) await logEvent(id, by, `${stageMoveText(pipeline, from, stage)}${note ? `. ${note}` : ""}`);
+    return !!data?.length;
+  }
   const sql = await local();
   const to = statusForStage(pipeline, stage);
   const rows = await sql`
@@ -120,6 +139,11 @@ export async function setStage(id: string, pipeline: PipelineId, stage: string, 
 }
 
 export async function setNextAction(id: string, action: string, at: string): Promise<boolean> {
+  if (!usesLocalDb()) {
+    const { data, error } = await (await cloud()).from("mk_tasks").update({ next_action: action, next_at: at, updated_at: new Date().toISOString() }).eq("id", Number(id)).select("id");
+    if (error) throw new Error(error.message);
+    return !!data?.length;
+  }
   const sql = await local();
   const rows = await sql`UPDATE mk_tasks SET next_action = ${action}, next_at = ${at}, updated_at = now() WHERE id = ${id} RETURNING id`;
   return rows.length > 0;
@@ -132,6 +156,12 @@ export async function listMasters(): Promise<Master[]> {
 }
 
 export async function setAssignee(id: string, phone: string, by: string, masters: Master[]): Promise<boolean> {
+  if (!usesLocalDb()) {
+    const { data, error } = await (await cloud()).from("mk_tasks").update({ assignee_phone: canonPhone(phone), updated_at: new Date().toISOString() }).eq("id", Number(id)).select("id");
+    if (error) throw new Error(error.message);
+    if (data?.length) await logEvent(id, by, `Ответственный: ${masterName(masters, phone)}`);
+    return !!data?.length;
+  }
   const sql = await local();
   const rows = await sql`UPDATE mk_tasks SET assignee_phone = ${canonPhone(phone)}, updated_at = now() WHERE id = ${id} RETURNING id`;
   if (rows.length > 0) await logEvent(id, by, `Ответственный: ${masterName(masters, phone)}`);
@@ -141,6 +171,12 @@ export async function setAssignee(id: string, phone: string, by: string, masters
 /** История задачи: кто и когда создал, назначил, перенёс. Сбой записи не мешает самому действию. */
 export async function logEvent(id: string, by: string, text: string): Promise<void> {
   try {
+    if (!usesLocalDb()) {
+      const name = await getDisplayName(by).catch(() => null);
+      const { error } = await (await cloud()).from("mk_task_events").insert({ task_id: Number(id), by_phone: by, by_name: name, text });
+      if (error) throw new Error(error.message);
+      return;
+    }
     const sql = await local();
     const name = await getDisplayName(by).catch(() => null);
     await sql`INSERT INTO mk_task_events (task_id, by_phone, by_name, text) VALUES (${id}, ${by}, ${name}, ${text})`;
@@ -148,6 +184,11 @@ export async function logEvent(id: string, by: string, text: string): Promise<vo
 }
 
 export async function listEvents(id: string): Promise<TaskEvent[]> {
+  if (!usesLocalDb()) {
+    const { data, error } = await (await cloud()).from("mk_task_events").select("at,by_name,by_phone,text").eq("task_id", Number(id)).order("at", { ascending: false }).limit(100);
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((r) => ({ at: new Date(r.at).toISOString(), by: r.by_name ?? r.by_phone, text: r.text }));
+  }
   const sql = await local();
   const rows = await sql<{ at: string; by_name: string | null; by_phone: string | null; text: string }[]>`SELECT at, by_name, by_phone, text FROM mk_task_events WHERE task_id = ${id} ORDER BY at DESC LIMIT 100`;
   return rows.map((r) => ({ at: new Date(r.at).toISOString(), by: r.by_name ?? r.by_phone, text: r.text }));

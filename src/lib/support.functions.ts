@@ -1,0 +1,29 @@
+import { createServerFn } from "@tanstack/react-start";
+import { setResponseHeader } from "@tanstack/react-start/server";
+import { supportSchema } from "./support";
+import { attachmentError, attachmentMime } from "./task-attachments";
+
+export const submitSupport = createServerFn({ method: "POST" }).inputValidator(async (input: FormData) => {
+  if (!(input instanceof FormData)) throw new Error("Проверьте форму обращения.");
+  const data = supportSchema.parse({ requestId: input.get("requestId"), name: input.get("name"), phone: input.get("phone"), problem: input.get("problem"), consent: input.get("consent") === "true" });
+  const file = input.get("photo");
+  if (file == null) return { data };
+  if (!(file instanceof File)) throw new Error("Выберите фото.");
+  const error = attachmentError(file.name, file.size);
+  if (error) throw new Error(error);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const mime = attachmentMime(file.name, bytes);
+  if (!mime?.startsWith("image/")) throw new Error("Прикрепите фото JPG, PNG, WebP, GIF или HEIC.");
+  return { data, photo: { name: file.name, mime, bytes } };
+}).handler(async ({ data }) => {
+  setResponseHeader("Cache-Control", "no-store");
+  try {
+    const { saveSupport } = await import("./support.server");
+    const id = await saveSupport(data.data, "photo" in data ? data.photo : undefined);
+    return { ok: true as const, id };
+  } catch (error) {
+    return { ok: false as const, error: error instanceof Error && error.message.includes("support_rate_limit")
+      ? "Вы уже отправили несколько обращений. Попробуйте через час."
+      : "Не удалось сохранить обращение. Проверьте связь и попробуйте снова." };
+  }
+});

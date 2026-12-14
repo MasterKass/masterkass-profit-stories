@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, useLocation } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, Plus, X } from "lucide-react";
 import { BackHome } from "@/components/back-home";
@@ -26,7 +26,13 @@ const emptyReg = (): Reg => ({ model: "Эвотор 6", serial: "", place: "" })
 
 function ClientRegister() {
   const submit = useServerFn(submitClientCard);
+  const contact = useLocation({ select: (location) => location.state.supportContact });
   const [f, setF] = useState({ companyName: "", inn: "", address: "", contactName: "", phone: "", email: "", note: "" });
+  useEffect(() => {
+    if (contact && typeof contact.name === "string" && typeof contact.phone === "string") {
+      setF((prev) => ({ ...prev, contactName: contact.name.slice(0, 100), phone: contact.phone.slice(0, 24) }));
+    }
+  }, [contact]);
   const [regs, setRegs] = useState<Reg[]>([emptyReg()]);
   const [services, setServices] = useState<string[]>([]);
   const [consent, setConsent] = useState(false);

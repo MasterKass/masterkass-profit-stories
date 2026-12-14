@@ -10,3 +10,5 @@
 - Client cards: self-registered company/contact/Evotor registers/services in mk_client_cards (client-cards*.ts, form /client-register); public submit validated by clientCardSchema, list staff-only; Selectel uses local(), drafts use Cloud, never server memory.
 - Client numbers derive from durable card IDs plus an offset, never list position; search before limiting records. Engineer loader and client-cards.query.ts share URL-based query options to keep reload and navigation consistent.
 - Legacy CRM contacts/companies stay nested separately from self-registered clients, because existing records do not prove consent.
+
+- Public support intake uses support.functions.ts validation and transactional support.server.ts persistence with a durable submission UUID; contact prefill uses navigation state, never URL parameters, to avoid leaking personal data.
