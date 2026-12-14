@@ -35,7 +35,7 @@ describe("Сохранение обращения", () => {
   });
 });
 
-it.each([ ["new_register", "sales", "lead", "Новую кассу хочу"], ["malfunction", "service", "new", "Неполадки с кассой"], ["erpk", "ervk", "new", "Внесение данных в ЕРВК"]] as const)("сохраняет направление %s на Selectel и в Cloud", async (category, pipeline, stage, label) => {
+it.each([ ["new_register", "sales", "lead", "Купить новую кассу"], ["malfunction", "service", "new", "Неполадки с кассой"], ["erpk", "ervk", "new", "Внесение данных в ЕРВК"]] as const)("сохраняет направление %s на Selectel и в Cloud", async (category, pipeline, stage, label) => {
   mocks.query.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ n: 0 }]).mockResolvedValueOnce([{ id: 42 }]).mockResolvedValue([]);
   await saveSupport({ ...form, category });
   expect(mocks.query.mock.calls[3]?.slice(1)).toEqual(expect.arrayContaining([pipeline, stage, `${label}: ${form.problem}`]));

@@ -5,8 +5,8 @@ describe("Первичное обращение", () => {
   it("требует отдельное явное согласие", () => {
     for (const consent of [false, undefined, "true"]) expect(supportSchema.safeParse({ ...form, consent }).success).toBe(false);
   });
-  it("требует имя, телефон и описание проблемы", () => {
-    for (const patch of [{ name: "" }, { phone: "123" }, { problem: "" }, { problem: "a".repeat(2001) }]) expect(supportSchema.safeParse({ ...form, ...patch }).success).toBe(false);
+  it("требует имя и телефон, ограничивает старое текстовое описание", () => {
+    for (const patch of [{ name: "" }, { phone: "123" }, { problem: "a".repeat(2001) }]) expect(supportSchema.safeParse({ ...form, ...patch }).success).toBe(false);
   });
   it("нормализует контакты без обязательной почты или реквизитов компании", () => {
     expect(supportSchema.parse(form)).toMatchObject({ name: "Анна", phone: "+79005551234", problem: "Не печатает чек" });
@@ -14,6 +14,10 @@ describe("Первичное обращение", () => {
 });
 
 describe("Категории обращения", () => {
+  it.each(["malfunction", "new_register", "erpk"] as const)("отправляет %s без подробностей", (category) => {
+    expect(supportSchema.parse({ ...form, category, problem: undefined }).problem).toBe(supportDestination(category).label);
+    expect(supportSchema.parse({ ...form, category, problem: "" }).problem).toBe(supportDestination(category).label);
+  });
   it("новая касса попадает в продажи", () => { expect(supportDestination("new_register")).toMatchObject({ pipeline: "sales", stage: "lead" }); });
   it("неполадки попадают в сервис", () => { expect(supportDestination("malfunction")).toMatchObject({ pipeline: "service", stage: "new" }); });
   it("ЕРВК направляется в отдельную воронку", () => { expect(supportDestination("erpk")).toMatchObject({ pipeline: "ervk", stage: "new", label: "Внесение данных в ЕРВК" }); });

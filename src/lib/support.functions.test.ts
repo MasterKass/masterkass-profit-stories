@@ -16,6 +16,11 @@ const make = (consent = "true") => {
 };
 beforeEach(() => { vi.clearAllMocks(); mocks.save.mockResolvedValue("42"); });
 describe("Публичная отправка в сервис", () => {
+  it("принимает короткую анкету без текстовых подробностей", async () => {
+    const data = make(); data.delete("problem"); data.set("category", "new_register");
+    expect(await submitSupport({ data })).toEqual({ ok: true, id: "42" });
+    expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({ category: "new_register", problem: "Купить новую кассу" }), undefined);
+  });
   it("проверяет согласие на сервере до сохранения", async () => {
     await expect(submitSupport({ data: make("false") })).rejects.toThrow();
     expect(mocks.save).not.toHaveBeenCalled();

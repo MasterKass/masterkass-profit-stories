@@ -12,7 +12,7 @@ import { attachmentError } from "@/lib/task-attachments";
 export const Route = createFileRoute("/support")({
   head: () => ({ meta: [
     { title: "Обратиться в сервис · Мастер Касс" },
-    { name: "description", content: "Выберите вид обращения, опишите проблему с кассой и оставьте имя и телефон — передадим обращение мастеру." },
+    { name: "description", content: "Выберите вид обращения и оставьте имя и телефон — передадим обращение мастеру." },
     { property: "og:title", content: "Обратиться в сервис · Мастер Касс" },
     { property: "og:description", content: "Короткая анкета обращения в сервис: проблема, имя и телефон для связи." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
@@ -23,7 +23,7 @@ function Support() {
   const send = useServerFn(submitSupport);
   const cache = useQueryClient();
   const mutation = useMutation({ mutationFn: send, onSuccess: (result) => { if (result.ok) void cache.invalidateQueries({ queryKey: ["tasks"] }); } });
-  const [form, setForm] = useState({ category: "", problem: "", name: "", phone: "" });
+  const [form, setForm] = useState({ category: "", name: "", phone: "" });
   const [consent, setConsent] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
   const [error, setError] = useState("");
@@ -60,7 +60,6 @@ function Support() {
       </div> : <form onSubmit={onSubmit} noValidate className="mk-card mk-acc-block mk-support-form">
         <div className="grid gap-5">
           <label className="mk-field"><span className="mk-field-label">Опишите свою проблему</span><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option value="" disabled>Выберите вид обращения</option>{SUPPORT_CATEGORIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-          <label className="mk-field"><span className="mk-field-label">Подробности обращения</span><textarea rows={4} maxLength={2000} value={form.problem} placeholder="Расскажите подробнее, какая помощь вам нужна" onChange={(e) => setForm({ ...form, problem: e.target.value })} /></label>
           <label className="mk-field"><span className="mk-field-label">Ваше имя</span><input autoComplete="name" placeholder="Введите ваше имя" maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
           <label className="mk-field"><span className="mk-field-label">Телефон для связи</span><input type="tel" inputMode="tel" autoComplete="tel" maxLength={24} placeholder="+7 900 000-00-00" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
           <label className="mk-field"><span className="mk-field-label flex items-center gap-2"><Paperclip size={16} />Фото ошибки (необязательно)</span><input aria-label="Фото ошибки (необязательно)" type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.heic,.heif" onChange={(e) => {
