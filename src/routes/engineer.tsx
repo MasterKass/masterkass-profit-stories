@@ -5,8 +5,8 @@ import { Activity, RefreshCw, AlertTriangle, BookOpen, Check, Cpu, History, Phon
 import { BackHome, LogoutButton } from "@/components/back-home";
 import { ConnectPoint } from "@/components/connect-point";
 import { TaskBoard } from "@/components/task-board";
-import { CrmDirectory } from "@/components/crm-directory";
 import { ClientCardsList } from "@/components/client-cards-list";
+import { clientCardsOptions } from "@/lib/client-cards.query";
 import { ReregPanel, type RegCase } from "@/components/rereg-panel";
 import { OfdWatchPanel } from "@/components/ofd-watch-panel";
 import type { ShiftCheck } from "@/lib/reconciliation";
@@ -15,12 +15,18 @@ import { QuarantinePanel } from "@/components/quarantine-panel";
 import { quarantineSummary, type QuarantineCheck } from "@/lib/quarantine";
 
 export const Route = createFileRoute("/engineer")({
+  validateSearch: (search: Record<string, unknown>): { clientSearch?: string } =>
+    typeof search["clientSearch"] === "string" && search["clientSearch"] ? { clientSearch: search["clientSearch"] } : {},
+  loaderDeps: ({ search }) => ({ q: search.clientSearch ?? "" }),
   // Проверка входа идёт в браузере: в предпросмотре Lovable ключ входа есть только там (заголовок X-MK-Session).
   ssr: false,
   beforeLoad: async () => {
     const session = await getMySession();
     if (!session || (session.role !== "engineer" && session.role !== "owner")) throw redirect({ to: "/login" });
   },
+  loader: ({ context, deps }) => context.queryClient.ensureQueryData(clientCardsOptions(deps.q.slice(0, 200))),
+  errorComponent: () => <p role="alert">Не удалось открыть кабинет. Обновите страницу и попробуйте снова.</p>,
+  notFoundComponent: () => <p>Кабинет не найден.</p>,
   head: () => ({
     meta: [
       { title: "Кабинет мастера · Мастер Касс" },
@@ -174,7 +180,6 @@ function Engineer() {
         </header>
 
         <TaskBoard notifySlot={notifySlot} />
-        <CrmDirectory />
         <ClientCardsList />
 
         <ConnectPoint />

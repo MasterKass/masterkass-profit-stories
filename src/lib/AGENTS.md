@@ -7,4 +7,6 @@
 - CRM push uses a messaging-only worker, session-owned subscriptions, provider allowlisting and leased delivery keys; Selectel setup preserves VAPID keys and a minute tick delivers while tabs are closed.
 - Task files: bounded PostgreSQL binary storage on Selectel, private session/task-scoped functions; preview uploads remain explicitly local so no staff files go to public storage.
 - Master AI assistant: task-ai.functions.ts proposes a plan validated by parseAiPlan (task-ai.ts); it is applied only after the master confirms, via the same task actions, so history is always logged.
-- Client cards: self-registered company/contact/Evotor registers/services in mk_client_cards (client-cards*.ts, form /client-register); public submit validated by clientCardSchema, list staff-only; preview keeps them in memory.
+- Client cards: self-registered company/contact/Evotor registers/services in mk_client_cards (client-cards*.ts, form /client-register); public submit validated by clientCardSchema, list staff-only; Selectel uses local(), drafts use Cloud, never server memory.
+- Client numbers derive from durable card IDs plus an offset, never list position; search before limiting records. Engineer loader and client-cards.query.ts share URL-based query options to keep reload and navigation consistent.
+- Legacy CRM contacts/companies stay nested separately from self-registered clients, because existing records do not prove consent.

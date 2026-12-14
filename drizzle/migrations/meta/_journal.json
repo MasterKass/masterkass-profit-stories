@@ -78,6 +78,13 @@
       "when": 1796938735074,
       "tag": "0010_task_attachments",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797259928760,
+      "tag": "0011_create_self_registered_client_cards",
+      "breakpoints": true
     }
   ]
 }

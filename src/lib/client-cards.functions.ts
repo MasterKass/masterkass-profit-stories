@@ -3,6 +3,7 @@ import { setResponseHeader } from "@tanstack/react-start/server";
 import { readSession } from "./session.server";
 import { clientCardSchema } from "./client-cards";
 import { listClientCards, saveClientCard } from "./client-cards.server";
+import { z } from "zod";
 
 /** Клиент сам добавляет себя в базу: вход не нужен, данные проверяются схемой. */
 export const submitClientCard = createServerFn({ method: "POST" })
@@ -13,10 +14,12 @@ export const submitClientCard = createServerFn({ method: "POST" })
   });
 
 /** Список карточек — только мастеру и «Хозяину». */
-export const clientCards = createServerFn({ method: "POST" }).handler(async () => {
+export const clientCards = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ q: z.string().max(200).optional() }).parse(d))
+  .handler(async ({ data }) => {
   setResponseHeader("Cache-Control", "no-store");
   const s = await readSession();
   if (!s || (s.role !== "engineer" && s.role !== "owner")) return { ok: false as const, error: "Карточки доступны только мастеру или «Хозяину»." };
-  try { return { ok: true as const, cards: await listClientCards() }; }
+  try { return { ok: true as const, cards: await listClientCards(data.q) }; }
   catch (e) { console.error("client cards", (e as Error).message); return { ok: false as const, error: "Не удалось загрузить карточки." }; }
 });

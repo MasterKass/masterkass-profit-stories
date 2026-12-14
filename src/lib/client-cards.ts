@@ -46,3 +46,18 @@ export type ClientCard = Omit<ClientCardData, "consent" | "inn" | "address" | "e
 };
 
 export const serviceLabel = (id: string) => CLIENT_SERVICES.find((s) => s.id === id)?.label ?? id;
+
+/** Stable public number, independent of list order, filtering and deletions. */
+export const clientNumber = (id: string) => (BigInt(id) + 1000n).toString();
+
+export function clientSearchKeys(q = "") {
+  const text = q.trim().toLocaleLowerCase("ru-RU");
+  return { text, digits: normDigits(text), number: text.replace(/^№\s*/, "") };
+}
+
+export function matchesClientCard(c: ClientCard, q = "") {
+  const { text, digits, number } = clientSearchKeys(q);
+  return !text || clientNumber(c.id) === number ||
+    [c.companyName, c.contactName].some((v) => v.toLocaleLowerCase("ru-RU").includes(text)) ||
+    (!!digits && c.phone.includes(digits));
+}
