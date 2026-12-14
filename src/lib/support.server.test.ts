@@ -3,7 +3,7 @@ const mocks = vi.hoisted(() => ({ query: vi.fn(), rpc: vi.fn(), local: true }));
 vi.mock("./staff-db.server", () => ({ usesLocalDb: () => mocks.local, local: async () => ({ begin: (fn: (tx: unknown) => unknown) => fn(mocks.query) }) }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { rpc: mocks.rpc } }));
 import { saveSupport } from "./support.server";
-const form = { requestId: "879e2ff4-6b6f-4dbd-af67-e5f334c41bf7", name: "Анна", phone: "+79005551234", problem: "Не печатает чек", consent: true as const };
+const form = { requestId: "879e2ff4-6b6f-4dbd-af67-e5f334c41bf7", name: "Анна", phone: "+79005551234", category: "malfunction" as const, problem: "Не печатает чек", consent: true as const };
 beforeEach(() => { vi.clearAllMocks(); mocks.local = true; });
 describe("Сохранение обращения", () => {
   it("повторная отправка возвращает ту же задачу без второй записи", async () => {
@@ -29,8 +29,17 @@ describe("Сохранение обращения", () => {
   it("черновик использует постоянное хранилище, а не фиктивный успех", async () => {
     mocks.local = false; mocks.rpc.mockResolvedValue({ data: 42, error: null });
     expect(await saveSupport(form)).toBe("42");
-    expect(mocks.rpc).toHaveBeenCalledWith("mk_submit_support", expect.objectContaining({ p_request: form.requestId, p_problem: form.problem, p_assignee: "+79034021777" }));
+    expect(mocks.rpc).toHaveBeenCalledWith("mk_submit_support_category", expect.objectContaining({ p_request: form.requestId, p_problem: form.problem, p_assignee: "+79034021777" }));
     mocks.rpc.mockResolvedValue({ data: null, error: { message: "offline" } });
     await expect(saveSupport(form)).rejects.toThrow("offline");
   });
+});
+
+it.each([ ["new_register", "sales", "lead", "Новую кассу хочу"], ["malfunction", "service", "new", "Неполадки с кассой"], ["erpk", "service", "new", "Внесение данных в ЕРПК"]] as const)("сохраняет направление %s на Selectel и в Cloud", async (category, pipeline, stage, label) => {
+  mocks.query.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ n: 0 }]).mockResolvedValueOnce([{ id: 42 }]).mockResolvedValue([]);
+  await saveSupport({ ...form, category });
+  expect(mocks.query.mock.calls[3]?.slice(1)).toEqual(expect.arrayContaining([pipeline, stage, `${label}: ${form.problem}`]));
+  mocks.local = false; mocks.rpc.mockResolvedValue({ data: 42, error: null });
+  await saveSupport({ ...form, category });
+  expect(mocks.rpc).toHaveBeenCalledWith("mk_submit_support_category", expect.objectContaining({ p_category: category }));
 });

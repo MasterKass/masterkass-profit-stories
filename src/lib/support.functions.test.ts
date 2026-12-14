@@ -11,7 +11,7 @@ vi.mock("./support.server", () => ({ saveSupport: mocks.save }));
 import { submitSupport } from "./support.functions";
 const make = (consent = "true") => {
   const f = new FormData();
-  for (const [k,v] of Object.entries({ requestId: "879e2ff4-6b6f-4dbd-af67-e5f334c41bf7", name: "Анна", phone: "89005551234", problem: "Не печатает чек", consent })) f.set(k,v);
+  for (const [k,v] of Object.entries({ requestId: "879e2ff4-6b6f-4dbd-af67-e5f334c41bf7", name: "Анна", phone: "89005551234", category: "malfunction" as const, problem: "Не печатает чек", consent })) f.set(k,v);
   return f;
 };
 beforeEach(() => { vi.clearAllMocks(); mocks.save.mockResolvedValue("42"); });

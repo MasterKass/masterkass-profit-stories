@@ -5,14 +5,14 @@ import { useServerFn } from "@tanstack/react-start";
 import { Check, Paperclip, X } from "lucide-react";
 import { BackHome } from "@/components/back-home";
 import { PersonalDataConsent } from "@/components/personal-data-consent";
-import { supportSchema, type SupportContact } from "@/lib/support";
+import { SUPPORT_CATEGORIES, supportSchema, type SupportContact } from "@/lib/support";
 import { submitSupport } from "@/lib/support.functions";
 import { attachmentError } from "@/lib/task-attachments";
 
 export const Route = createFileRoute("/support")({
   head: () => ({ meta: [
     { title: "Обратиться в сервис · Мастер Касс" },
-    { name: "description", content: "Опишите проблему с кассой Эвотор, оставьте имя и телефон — передадим обращение мастеру." },
+    { name: "description", content: "Выберите вид обращения, опишите проблему с кассой и оставьте имя и телефон — передадим обращение мастеру." },
     { property: "og:title", content: "Обратиться в сервис · Мастер Касс" },
     { property: "og:description", content: "Короткая анкета обращения в сервис: проблема, имя и телефон для связи." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
@@ -23,7 +23,7 @@ function Support() {
   const send = useServerFn(submitSupport);
   const cache = useQueryClient();
   const mutation = useMutation({ mutationFn: send, onSuccess: (result) => { if (result.ok) void cache.invalidateQueries({ queryKey: ["tasks"] }); } });
-  const [form, setForm] = useState({ problem: "", name: "", phone: "" });
+  const [form, setForm] = useState({ category: "", problem: "", name: "", phone: "" });
   const [consent, setConsent] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
   const [error, setError] = useState("");
@@ -51,16 +51,17 @@ function Support() {
     <BackHome />
     <div className="mx-auto max-w-2xl px-5 pb-20 pt-24">
       <h1 className="mb-2 text-3xl font-semibold">Обратиться в сервис</h1>
-      <p className="mb-8 opacity-75">Расскажите, что случилось с кассой Эвотор. Передадим обращение мастеру, чтобы он связался с вами.</p>
+      <p className="mb-8 opacity-75">Расскажите, что случилось с кассой. Передадим обращение мастеру, он свяжется с вами в кратчайшие сроки.</p>
       {sent ? <div className="mk-card mk-acc-block" role="status">
         <p className="flex items-center gap-2 text-lg font-medium"><Check size={20} aria-hidden="true" />Обращение отправлено</p>
         <p className="mt-3">Мы получили ваше обращение. Мастер свяжется с вами по указанному телефону.</p>
         <p className="mt-5 opacity-75">Чтобы мастер знал вашу компанию, кассы и подключённые сервисы, заполните карточку клиента. Это можно сделать позже.</p>
         <Link to="/client-register" state={{ supportContact: sent }} className="mk-onb-btn mt-5">Заполнить карточку клиента</Link>
-      </div> : <form onSubmit={onSubmit} noValidate className="mk-card mk-acc-block">
+      </div> : <form onSubmit={onSubmit} noValidate className="mk-card mk-acc-block mk-support-form">
         <div className="grid gap-5">
-          <label className="mk-field"><span className="mk-field-label">Опишите свою проблему</span><textarea rows={5} maxLength={2000} value={form.problem} placeholder="Например, касса не печатает чек. Что произошло и что показывает экран?" onChange={(e) => setForm({ ...form, problem: e.target.value })} /></label>
-          <label className="mk-field"><span className="mk-field-label">Ваше имя</span><input autoComplete="name" maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+          <label className="mk-field"><span className="mk-field-label">Опишите свою проблему</span><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option value="" disabled>Выберите вид обращения</option>{SUPPORT_CATEGORIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+          <label className="mk-field"><span className="mk-field-label">Подробности обращения</span><textarea rows={4} maxLength={2000} value={form.problem} placeholder="Расскажите подробнее, какая помощь вам нужна" onChange={(e) => setForm({ ...form, problem: e.target.value })} /></label>
+          <label className="mk-field"><span className="mk-field-label">Ваше имя</span><input autoComplete="name" placeholder="Введите ваше имя" maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
           <label className="mk-field"><span className="mk-field-label">Телефон для связи</span><input type="tel" inputMode="tel" autoComplete="tel" maxLength={24} placeholder="+7 900 000-00-00" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
           <label className="mk-field"><span className="mk-field-label flex items-center gap-2"><Paperclip size={16} />Фото ошибки (необязательно)</span><input aria-label="Фото ошибки (необязательно)" type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.heic,.heif" onChange={(e) => {
             const file = e.target.files?.[0]; e.target.value = "";
@@ -72,7 +73,7 @@ function Support() {
           {photo && <div className="flex min-w-0 items-center gap-2 text-sm"><span className="min-w-0 break-all">{photo.name}</span><button type="button" aria-label="Убрать фото" onClick={() => setPhoto(null)}><X size={18} /></button></div>}
           <PersonalDataConsent id="support-consent" checked={consent} onChange={(checked) => { setConsent(checked); setError(""); }} />
           {error && <p className="mk-field-error" role="alert">{error}</p>}
-          <button type="submit" className="mk-onb-btn justify-self-start" disabled={!hydrated || mutation.isPending}>{mutation.isPending ? "Отправляем…" : "Отправить обращение"}</button>
+          <button type="submit" className="mk-support-submit justify-self-start" disabled={!hydrated || mutation.isPending}>{mutation.isPending ? "Отправляем…" : "Отправить обращение"}</button>
         </div>
       </form>}
     </div>

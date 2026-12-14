@@ -39,3 +39,5 @@
 - Evotor installs/devices: src/lib/evotor-accounts.server.ts (local() or Cloud), so webhooks and linking share one store.
 - CRM: site leads in addTask upsert mk_crm_contacts (phone)/mk_crm_companies (INN) + firstLeadStep, so no lead lacks a next step.
 - /cabinet: real point via getMyPoint, demo only without one.
+
+- Support intake categories and destinations live in src/lib/support.ts; server persistence and the Cloud RPC must agree on pipeline and first stage, so customer selection is preserved in CRM. Scope form styling to .mk-support-form to avoid changing other forms.

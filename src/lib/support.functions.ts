@@ -5,7 +5,7 @@ import { attachmentError, attachmentMime } from "./task-attachments";
 
 export const submitSupport = createServerFn({ method: "POST" }).inputValidator(async (input: FormData) => {
   if (!(input instanceof FormData)) throw new Error("Проверьте форму обращения.");
-  const data = supportSchema.parse({ requestId: input.get("requestId"), name: input.get("name"), phone: input.get("phone"), problem: input.get("problem"), consent: input.get("consent") === "true" });
+  const data = supportSchema.parse({ requestId: input.get("requestId"), category: input.get("category"), name: input.get("name"), phone: input.get("phone"), problem: input.get("problem"), consent: input.get("consent") === "true" });
   const file = input.get("photo");
   if (file == null) return { data };
   if (!(file instanceof File)) throw new Error("Выберите фото.");

@@ -627,6 +627,20 @@ export type Database = {
         }
         Returns: number
       }
+      mk_submit_support_category: {
+        Args: {
+          p_assignee: string
+          p_category: string
+          p_name: string
+          p_phone: string
+          p_photo_base64?: string
+          p_photo_mime?: string
+          p_photo_name?: string
+          p_problem: string
+          p_request: string
+        }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never
