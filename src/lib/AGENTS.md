@@ -23,4 +23,6 @@
 - Referral /support intake shows only category, phone and explicit consent; staff sessions cannot submit client intake or full cards, a partner session cannot submit through an invitation link, and point creation is denied server-side, because the client must act personally. Consent validation records an action, not proof of device ownership.
 - Client cash status is read per card by phone in client-cash.server.ts (mk_subscriptions via linkState, devices via devicesForPhones) and shown inside the client card, so there is no separate points list; legacy mk_points rows become cards through the same fill-only upsertClientCard on list load, keeping one phone — one client. A failed status read must never hide the client list.
 
-- Site "ask AI" block (AskAi in src/components/home-sections.tsx): replies come from ask-ai.ts (tested), so the wording stays in one place.
+- Site AskAi calls site-ai.functions.ts; site-ai.server.ts consumes Gateway Responses streams with current chat history and model-specific knowledge. Public chat exposes no client records or tools; errors never masquerade as AI replies. Legacy ask-ai.ts remains deterministic reference content.
+
+- Public site chat uses a server-only Gateway call with bounded text/history, contact minimization and no automatic inference replay; the UI preserves failed input and discloses external AI processing.

@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useMutation } from "@tanstack/react-query";
+import { askSiteAi } from "@/lib/site-ai.functions";
+import { SITE_AI_MAX_TEXT } from "@/lib/site-ai";
 import { ArrowUpRight, ChevronDown, Plus, ShieldCheck, MessageCircleMore, Keyboard, Mic, ArrowUp, X, Paperclip } from "lucide-react";
 import cafe from "@/assets/team-cafe.jpg";
 import florist from "@/assets/team-florist.jpg";
@@ -8,7 +12,7 @@ import boutique from "@/assets/team-boutique.jpg";
 import salon from "@/assets/team-salon.jpg";
 import { BrandMark } from "@/components/brand-mark";
 import { pulseFooterRoute } from "@/lib/pulse";
-import { ASK_DEMO, ASK_QUICK, askAiReply } from "@/lib/ask-ai";
+import { ASK_DEMO, ASK_QUICK } from "@/lib/ask-ai";
 
 export function useInView<T extends HTMLElement>(opts: IntersectionObserverInit = { threshold: 0.3 }) {
   const ref = useRef<T>(null);
@@ -405,6 +409,10 @@ function useTypewriter(lines: string[], active: boolean) {
 export function AskAi({ title = "Задайте вопрос нашему ИИ сотруднику", prompt }: { title?: string; prompt?: string }) {
   const [msgs, setMsgs] = useState<AskMsg[]>([]);
   const [text, setText] = useState("");
+  const [error, setError] = useState("");
+  const sending = useRef(false);
+  const askServer = useServerFn(askSiteAi);
+  const reply = useMutation({ mutationFn: askServer, retry: false });
   const [voice, setVoice] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -413,12 +421,22 @@ export function AskAi({ title = "Задайте вопрос нашему ИИ �
   const typed = useTypewriter(promptLines, !text && !voice);
   // Прокручиваем только ленту диалога, чтобы страница не прыгала.
   useEffect(() => { const el = log.current; if (el) el.scrollTop = el.scrollHeight; }, [msgs]);
-  const ask = (question: string, names: string[] = []) => {
-    setMsgs((cur) => [
-      ...cur,
-      names.length ? { from: "me", text: question, files: names } : { from: "me", text: question },
-      { from: "ai", text: askAiReply(question, cur.filter((m) => m.from === "me").map((m) => m.text)) },
-    ]);
+  const ask = async (question: string) => {
+    if (sending.current) return;
+    if (files.length) { setError("Сейчас помощник читает только текст. Уберите вложения; файлы можно отправить через поддержку."); return; }
+    if (msgs.length >= 20) { setError("Для нового вопроса начните новый разговор."); return; }
+    sending.current = true;
+    setError("");
+    const previous = msgs;
+    setMsgs([...previous, { from: "me", text: question }]);
+    setText("");
+    try {
+      const result = await reply.mutateAsync({ data: { messages: [...previous.map((m) => ({ role: m.from === "me" ? "user" as const : "assistant" as const, content: m.text })), { role: "user", content: question }] } });
+      if (result.ok) setMsgs((cur) => [...cur, { from: "ai", text: result.text }]);
+      else { setMsgs(previous); setText(question); setError(result.error); }
+    } catch {
+      setMsgs(previous); setText(question); setError("Не удалось отправить вопрос. Текст сохранён — попробуйте позже или перейдите в поддержку.");
+    } finally { sending.current = false; }
   };
   return (
     <section id="ask" className="mk-section text-center">
@@ -431,14 +449,16 @@ export function AskAi({ title = "Задайте вопрос нашему ИИ �
             ) : (
               <div key={i} className="w-fit max-w-[85%] whitespace-pre-line rounded-2xl bg-[var(--mk-bubble)] p-3 leading-relaxed">{m.text}</div>
             ))}
+            {reply.isPending && <p role="status" className="animate-pulse text-[var(--mk-muted)]">ИИ отвечает…</p>}
           </div>
+          <button type="button" disabled={reply.isPending} onClick={() => { setMsgs([]); setError(""); }} className="mt-3 text-sm underline disabled:opacity-50">Новый разговор</button>
           <p className="mx-auto mt-4 max-w-2xl text-left text-sm text-[var(--mk-muted)]">Нужен специалист? <Link to="/support" className="font-semibold text-[var(--mk-fg)] underline underline-offset-4">Перейти в поддержку</Link></p>
         </>
       )}
       {!prompt && (
         <div className="mx-auto mt-8 flex max-w-2xl flex-wrap justify-center gap-2" aria-label="Частые вопросы">
           {ASK_QUICK.map((p) => (
-            <button key={p} type="button" onClick={() => ask(p)} className="min-h-11 rounded-full border border-[var(--mk-border)] bg-[var(--mk-surface)] px-4 py-2 text-sm transition hover:bg-[var(--mk-bubble)]">{p}</button>
+            <button key={p} type="button" disabled={reply.isPending} onClick={() => void ask(p)} className="min-h-11 rounded-full border border-[var(--mk-border)] bg-[var(--mk-surface)] px-4 py-2 text-sm transition hover:bg-[var(--mk-bubble)]">{p}</button>
           ))}
         </div>
       )}
@@ -446,11 +466,9 @@ export function AskAi({ title = "Задайте вопрос нашему ИИ �
         className={`mx-auto ${prompt ? "mt-8" : "mt-4"} max-w-2xl rounded-2xl border border-[var(--mk-border)] bg-[var(--mk-surface)] px-5 pb-3 pt-4 text-left shadow-lg`}
         onSubmit={(e) => {
           e.preventDefault();
-          const v = text.trim() || (files.length ? "Посмотрите, пожалуйста, мои файлы" : typed && (PROMPTS.find((p) => p.startsWith(typed)) ?? typed));
+          const v = text.trim();
           if (!v) return;
-          ask(v, files.map((f) => f.name));
-          setFiles([]);
-          setText("");
+          void ask(v);
         }}
       >
         <div className="relative min-h-12">
@@ -463,7 +481,7 @@ export function AskAi({ title = "Задайте вопрос нашему ИИ �
             </div>
           ) : (
             <>
-              <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Ваш вопрос" className="h-12 w-full bg-transparent text-base outline-none" />
+              <input value={text} maxLength={SITE_AI_MAX_TEXT} disabled={reply.isPending} onChange={(e) => setText(e.target.value)} aria-label="Ваш вопрос" className="h-12 w-full bg-transparent text-base outline-none" />
               {!text && <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center whitespace-pre-line pr-4 text-base leading-snug text-[var(--mk-muted)] opacity-60">{typed}</span>}
             </>
           )}
@@ -485,10 +503,12 @@ export function AskAi({ title = "Задайте вопрос нашему ИИ �
           <div className="flex items-center gap-1">
             <button type="button" onClick={() => setVoice(false)} aria-label="Ввести текстом" className={`mk-icon-btn mk-icon-plain ${voice ? "opacity-50" : ""}`}><Keyboard className="h-5 w-5" /></button>
             <button type="button" onClick={() => setVoice(true)} aria-label="Задать вопрос голосом" className={`mk-icon-btn mk-icon-plain ${voice ? "" : "opacity-60"}`}><Mic className="h-5 w-5" /></button>
-            <button type="submit" aria-label="Отправить вопрос" className="ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--mk-fg)] text-[var(--mk-bg)] transition hover:opacity-85"><ArrowUp className="h-5 w-5" /></button>
+            <button type="submit" disabled={reply.isPending || !text.trim()} aria-label="Отправить вопрос" className="ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--mk-fg)] text-[var(--mk-bg)] transition hover:opacity-85 disabled:opacity-40"><ArrowUp className="h-5 w-5" /></button>
           </div>
         </div>
       </form>
+      {error && <p role="alert" className="mx-auto mt-3 max-w-2xl text-left text-sm">{error} <Link to="/support" className="underline">Перейти в поддержку</Link></p>}
+      <p className="mx-auto mt-3 max-w-2xl text-left text-xs text-[var(--mk-muted)]">Ответы формирует нейросеть через Lovable AI. Не отправляйте имена, телефоны, адреса, пароли и другие личные данные. Сейчас доступен только текст; переписка сохраняется лишь пока открыта эта страница.</p>
     </section>
   );
 }
