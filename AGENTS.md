@@ -46,3 +46,4 @@
 - Customer-requested FN/OFD replacement and marking use dedicated pipelines, separate from automated FN care; register their IDs in all staff validators and support destinations so tasks stay actionable.
 - Client card form (/client-register) reuses .mk-support-form field styling so its inputs stand out like the support intake form.
 - The installed-app launch splash (src/components/app-splash.tsx, .mk-splash) is server-rendered and shown by CSS only in standalone display mode, once per launch via a pre-paint sessionStorage script, so browser visitors never see it and reloads do not replay it.
+- Installed-app icons use the BrandMark facet colors converted by a browser to sRGB, an opaque white square and centered inset geometry; public/crm-icon.svg is the raster master, and versioned icon URLs avoid stale installation caches. Keep legacy icon URLs available for existing installs.
