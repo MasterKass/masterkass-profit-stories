@@ -8,6 +8,7 @@ import boutique from "@/assets/team-boutique.jpg";
 import salon from "@/assets/team-salon.jpg";
 import { BrandMark } from "@/components/brand-mark";
 import { pulseFooterRoute } from "@/lib/pulse";
+import { ASK_DEMO, ASK_QUICK, askAiReply } from "@/lib/ask-ai";
 
 export function useInView<T extends HTMLElement>(opts: IntersectionObserverInit = { threshold: 0.3 }) {
   const ref = useRef<T>(null);
@@ -370,13 +371,9 @@ export function ServiceFaq() {
   );
 }
 
-/* 11. Карточка AI-помощника (демонстрация) */
-const DEMO: Record<string, string> = {
-  "Как закрыть смену, если касса зависла?": "Сначала проверьте интернет и статус ОФД, затем откройте «Отчёты» → «Закрыть смену». Если не получается, подключу инженера.",
-  "Как принять товар по ЭДО?": "Откройте документ в разделе ЭДО, сверьте позиции и подпишите. Расскажу пошагово голосом, если удобнее.",
-  "Как запустить бонусы для клиентов?": "Помогу настроить программу лояльности и проверить гипотезу на ваших данных. Начнём с простого кешбэка?",
-};
-const PROMPTS = Object.keys(DEMO);
+/* 11. Диалог с AI-помощником: ответы выбирает src/lib/ask-ai.ts */
+const PROMPTS = Object.keys(ASK_DEMO);
+type AskMsg = { from: "me" | "ai"; text: string; files?: string[] };
 
 function useTypewriter(lines: string[], active: boolean) {
   const [txt, setTxt] = useState("");
@@ -406,26 +403,55 @@ function useTypewriter(lines: string[], active: boolean) {
 }
 
 export function AskAi({ title = "Задайте вопрос нашему ИИ сотруднику", prompt }: { title?: string; prompt?: string }) {
-  const [q, setQ] = useState<string | null>(null);
+  const [msgs, setMsgs] = useState<AskMsg[]>([]);
   const [text, setText] = useState("");
   const [voice, setVoice] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
-  const [sentFiles, setSentFiles] = useState<string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
+  const log = useRef<HTMLDivElement>(null);
   const promptLines = useMemo(() => (prompt ? [prompt] : PROMPTS), [prompt]);
   const typed = useTypewriter(promptLines, !text && !voice);
+  // Прокручиваем только ленту диалога, чтобы страница не прыгала.
+  useEffect(() => { const el = log.current; if (el) el.scrollTop = el.scrollHeight; }, [msgs]);
+  const ask = (question: string, names: string[] = []) => {
+    setMsgs((cur) => [
+      ...cur,
+      names.length ? { from: "me", text: question, files: names } : { from: "me", text: question },
+      { from: "ai", text: askAiReply(question, cur.filter((m) => m.from === "me").map((m) => m.text)) },
+    ]);
+  };
   return (
     <section id="ask" className="mk-section text-center">
       <h2 className="mk-h2 mx-auto max-w-4xl">{title.split("\n").map((t, i) => <span key={i} className="block">{t}</span>)}</h2>
-      {q && (
-        <div className="mx-auto mt-10 max-w-2xl space-y-3 text-left text-sm">
-          <div className="ml-auto w-fit max-w-[85%] whitespace-pre-line rounded-2xl bg-[var(--mk-fg)] p-3 text-[var(--mk-bg)]">{q}{sentFiles.length > 0 && <span className="mt-2 block text-xs opacity-80">📎 {sentFiles.join(", ")}</span>}</div>
-          <div className="w-fit max-w-[85%] rounded-2xl bg-[var(--mk-bubble)] p-3">{DEMO[q] ?? "Спасибо за вопрос! Скоро здесь будет отвечать настоящий AI-помощник."}</div>
+      {msgs.length > 0 && (
+        <>
+          <div ref={log} aria-live="polite" aria-label="Диалог с ИИ-помощником" className="mx-auto mt-10 flex max-h-[60vh] max-w-2xl flex-col gap-3 overflow-y-auto text-left text-sm">
+            {msgs.map((m, i) => m.from === "me" ? (
+              <div key={i} className="ml-auto w-fit max-w-[85%] whitespace-pre-line rounded-2xl bg-[var(--mk-fg)] p-3 text-[var(--mk-bg)]">{m.text}{m.files && <span className="mt-2 block text-xs opacity-80">📎 {m.files.join(", ")}</span>}</div>
+            ) : (
+              <div key={i} className="w-fit max-w-[85%] whitespace-pre-line rounded-2xl bg-[var(--mk-bubble)] p-3 leading-relaxed">{m.text}</div>
+            ))}
+          </div>
+          <p className="mx-auto mt-4 max-w-2xl text-left text-sm text-[var(--mk-muted)]">Нужен специалист? <Link to="/support" className="font-semibold text-[var(--mk-fg)] underline underline-offset-4">Перейти в поддержку</Link></p>
+        </>
+      )}
+      {!prompt && (
+        <div className="mx-auto mt-8 flex max-w-2xl flex-wrap justify-center gap-2" aria-label="Частые вопросы">
+          {ASK_QUICK.map((p) => (
+            <button key={p} type="button" onClick={() => ask(p)} className="min-h-11 rounded-full border border-[var(--mk-border)] bg-[var(--mk-surface)] px-4 py-2 text-sm transition hover:bg-[var(--mk-bubble)]">{p}</button>
+          ))}
         </div>
       )}
       <form
-        className="mx-auto mt-8 max-w-2xl rounded-2xl border border-[var(--mk-border)] bg-[var(--mk-surface)] px-5 pb-3 pt-4 text-left shadow-lg"
-        onSubmit={(e) => { e.preventDefault(); const v = text.trim() || (files.length ? "Посмотрите, пожалуйста, мои файлы" : typed); if (v) { setQ(PROMPTS.find((p) => p.startsWith(v)) ?? v); setSentFiles(files.map((f) => f.name)); setFiles([]); setText(""); } }}
+        className={`mx-auto ${prompt ? "mt-8" : "mt-4"} max-w-2xl rounded-2xl border border-[var(--mk-border)] bg-[var(--mk-surface)] px-5 pb-3 pt-4 text-left shadow-lg`}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const v = text.trim() || (files.length ? "Посмотрите, пожалуйста, мои файлы" : typed && (PROMPTS.find((p) => p.startsWith(typed)) ?? typed));
+          if (!v) return;
+          ask(v, files.map((f) => f.name));
+          setFiles([]);
+          setText("");
+        }}
       >
         <div className="relative min-h-12">
           {voice ? (

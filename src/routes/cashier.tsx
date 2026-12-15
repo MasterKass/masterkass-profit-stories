@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Keyboard, Mic, Send, Wrench, Check, HeartHandshake, GraduationCap, Plus, Paperclip, X } from "lucide-react";
 import { BackHome } from "@/components/back-home";
 import { ClientWorkHistory } from "@/components/client-work-history";
+import { evotor72Reply } from "@/lib/evotor-7-2-support";
 
 export const Route = createFileRoute("/cashier")({
   head: () => ({
@@ -48,8 +49,9 @@ function Cashier() {
   const [open, setOpen] = useState<number | null>(null);
 
   const ask = (text: string) => { setAsked(text); setCalled(false); setQ(""); };
+  const modelReply = asked ? evotor72Reply(asked) : null;
   const answer: Answer | null = asked
-    ? QUICK[asked] ?? { steps: ["В демо-режиме ИИ отвечает на быстрые вопросы ниже. Живые ответы подключим после запуска."] }
+    ? (modelReply ? { steps: [modelReply] } : QUICK[asked] ?? { steps: ["В демо-режиме ИИ отвечает на быстрые вопросы ниже. Живые ответы подключим после запуска."] })
     : null;
 
   useEffect(() => {

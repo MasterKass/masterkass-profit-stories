@@ -6,7 +6,7 @@ import { BackHome, LogoutButton } from "@/components/back-home";
 import { OwnerBoard } from "@/components/owner-dashboards";
 import { EventCalendar } from "@/components/event-calendar";
 import { BreakevenPanel } from "@/components/breakeven-panel";
-import { DataPathDoc, FileDownload, ARCH_DOC_NAME, LINK_DOC_NAME, ACCOUNTING_DOC_NAME, AUTH_DOC_NAME, REREG_DOC_NAME, AGENT_DOC_NAME, DIAG_DOC_NAME, LOYALTY_DOC_NAME, DATA_PATH_DOC_NAME, EVOTOR_DOC_NAME, FN_DOC_NAME, OFD_DOC_NAME, LOVABLE_MOVE_DOC_NAME, OWNER_DOCS } from "@/components/data-path-doc";
+import { DataPathDoc, FileDownload, ARCH_DOC_NAME, LINK_DOC_NAME, ACCOUNTING_DOC_NAME, AUTH_DOC_NAME, REREG_DOC_NAME, AGENT_DOC_NAME, DIAG_DOC_NAME, LOYALTY_DOC_NAME, DATA_PATH_DOC_NAME, EVOTOR_DOC_NAME, FN_DOC_NAME, OFD_DOC_NAME, LOVABLE_MOVE_DOC_NAME, AI_ROADMAP_DOC_NAME, OWNER_DOCS } from "@/components/data-path-doc";
 import { useServerFn } from "@tanstack/react-start";
 import { createFnReplacementTask, createLinkSilenceTask, getEvotorCabinet, troubleshootCashRegister } from "@/lib/evotor.functions";
 import { linkStatus, linkNeedsTask } from "@/lib/evotor";
@@ -67,6 +67,7 @@ const SECTIONS: Record<string, Doc[]> = {
     { name: "Мануал Эвотор: сбои печати.pdf", date: "1 ноя", note: "Материал для обучения ИИ-агентов" },
   ],
   "AI-помощник": [
+    { name: AI_ROADMAP_DOC_NAME, date: "16 дек", note: "Этапы запуска, навыки по тарифам, три уровня помощи, ответы с картинками, свой сервер обучения" },
     { name: "ТЗ: голосовой AI первой линии · Билайн.pdf", date: "19 ноя", note: "Версия для печати: требования, сценарии пилота и вопросы к Билайну", href: "/downloads/tz-voice-ai-beeline.pdf" },
     { name: "ТЗ: голосовой AI первой линии · Билайн.docx", date: "19 ноя", note: "Редактируемая версия для отправки менеджеру и записи решений по итогам встречи", href: "/downloads/tz-voice-ai-beeline.docx" },
     { name: "ТЗ для Жени: база знаний AI.docx", date: "6 ноя", note: "С чего начать: опыт инженеров, карточки, красные линии, голос, проверка", href: "/downloads/tz-zhenya-ai.docx" },
