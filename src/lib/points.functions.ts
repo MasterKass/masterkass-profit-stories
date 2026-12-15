@@ -4,8 +4,8 @@ import { z } from "zod";
 import { newPointSchema } from "./points";
 import { isValidPhone, normPhone } from "./onboarding";
 import { readSession } from "./session.server";
-import { createPoint, listPoints, pointState } from "./points.server";
-import { devicesForPhones, linkInstallToPhone } from "./evotor-accounts.server";
+import { listPoints, pointState } from "./points.server";
+import { devicesForPhones } from "./evotor-accounts.server";
 
 const staff = async () => {
   const s = await readSession();
@@ -17,11 +17,7 @@ export const addPoint = createServerFn({ method: "POST" })
   .inputValidator((d) => newPointSchema.parse(d))
   .handler(async ({ data }) => {
     setResponseHeader("Cache-Control", "no-store");
-    const s = await staff();
-    if (!s) return denied;
-    const id = await createPoint(data, s.phone);
-    if (!id) return { ok: false as const, error: "Сервер не смог сохранить точку. Попробуйте ещё раз через минуту." };
-    return { ok: true as const, id, phone: data.phone };
+    return { ok: false as const, error: "Ручное добавление отключено. Отправьте клиенту персональную ссылку — он сам оставит обращение и согласие." };
   });
 
 export const checkPoint = createServerFn({ method: "POST" })
@@ -29,8 +25,6 @@ export const checkPoint = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     setResponseHeader("Cache-Control", "no-store");
     if (!(await staff())) return denied;
-    // Сначала пробуем привязать свежую установку приложения к этому телефону, затем читаем статус.
-    if ((await pointState(data.phone)) !== "connected") await linkInstallToPhone(data.phone);
     return { ok: true as const, state: await pointState(data.phone) };
   });
 

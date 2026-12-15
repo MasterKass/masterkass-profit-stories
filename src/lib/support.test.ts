@@ -5,8 +5,8 @@ describe("Первичное обращение", () => {
   it("требует отдельное явное согласие", () => {
     for (const consent of [false, undefined, "true"]) expect(supportSchema.safeParse({ ...form, consent }).success).toBe(false);
   });
-  it("требует имя и телефон, ограничивает старое текстовое описание", () => {
-    for (const patch of [{ name: "" }, { phone: "123" }, { problem: "a".repeat(2001) }]) expect(supportSchema.safeParse({ ...form, ...patch }).success).toBe(false);
+  it("требует телефон, проверяет указанное имя и ограничивает описание", () => {
+    for (const patch of [{ name: "А" }, { phone: "123" }, { problem: "a".repeat(2001) }]) expect(supportSchema.safeParse({ ...form, ...patch }).success).toBe(false);
   });
   it("нормализует контакты без обязательной почты или реквизитов компании", () => {
     expect(supportSchema.parse(form)).toMatchObject({ name: "Анна", phone: "+79005551234", problem: "Не печатает чек" });
@@ -25,4 +25,11 @@ describe("Категории обращения", () => {
   it("маркировка направляется в отдельную воронку", () => { expect(supportDestination("marking")).toMatchObject({ pipeline: "marking", stage: "new" }); });
   it("подготовка магазина направляется в отдельную воронку", () => { expect(supportDestination("store_prep")).toMatchObject({ pipeline: "store_prep", stage: "new", label: "Комплексная услуга «Подготовка магазина к работе»" }); });
   it("выбор обязателен, неизвестные категории запрещены", () => { for (const category of ["", undefined, "sales"]) expect(supportSchema.safeParse({ ...form, category }).success).toBe(false); });
+});
+
+it("короткий запрос требует только телефон, тип обращения и согласие", () => {
+  const parsed = supportSchema.parse({ requestId: form.requestId, category: "malfunction", phone: form.phone, consent: true });
+  expect(parsed.name).toBe("");
+  expect(parsed.problem).toBe("Неполадки с кассой");
+  expect(supportSchema.safeParse({ ...parsed, consent: false }).success).toBe(false);
 });

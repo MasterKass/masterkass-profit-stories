@@ -63,3 +63,12 @@ it.each([ ["new_register", "sales", "lead", "Купить новую кассу"
   await saveSupport({ ...form, category });
   expect(mocks.rpc).toHaveBeenCalledWith("mk_submit_support_category", expect.objectContaining({ p_category: category }));
 });
+
+it("персональное приглашение сохраняет мастера в заявке и карточке", async () => {
+  mocks.query.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ n: 0 }]).mockResolvedValueOnce([{ id: 7, company_id: null }]).mockResolvedValueOnce([{ id: 42 }]).mockResolvedValue([]);
+  const referral = { phone: "+79005550000", name: "Мастер приглашения" };
+  await saveSupport({ ...form, name: "" }, undefined, referral);
+  expect(mocks.query.mock.calls[4]?.slice(1)).toContain(referral.phone);
+  expect(String(mocks.query.mock.calls[5]?.[2])).toContain(referral.name);
+  expect(mocks.client).toHaveBeenCalledWith({ phone: form.phone, name: "", source: JSON.stringify({ kind: "site", referral }) });
+});

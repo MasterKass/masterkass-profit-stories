@@ -42,6 +42,7 @@ export const clientCardSchema = z.object({
 export type ClientCardInput = z.input<typeof clientCardSchema>;
 export type ClientCardData = z.output<typeof clientCardSchema>;
 export type ClientCard = Omit<ClientCardData, "consent" | "inn" | "address" | "email" | "note"> & {
+  referringMaster?: { phone: string; name: string } | null;
   id: string; inn: string | null; address: string | null; email: string | null; note: string | null; createdAt: string;
 };
 

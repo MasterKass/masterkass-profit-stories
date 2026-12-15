@@ -14,7 +14,7 @@ vi.mock("./session.server", () => ({ readSession: mocks.session }));
 vi.mock("./client-cards.server", () => ({ saveClientCard: mocks.save, listClientCards: mocks.list }));
 import { submitClientCard, clientCards } from "./client-cards.functions";
 
-beforeEach(() => { vi.clearAllMocks(); mocks.save.mockResolvedValue({ id: "1" }); mocks.list.mockResolvedValue([]); });
+beforeEach(() => { vi.clearAllMocks(); mocks.session.mockResolvedValue(null); mocks.save.mockResolvedValue({ id: "1" }); mocks.list.mockResolvedValue([]); });
 const form = { companyName: "ИП Тест", contactName: "Анна", phone: "+7 900 555-12-34", registers: [{ model: "Эвотор 6" }], services: [] };
 describe("самостоятельная регистрация и доступ к клиентам", () => {
   it("отклоняет отсутствие согласия до записи", () => {
@@ -39,4 +39,11 @@ describe("самостоятельная регистрация и доступ 
       expect(mocks.list).toHaveBeenCalledWith("1001");
     }
   });
+});
+it("мастер и хозяин не могут заполнить анкету вместо клиента", async () => {
+  for (const role of ["engineer", "owner"]) {
+    mocks.session.mockResolvedValue({ role });
+    expect((await submitClientCard({ data: { ...form, consent: true } })).ok).toBe(false);
+  }
+  expect(mocks.save).not.toHaveBeenCalled();
 });

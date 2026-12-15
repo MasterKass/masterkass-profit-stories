@@ -16,7 +16,8 @@ export const supportDestination = (category: SupportCategory) => SUPPORT_CATEGOR
 export const supportSchema = z.object({
   requestId: z.string().uuid(),
   category: z.enum(["erpk", "new_register", "malfunction", "fn_ofd", "marking", "store_prep"], { errorMap: () => ({ message: "Выберите вид обращения" }) }),
-  name: z.string().trim().min(2, "Укажите ваше имя").max(100, "Имя — до 100 символов"),
+  name: z.string().trim().max(100, "Имя — до 100 символов").optional().default("").refine((name) => !name || name.length >= 2, "Имя — от 2 символов"),
+  ref: z.string().regex(/^[a-f0-9]{64}$/, "Попросите мастера прислать новую ссылку").optional(),
   phone: requestSchema.shape.phone,
   problem: z.string().trim().max(2000, "Описание — до 2000 символов").optional(),
   consent: personalDataConsentSchema,

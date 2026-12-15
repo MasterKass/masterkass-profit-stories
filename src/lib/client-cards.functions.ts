@@ -3,12 +3,14 @@ import { setResponseHeader } from "@tanstack/react-start/server";
 import { readSession } from "./session.server";
 import { clientCardSchema } from "./client-cards";
 import { listClientCards, saveClientCard } from "./client-cards.server";
+import { clientIntakeAllowed } from "./client-referral";
 import { z } from "zod";
 
 /** Клиент сам добавляет себя в базу: вход не нужен, данные проверяются схемой. */
 export const submitClientCard = createServerFn({ method: "POST" })
   .inputValidator((d) => clientCardSchema.parse(d))
   .handler(async ({ data }) => {
+    if (!clientIntakeAllowed((await readSession())?.role)) return { ok: false as const, error: "Клиент заполняет карточку самостоятельно. Отправьте ему ссылку на обращение." };
     try { return { ok: true as const, ...(await saveClientCard(data)) }; }
     catch (e) { console.error("mk_client_cards", (e as Error).message); return { ok: false as const, error: "Не удалось сохранить. Попробуйте ещё раз." }; }
   });

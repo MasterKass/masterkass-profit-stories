@@ -1,28 +1,8 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { saveClient } from "./clients.server";
 import { linkState, type LinkState } from "./points";
 import { local, usesLocalDb } from "./staff-db.server";
 
 export type PointRow = { id: string; clientPhone: string; ownerName: string | null; name: string; address: string | null; serial: string | null; evotorAccount: "new" | "exists"; createdAt: string; state: LinkState };
-
-export async function createPoint(p: { phone: string; ownerName?: string | undefined; name: string; address?: string | undefined; serial?: string | undefined; evotorAccount: "new" | "exists" }, by: string) {
-  const c = await saveClient({ phone: p.phone, source: "engineer" });
-  if (!c.ok) return null;
-  if (usesLocalDb()) {
-    try {
-      const sql = await local();
-      const rows = await sql<{ id: string }[]>`INSERT INTO mk_points (client_phone, owner_name, name, address, serial, evotor_account, created_by_phone)
-        VALUES (${p.phone}, ${p.ownerName ?? null}, ${p.name}, ${p.address ?? null}, ${p.serial ?? null}, ${p.evotorAccount}, ${by}) RETURNING id`;
-      return rows[0]?.id ?? null;
-    } catch (e) { console.error("mk_points local", (e as Error).message); return null; }
-  }
-  const { data, error } = await supabaseAdmin.from("mk_points").insert({
-    client_phone: p.phone, owner_name: p.ownerName ?? null, name: p.name, address: p.address ?? null,
-    serial: p.serial ?? null, evotor_account: p.evotorAccount, created_by_phone: by,
-  }).select("id").single();
-  if (error) { console.error("mk_points", error.message); return null; }
-  return data.id as string;
-}
 
 export async function pointState(phone: string): Promise<LinkState> {
   if (usesLocalDb()) {

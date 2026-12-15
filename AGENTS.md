@@ -35,7 +35,7 @@
 - Owner cabinets list: OWNER_CABINETS in src/routes/login.tsx.
 - Preview iframe drops mk_session on phones: preview uses SameSite=None + X-MK-Session header (src/lib/preview-session.ts); live uses the cookie only.
 - Staff/sessions/clients/points: local() if DATABASE_URL, else Cloud.
-- New points: connect-point.tsx → points.functions.ts (staff session), table mk_points (server-only); "connected" = linkState in src/lib/points.ts. Evotor has no API to register client accounts.
+- Points are read-only in the staff cabinet; addPoint always refuses and no staff createPoint helper exists, because clients must submit their own consent. "Connected" remains linkState in points.ts.
 - Evotor installs/devices: src/lib/evotor-accounts.server.ts (local() or Cloud), so webhooks and linking share one store.
 - CRM: site leads in addTask upsert mk_crm_contacts (phone)/mk_crm_companies (INN) + firstLeadStep, so no lead lacks a next step.
 - /cabinet: real point via getMyPoint, demo only without one.

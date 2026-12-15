@@ -1,7 +1,10 @@
+import { useMutation } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { clientInvitation } from "@/lib/client-referral.functions";
 import { useState } from "react";
 import { getRouteApi } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Building2, ChevronDown, Copy, Phone, Search } from "lucide-react";
+import { Building2, ChevronDown, Copy, Phone, Search, Share2 } from "lucide-react";
 import { clientCardsOptions } from "@/lib/client-cards.query";
 import { clientCardTitle, clientNumber, serviceLabel } from "@/lib/client-cards";
 
@@ -18,18 +21,36 @@ export function ClientCardsList() {
   const [open, setOpen] = useState<string | null>(null);
   const [share, setShare] = useState("");
   const [shareError, setShareError] = useState(false);
-  const copyLink = async () => {
-    const url = new URL("/client-register", window.location.origin).href;
-    try { await navigator.clipboard.writeText(url); setShare("Ссылка скопирована — отправьте её клиенту."); setShareError(false); }
-    catch { setShare(url); setShareError(true); }
+  const invite = useServerFn(clientInvitation);
+  const invitation = useMutation({ mutationFn: invite });
+  const copyLink = async (sharing = false) => {
+    setShare(""); setShareError(false);
+    try {
+      const result = await invitation.mutateAsync({});
+      if (!result.ok) { setShare(result.error); setShareError(true); return; }
+      const url = new URL("/support", window.location.origin);
+      url.searchParams.set("ref", result.token);
+      const text = `Оставьте телефон и выберите тип обращения. Ваш мастер — ${result.name}.`;
+      if (sharing && navigator.share) {
+        await navigator.share({ title: "Обратиться в Мастер Касс", text, url: url.href });
+        setShare("Ссылка передана для отправки клиенту.");
+      } else {
+        try { await navigator.clipboard.writeText(url.href); setShare("Ваша персональная ссылка скопирована — отправьте её клиенту."); }
+        catch { setShare(`Скопируйте ссылку: ${url.href}`); }
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      setShare("Не удалось подготовить ссылку. Попробуйте ещё раз."); setShareError(true);
+    }
   };
 
   return (
     <section className="mk-card mk-acc-block" aria-label="Клиенты">
       <p className="mk-cab-kicker"><Building2 size={14} aria-hidden="true" />Клиенты · {cards.length}</p>
-      <p className="mb-3 text-sm opacity-70">Клиент попадает сюда после любой заявки с сайта с телефоном. Анкету с компанией и кассами он заполняет сам по ссылке.</p>
-      <button type="button" className="mk-onb-btn mb-3 gap-2 px-4" onClick={copyLink}><Copy size={16} aria-hidden="true" />Скопировать ссылку для клиента</button>
-      {share && <p role="status" className="mb-3 break-all text-sm">{shareError ? `Не удалось скопировать автоматически. Скопируйте ссылку: ${share}` : share}</p>}
+      <p className="mb-3 text-sm opacity-70">Клиент попадает сюда после любой заявки с сайта с телефоном. Отправьте свою ссылку: клиент сам выберет тип обращения, укажет телефон и отметит согласие.</p>
+      <button type="button" className="mk-onb-btn mb-3 gap-2 px-4" disabled={invitation.isPending} onClick={() => void copyLink()}><Copy size={16} aria-hidden="true" />Скопировать ссылку для клиента</button>
+      <button type="button" className="mk-onb-btn mb-3 gap-2 px-4" disabled={invitation.isPending} onClick={() => void copyLink(true)}><Share2 size={16} aria-hidden="true" />Поделиться ссылкой</button>
+      {share && <p role={shareError ? "alert" : "status"} className="mb-3 break-all text-sm">{share}</p>}
       <label className="mk-crm-search"><Search size={14} aria-hidden="true" />
         <input aria-label="Поиск клиентов" placeholder="Название, имя, телефон или № клиента" maxLength={200} value={q}
           onChange={(e) => { const value = e.target.value; void navigate({ search: value ? { clientSearch: value } : {}, replace: true, resetScroll: false }); }} />
@@ -47,6 +68,7 @@ export function ClientCardsList() {
             </button>
             {open === c.id && (
               <div className="mt-2 grid gap-2 text-sm">
+                {c.referringMaster && <p><b>Клиента привёл:</b> {c.referringMaster.name}</p>}
                 {!c.companyName && c.registers.length === 0 && <p className="opacity-70">Добавлен по заявке с сайта. Компанию и кассы клиент укажет в анкете.</p>}
                 {(c.companyName || c.inn || c.address) && <p><b>Компания:</b> {[c.companyName, c.inn && `ИНН ${c.inn}`, c.address].filter(Boolean).join(" · ")}</p>}
                 <p><b>Контакт:</b> {[c.contactName, fmt(c.phone), c.email].filter(Boolean).join(" · ")} <a href={`tel:+${c.phone}`} className="mk-crm-call"><Phone size={12} aria-hidden="true" />Позвонить</a></p>

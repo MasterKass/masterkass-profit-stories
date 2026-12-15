@@ -1,13 +1,14 @@
 import { local, usesLocalDb } from "./staff-db.server";
 import type { ClientCard, ClientCardData, ClientCardFields, ClientCardPatch, ClientRegister } from "./client-cards";
 import { EMPTY_CLIENT_CARD, clientSearchKeys, mergeClientCard } from "./client-cards";
+import { mergeReferralSource, referralFromSource } from "./client-referral";
 import { contactPhoneKey } from "./task-board";
 import type { Database, Json } from "@/integrations/supabase/types";
 
 type CardRow = Database["public"]["Tables"]["mk_client_cards"]["Row"];
 const cloud = async () => (await import("@/integrations/supabase/client.server")).supabaseAdmin;
 
-export type ClientCardWrite = ClientCardPatch & { phone: string; source: "self" | "site" };
+export type ClientCardWrite = ClientCardPatch & { phone: string; source: string };
 
 const fieldsOf = (r: Record<string, unknown>): ClientCardFields => ({
   companyName: String(r["company_name"] ?? ""), contactName: String(r["contact_name"] ?? ""),
@@ -27,7 +28,7 @@ export async function upsertClientCard(d: ClientCardWrite): Promise<{ id: string
     const row = { company_name: m.companyName, contact_name: m.contactName, inn: m.inn, address: m.address, email: m.email, note: m.note,
       registers: m.registers as unknown as NonNullable<Json>, services: m.services };
     if (old) {
-      const r = await db.from("mk_client_cards").update({ ...row, updated_at: new Date().toISOString() }).eq("id", old.id);
+      const r = await db.from("mk_client_cards").update({ ...row, source: mergeReferralSource(old.source, d.source), updated_at: new Date().toISOString() }).eq("id", old.id);
       if (r.error) throw new Error(r.error.message);
       return { id: String(old.id), created: false };
     }
@@ -43,7 +44,7 @@ export async function upsertClientCard(d: ClientCardWrite): Promise<{ id: string
     const m = mergeClientCard(old ? fieldsOf(old) : EMPTY_CLIENT_CARD, d);
     if (old) {
       await tx`UPDATE mk_client_cards SET company_name = ${m.companyName}, contact_name = ${m.contactName}, inn = ${m.inn}, address = ${m.address},
-        email = ${m.email}, note = ${m.note}, registers = ${tx.json(m.registers)}, services = ${m.services}, updated_at = now() WHERE id = ${String(old["id"])}`;
+        email = ${m.email}, note = ${m.note}, registers = ${tx.json(m.registers)}, services = ${m.services}, source = ${mergeReferralSource(String(old["source"] ?? "site"), d.source)}, updated_at = now() WHERE id = ${String(old["id"])}`;
       return { id: String(old["id"]), created: false };
     }
     const [r] = await tx<{ id: number }[]>`INSERT INTO mk_client_cards (company_name, inn, address, contact_name, phone, email, registers, services, note, source)
@@ -64,10 +65,10 @@ export async function saveClientCard(d: ClientCardData): Promise<{ id: string }>
  * Любая заявка с телефоном с сайта (формы с галочкой согласия) пополняет базу клиентов.
  * Сбой здесь не должен терять саму заявку, поэтому ошибка только пишется в журнал.
  */
-export async function rememberSiteClient(d: { phone?: string | null | undefined; name?: string | undefined; email?: string | undefined; companyName?: string | undefined; inn?: string | undefined }): Promise<void> {
+export async function rememberSiteClient(d: { phone?: string | null | undefined; name?: string | undefined; email?: string | undefined; companyName?: string | undefined; inn?: string | undefined; source?: string | undefined }): Promise<void> {
   const phone = contactPhoneKey(d.phone);
   if (!phone) return;
-  try { await upsertClientCard({ phone, contactName: d.name, email: d.email, companyName: d.companyName, inn: d.inn, source: "site" }); }
+  try { await upsertClientCard({ phone, contactName: d.name, email: d.email, companyName: d.companyName, inn: d.inn, source: d.source ?? "site" }); }
   catch (e) { console.error("client card from site intake failed", (e as Error).message); }
 }
 
@@ -102,6 +103,6 @@ export async function listClientCards(q = ""): Promise<ClientCard[]> {
     id: String(r["id"]), companyName: r["company_name"], inn: r["inn"] ?? null, address: r["address"] ?? null,
     contactName: r["contact_name"], phone: r["phone"], email: r["email"] ?? null,
     registers: (r["registers"] ?? []) as unknown as ClientCard["registers"], services: (r["services"] ?? []) as string[], note: r["note"] ?? null,
-    createdAt: new Date(r["created_at"]).toISOString(),
+    createdAt: new Date(r["created_at"]).toISOString(), referringMaster: referralFromSource(r["source"]),
   }));
 }
