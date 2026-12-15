@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clientCardSchema, clientNumber, matchesClientCard, type ClientCard } from "./client-cards";
+import { clientCardSchema, clientNumber, matchesClientCard, type ClientCard, EMPTY_CLIENT_CARD, clientCardTitle, mergeClientCard } from "./client-cards";
 
 const base = { companyName: "ИП Петрова", contactName: "Анна", phone: "8 (906) 452-52-00", registers: [{ model: "Эвотор 6" }], services: ["fn", "fn", "ofd"], consent: true };
 
@@ -46,5 +46,26 @@ describe("номер и поиск клиента", () => {
     expect(matchesClientCard(card, "1001")).toBe(true);
     expect(matchesClientCard(card, "№ 1001")).toBe(true);
     expect(matchesClientCard(card, "1002")).toBe(false);
+  });
+});
+
+describe("один телефон — один клиент", () => {
+  const anketa = { companyName: "ИП Иванова", contactName: "Анна", inn: "616100123456", address: "Ростов", email: "a@b.ru", note: null,
+    registers: [{ model: "Эвотор 6" as const, serial: "123" }], services: ["fn"] };
+  it("заявка только с телефоном создаёт клиента без компании, заголовком служит имя или телефон", () => {
+    const card = mergeClientCard(EMPTY_CLIENT_CARD, { contactName: undefined, email: "a@b.ru" });
+    expect(card).toEqual({ ...EMPTY_CLIENT_CARD, email: "a@b.ru" });
+    expect(clientCardTitle({ ...card, phone: "79005551234" })).toBe("+7 900 555-12-34");
+    expect(clientCardTitle({ ...card, contactName: "Анна", phone: "79005551234" })).toBe("Анна");
+  });
+  it("повтор телефона дополняет пустые поля и не перезаписывает внесённые", () => {
+    const fromLead = mergeClientCard(EMPTY_CLIENT_CARD, { contactName: "Аня" });
+    expect(mergeClientCard(fromLead, anketa)).toEqual({ ...anketa, contactName: "Аня" });
+    expect(mergeClientCard(anketa, { companyName: "Чужая фирма", contactName: "Пётр", email: "x@y.ru", inn: "000" })).toEqual(anketa);
+  });
+  it("новые кассы и сервисы добавляются без повторов", () => {
+    const next = mergeClientCard(anketa, { registers: [{ model: "Эвотор 6", serial: "123" }, { model: "Эвотор 7.2" }], services: ["fn", "ofd"] });
+    expect(next.registers).toEqual([{ model: "Эвотор 6", serial: "123" }, { model: "Эвотор 7.2" }]);
+    expect(next.services).toEqual(["fn", "ofd"]);
   });
 });

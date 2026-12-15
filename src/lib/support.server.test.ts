@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ query: vi.fn(), rpc: vi.fn(), local: true }));
+const mocks = vi.hoisted(() => ({ query: vi.fn(), rpc: vi.fn(), client: vi.fn(), local: true }));
 vi.mock("./staff-db.server", () => ({ usesLocalDb: () => mocks.local, local: async () => ({ begin: (fn: (tx: unknown) => unknown) => fn(mocks.query) }) }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { rpc: mocks.rpc } }));
+vi.mock("./client-cards.server", () => ({ rememberSiteClient: mocks.client }));
 import { saveSupport } from "./support.server";
 const form = { requestId: "879e2ff4-6b6f-4dbd-af67-e5f334c41bf7", name: "Анна", phone: "+79005551234", category: "malfunction" as const, problem: "Не печатает чек", consent: true as const };
 beforeEach(() => { vi.clearAllMocks(); mocks.local = true; });
@@ -31,10 +32,19 @@ describe("Сохранение обращения", () => {
     expect(calls[4]?.slice(1, 3)).toEqual([7, 3]);
     expect(String(calls[5]?.[2])).toContain("новый клиент не создавался");
   });
+  it("обращение пополняет базу клиентов на Selectel и в черновике", async () => {
+    mocks.query.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ n: 0 }]).mockResolvedValueOnce([{ id: 7, company_id: 3, known: true }]).mockResolvedValueOnce([{ id: 42 }]).mockResolvedValue([]);
+    await saveSupport(form);
+    mocks.local = false; mocks.rpc.mockResolvedValue({ data: 43, error: null });
+    await saveSupport(form);
+    expect(mocks.client).toHaveBeenCalledTimes(2);
+    expect(mocks.client).toHaveBeenCalledWith({ phone: form.phone, name: form.name });
+  });
   it("ограничивает повторные новые обращения", async () => {
     mocks.query.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ n: 5 }]);
     await expect(saveSupport(form)).rejects.toThrow("support_rate_limit");
     expect(mocks.query).toHaveBeenCalledTimes(3);
+    expect(mocks.client).not.toHaveBeenCalled();
   });
   it("черновик использует постоянное хранилище, а не фиктивный успех", async () => {
     mocks.local = false; mocks.rpc.mockResolvedValue({ data: 42, error: null });

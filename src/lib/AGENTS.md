@@ -17,3 +17,4 @@
 
 - Calendar completion uses a dedicated session-phone-scoped update in both stores, preserving event content; pendingEventCount drives today’s badge, so completed events remain visible but do not count.
 - Tasks show a registered client by phone match (attachClients, staff board reads only); push delivery and client cabinet reads skip it, to keep them lean and private. Site intake upserts mk_crm_contacts by phone keeping the existing name/company, so a repeat request never creates a second client.
+- One phone — one client card: site intake (addTask, saveSupport → rememberSiteClient) and the self-registration form both go through upsertClientCard + mergeClientCard, which only fills empty fields, because public forms must not overwrite a client; the card write runs after the task is saved and never fails the request. scripts/backfill-client-cards.mjs repeats the same rule for past site requests on Selectel.

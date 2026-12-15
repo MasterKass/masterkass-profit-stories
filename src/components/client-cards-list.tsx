@@ -3,7 +3,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Building2, ChevronDown, Copy, Phone, Search } from "lucide-react";
 import { clientCardsOptions } from "@/lib/client-cards.query";
-import { clientNumber, serviceLabel } from "@/lib/client-cards";
+import { clientCardTitle, clientNumber, serviceLabel } from "@/lib/client-cards";
 
 const fmt = (p: string) => (p.length === 11 ? `+7 ${p.slice(1, 4)} ${p.slice(4, 7)}-${p.slice(7, 9)}-${p.slice(9)}` : p);
 
@@ -27,7 +27,7 @@ export function ClientCardsList() {
   return (
     <section className="mk-card mk-acc-block" aria-label="Клиенты">
       <p className="mk-cab-kicker"><Building2 size={14} aria-hidden="true" />Клиенты · {cards.length}</p>
-      <p className="mb-3 text-sm opacity-70">Клиент сам заполняет анкету со своего телефона и подтверждает согласие на обработку персональных данных.</p>
+      <p className="mb-3 text-sm opacity-70">Клиент попадает сюда после любой заявки с сайта с телефоном. Анкету с компанией и кассами он заполняет сам по ссылке.</p>
       <button type="button" className="mk-onb-btn mb-3 gap-2 px-4" onClick={copyLink}><Copy size={16} aria-hidden="true" />Скопировать ссылку для клиента</button>
       {share && <p role="status" className="mb-3 break-all text-sm">{shareError ? `Не удалось скопировать автоматически. Скопируйте ссылку: ${share}` : share}</p>}
       <label className="mk-crm-search"><Search size={14} aria-hidden="true" />
@@ -40,18 +40,19 @@ export function ClientCardsList() {
           <li key={c.id} className="border-b border-border py-2 last:border-0">
             <button type="button" className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-left" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? null : c.id)}>
               <span className="min-w-0">
-                <span className="block truncate font-medium">№ {clientNumber(c.id)} · {c.companyName}</span>
-                <span className="block truncate text-xs opacity-70">{c.contactName} · {fmt(c.phone)} · касс: {c.registers.length}</span>
+                <span className="block truncate font-medium">№ {clientNumber(c.id)} · {clientCardTitle(c)}</span>
+                <span className="block truncate text-xs opacity-70">{[c.companyName && c.contactName, fmt(c.phone), c.registers.length ? `касс: ${c.registers.length}` : "анкета не заполнена"].filter(Boolean).join(" · ")}</span>
               </span>
               <ChevronDown size={16} aria-hidden="true" className={open === c.id ? "rotate-180" : ""} />
             </button>
             {open === c.id && (
               <div className="mt-2 grid gap-2 text-sm">
-                <p><b>Компания:</b> {[c.companyName, c.inn && `ИНН ${c.inn}`, c.address].filter(Boolean).join(" · ")}</p>
+                {!c.companyName && c.registers.length === 0 && <p className="opacity-70">Добавлен по заявке с сайта. Компанию и кассы клиент укажет в анкете.</p>}
+                {(c.companyName || c.inn || c.address) && <p><b>Компания:</b> {[c.companyName, c.inn && `ИНН ${c.inn}`, c.address].filter(Boolean).join(" · ")}</p>}
                 <p><b>Контакт:</b> {[c.contactName, fmt(c.phone), c.email].filter(Boolean).join(" · ")} <a href={`tel:+${c.phone}`} className="mk-crm-call"><Phone size={12} aria-hidden="true" />Позвонить</a></p>
-                <div><b>Кассы:</b>
+                {c.registers.length > 0 && <div><b>Кассы:</b>
                   <ul className="ml-4 list-disc">{c.registers.map((r, i) => <li key={i}>{[r.model, r.serial && `№ ${r.serial}`, r.place].filter(Boolean).join(" · ")}</li>)}</ul>
-                </div>
+                </div>}
                 <p><b>Сервисы:</b> {c.services.length ? c.services.map(serviceLabel).join(", ") : "не отмечены"}</p>
                 {c.note && <p><b>Комментарий:</b> {c.note}</p>}
                 <p className="text-xs opacity-60">Добавлена {new Date(c.createdAt).toLocaleString("ru-RU")}</p>
@@ -59,7 +60,7 @@ export function ClientCardsList() {
             )}
           </li>
         ))}
-        {!err && cards.length === 0 && <li className="text-sm opacity-70">{q ? "Клиенты не найдены." : "Пока пусто: карточки появятся, когда клиенты заполнят анкету."}</li>}
+        {!err && cards.length === 0 && <li className="text-sm opacity-70">{q ? "Клиенты не найдены." : "Пока пусто: клиенты появятся после первой заявки с сайта."}</li>}
       </ul>
       {cards.length === 300 && <p className="text-sm opacity-70">Показаны первые 300 клиентов. Уточните поиск.</p>}
     </section>

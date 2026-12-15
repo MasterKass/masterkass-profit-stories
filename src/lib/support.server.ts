@@ -2,10 +2,18 @@ import { Buffer } from "node:buffer";
 import { local, usesLocalDb } from "./staff-db.server";
 import { contactPhoneKey, initialTaskMaster } from "./task-board";
 import { supportDestination, type SupportData } from "./support";
+import { rememberSiteClient } from "./client-cards.server";
 export type SupportPhoto = { name: string; mime: string; bytes: Uint8Array };
 
 /** One transaction and a durable submission key prevent retry duplicates. */
 export async function saveSupport(d: SupportData, photo?: SupportPhoto): Promise<string> {
+  const id = await saveSupportTask(d, photo);
+  // Обращение пополняет базу клиентов; повтор телефона только дополняет карточку.
+  await rememberSiteClient({ phone: d.phone, name: d.name });
+  return id;
+}
+
+async function saveSupportTask(d: SupportData, photo?: SupportPhoto): Promise<string> {
   const destination = supportDestination(d.category);
   const assignee = initialTaskMaster();
   if (!assignee) throw new Error("support_master_missing");

@@ -1,6 +1,7 @@
 import { local, usesLocalDb } from "./staff-db.server";
 import { contactPhoneKey, firstLeadStep, initialTaskMaster, sourceLabel } from "./task-board";
 import { logEvent } from "./task-board.server";
+import { rememberSiteClient } from "./client-cards.server";
 
 /**
  * Внутренняя очередь заявок и задач сервиса (вместо сторонней CRM).
@@ -20,6 +21,13 @@ export type NewTask = {
 };
 
 export async function addTask(t: NewTask): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  const r = await saveTask(t);
+  // Заявка с телефоном пополняет базу клиентов; повтор телефона дополняет карточку, а задача создаётся в любом случае.
+  if (r.ok) await rememberSiteClient({ phone: t.phone, name: t.name, email: t.email, companyName: t.companyName, inn: t.inn });
+  return r;
+}
+
+async function saveTask(t: NewTask): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   if (!usesLocalDb()) {
     console.info("[preview] service task", t.kind, t.title);
     return { ok: true, id: "preview" };

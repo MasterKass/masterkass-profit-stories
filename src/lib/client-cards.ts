@@ -45,6 +45,34 @@ export type ClientCard = Omit<ClientCardData, "consent" | "inn" | "address" | "e
   id: string; inn: string | null; address: string | null; email: string | null; note: string | null; createdAt: string;
 };
 
+export type ClientRegister = z.output<typeof registerSchema>;
+export type ClientCardFields = Pick<ClientCard, "companyName" | "contactName" | "inn" | "address" | "email" | "note" | "services"> & { registers: ClientRegister[] };
+export type ClientCardPatch = { [K in keyof ClientCardFields]?: ClientCardFields[K] | undefined };
+export const EMPTY_CLIENT_CARD: ClientCardFields = { companyName: "", contactName: "", inn: null, address: null, email: null, note: null, registers: [], services: [] };
+export const MAX_CLIENT_REGISTERS = 20;
+
+/**
+ * Один телефон — один клиент: повторная заявка или анкета дополняет карточку только тем, чего в ней ещё нет.
+ * Уже внесённые данные не перезаписываются, потому что формы сайта открыты без входа.
+ */
+export function mergeClientCard(old: ClientCardFields, add: ClientCardPatch): ClientCardFields {
+  const text = (a: string | null | undefined, b: string | null | undefined) => a?.trim() || b?.trim() || "";
+  const key = (r: ClientRegister) => [r.model, r.serial ?? "", r.place ?? ""].join("|").toLocaleLowerCase("ru-RU");
+  const seen = new Set(old.registers.map(key));
+  const registers = [...old.registers];
+  for (const r of add.registers ?? []) if (!seen.has(key(r)) && registers.length < MAX_CLIENT_REGISTERS) { seen.add(key(r)); registers.push(r); }
+  return {
+    companyName: text(old.companyName, add.companyName), contactName: text(old.contactName, add.contactName),
+    inn: text(old.inn, add.inn) || null, address: text(old.address, add.address) || null,
+    email: text(old.email, add.email) || null, note: text(old.note, add.note) || null,
+    registers, services: [...new Set([...old.services, ...(add.services ?? [])])],
+  };
+}
+
+const fmtPhone = (p: string) => (/^7\d{10}$/.test(p) ? `+7 ${p.slice(1, 4)} ${p.slice(4, 7)}-${p.slice(7, 9)}-${p.slice(9)}` : p);
+/** Заголовок карточки: клиент из заявки может быть ещё без компании и имени. */
+export const clientCardTitle = (c: Pick<ClientCard, "companyName" | "contactName" | "phone">) => c.companyName.trim() || c.contactName.trim() || fmtPhone(c.phone);
+
 export const serviceLabel = (id: string) => CLIENT_SERVICES.find((s) => s.id === id)?.label ?? id;
 
 /** Stable public number, independent of list order, filtering and deletions. */
