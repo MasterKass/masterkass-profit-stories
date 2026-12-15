@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ChevronLeft, LogIn, LogOut } from "lucide-react";
@@ -14,7 +15,10 @@ export function BackHome({
   destination = "home",
   brand = false,
   showLogout = false,
+  children,
 }: {
+  /** Рабочие кнопки кабинета в правом верхнем углу (например, календарь). */
+  children?: ReactNode;
   showLogout?: boolean;
   brand?: boolean;
   showLogin?: boolean;
@@ -39,6 +43,7 @@ export function BackHome({
         </Link>
       )}
       {showLogout && <LogoutButton />}
+      {children}
     </div>
   );
 }

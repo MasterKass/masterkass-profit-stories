@@ -12,3 +12,4 @@
 - Legacy CRM contacts/companies stay nested separately from self-registered clients, because existing records do not prove consent.
 
 - Public support intake uses support.functions.ts validation and transactional support.server.ts persistence with a durable submission UUID; contact prefill uses navigation state, never URL parameters, to avoid leaking personal data.
+- Calendar events (calendar*.ts, mk_calendar_events) are personal: every read and write is scoped to the session phone and cabinet, never to request input; day/time are stored as wall-clock strings so no timezone shifts an event.
