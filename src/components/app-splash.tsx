@@ -46,7 +46,6 @@ export function AppSplash() {
         ))}
         <path d={BRAND_OUTLINE} />
       </svg>
-      <span className="mk-splash-name">Мастер Касс</span>
     </div>
   );
 }
