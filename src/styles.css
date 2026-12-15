@@ -1342,9 +1342,9 @@ a.mk-tariff-cta { text-decoration: none; }
 @media (max-width: 480px) { .mk-ai-plan dl > div { grid-template-columns: 1fr; gap: .1rem; } }
 
 /* Календарь событий: кнопка в верхней вуали и шторка справа */
-.mk-cal-trigger { position: relative; cursor: pointer; }
-.mk-cal-badge { min-width: 18px; height: 18px; padding-inline: 5px; border-radius: 999px; background: var(--mk-fg); color: var(--mk-bg); font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
-@media (max-width: 420px) { .mk-cal-trigger { padding-inline: 10px; } .mk-cal-trigger-text { display: none; } }
+.mk-cal-trigger { position: relative; cursor: pointer; min-width: 36px; padding-inline: 8px; gap: 5px; justify-content: center; }
+.mk-cal-trigger svg { width: 19px; height: 19px; flex: none; }
+.mk-cal-badge { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
 @keyframes mk-cal-in { from { transform: translateX(100%); } }
 @keyframes mk-cal-out { to { transform: translateX(100%); } }
 @keyframes mk-cal-fade-in { from { opacity: 0; } }

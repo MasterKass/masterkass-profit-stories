@@ -109,7 +109,6 @@ export function EventCalendar() {
       <Dialog.Trigger asChild>
         <button type="button" className="mk-veil-login mk-cal-trigger" aria-label={todayCount ? `Календарь, событий сегодня: ${todayCount}` : "Календарь"}>
           <CalendarDays aria-hidden="true" />
-          <span className="mk-cal-trigger-text">Календарь</span>
           {todayCount > 0 && <span className="mk-cal-badge" aria-hidden="true">{todayCount}</span>}
         </button>
       </Dialog.Trigger>
