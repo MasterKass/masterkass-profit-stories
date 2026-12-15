@@ -1380,7 +1380,7 @@ a.mk-tariff-cta { text-decoration: none; }
 .mk-cal-dayhead h3::first-letter { text-transform: uppercase; }
 .mk-cal-empty { font-size: 14px; color: var(--mk-muted); }
 .mk-cal-list { display: grid; gap: 8px; }
-.mk-cal-list li { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) auto auto; align-items: start; gap: 4px; padding: 10px 6px 10px 12px; border-radius: 14px; border: 1px solid var(--mk-border); background: var(--mk-surface); }
+.mk-cal-list li { display: grid; grid-template-columns: auto 4.6rem minmax(0, 1fr) auto auto; align-items: start; gap: 4px; padding: 10px 6px 10px 12px; border-radius: 14px; border: 1px solid var(--mk-border); background: var(--mk-surface); }
 .mk-cal-time { padding-top: 8px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--mk-muted); }
 .mk-cal-body { min-width: 0; padding-block: 6px; }
 .mk-cal-name { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
@@ -1391,3 +1391,9 @@ a.mk-tariff-cta { text-decoration: none; }
 .mk-cal-save { flex: 1; height: 44px; border-radius: 12px; background: var(--mk-fg); color: var(--mk-bg); font-size: 15px; font-weight: 600; cursor: pointer; }
 .mk-cal-save:disabled { opacity: 0.6; cursor: default; }
 .mk-cal-cancel { height: 44px; }
+
+.mk-cal-check { width: 24px; height: 24px; margin-top: 6px; border: 1.5px solid var(--mk-border); border-radius: 50%; display: inline-grid; place-items: center; cursor: pointer; color: var(--mk-bg); }
+.mk-cal-check[aria-checked="true"] { background: var(--mk-cal-accent); border-color: var(--mk-cal-accent); }
+.mk-cal-check:focus-visible { outline: 2px solid var(--mk-cal-accent); outline-offset: 2px; }
+.mk-cal-check:disabled { opacity: 0.5; cursor: default; }
+.mk-cal-list li[data-completed] .mk-cal-body, .mk-cal-list li[data-completed] .mk-cal-time { opacity: 0.55; }

@@ -181,6 +181,7 @@ CREATE TABLE IF NOT EXISTS mk_calendar_events (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE mk_calendar_events ADD COLUMN IF NOT EXISTS completed boolean NOT NULL DEFAULT false;
 CREATE INDEX IF NOT EXISTS mk_calendar_events_day_idx ON mk_calendar_events (cabinet, created_by_phone, day);
 CREATE INDEX IF NOT EXISTS mk_calendar_events_phone_day_idx ON mk_calendar_events (created_by_phone, day);`;
 

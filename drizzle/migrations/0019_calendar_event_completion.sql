@@ -1,0 +1,1 @@
+ALTER TABLE public.mk_calendar_events ADD COLUMN IF NOT EXISTS completed boolean NOT NULL DEFAULT false;

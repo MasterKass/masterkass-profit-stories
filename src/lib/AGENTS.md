@@ -14,3 +14,5 @@
 - Public support intake uses support.functions.ts validation and transactional support.server.ts persistence with a durable submission UUID; contact prefill uses navigation state, never URL parameters, to avoid leaking personal data.
 - Calendar events (calendar*.ts, mk_calendar_events) are personal and shared across all cabinets of one person: every read and write is scoped to the session phone only, never to request input or cabinet (cabinet is stored just as the place of creation); day/time are stored as wall-clock strings so no timezone shifts an event.
 - Owner, director, accountant and engineer cabinets share EventCalendar and its session-role allowlist, so the same private event actions work in each supported cabinet.
+
+- Calendar completion uses a dedicated session-phone-scoped update in both stores, preserving event content; pendingEventCount drives today’s badge, so completed events remain visible but do not count.

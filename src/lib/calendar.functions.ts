@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { eventIdSchema, eventSchema, rangeSchema } from "./calendar";
+import { completionSchema, eventIdSchema, eventSchema, rangeSchema } from "./calendar";
 
 /** Календарь привязан к номеру из сессии, а не из запроса: у человека он один во всех его кабинетах. */
 async function me() {
@@ -41,4 +41,12 @@ export const deleteCalendarEvent = createServerFn({ method: "POST" })
     const { phone } = await me();
     const { deleteEvent } = await import("./calendar.server");
     return { ok: await deleteEvent(phone, data.id) };
+  });
+
+export const completeCalendarEvent = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => completionSchema.parse(d))
+  .handler(async ({ data }) => {
+    const { phone } = await me();
+    const { setEventCompleted } = await import("./calendar.server");
+    return { ok: await setEventCompleted(phone, data.id, data.completed) };
   });

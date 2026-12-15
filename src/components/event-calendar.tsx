@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { CalendarDays, ChevronLeft, ChevronRight, Pencil, Plus, Trash2, X } from "lucide-react";
-import { addCalendarEvent, calendarEvents, deleteCalendarEvent, updateCalendarEvent } from "@/lib/calendar.functions";
-import { dayKey, eventSchema, monthGrid, type CalendarEvent } from "@/lib/calendar";
+import { Check, CalendarDays, ChevronLeft, ChevronRight, Pencil, Plus, Trash2, X } from "lucide-react";
+import { completeCalendarEvent, addCalendarEvent, calendarEvents, deleteCalendarEvent, updateCalendarEvent } from "@/lib/calendar.functions";
+import { pendingEventCount, dayKey, eventSchema, monthGrid, type CalendarEvent } from "@/lib/calendar";
 
 const WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 const noon = (day: string) => new Date(`${day}T12:00:00`);
@@ -37,6 +37,7 @@ export function EventCalendar() {
   const add = useServerFn(addCalendarEvent);
   const update = useServerFn(updateCalendarEvent);
   const remove = useServerFn(deleteCalendarEvent);
+  const complete = useServerFn(completeCalendarEvent);
   const qc = useQueryClient();
 
   const grid = useMemo(() => (cursor ? monthGrid(cursor.y, cursor.m) : []), [cursor]);
@@ -75,10 +76,18 @@ export function EventCalendar() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["calendar"] }),
   });
 
+  const completion = useMutation({
+    mutationFn: async (e: CalendarEvent) => {
+      const res = await complete({ data: { id: e.id, completed: !e.completed } });
+      if (!res.ok) throw new Error("Событие не найдено");
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["calendar"] }),
+  });
+
   const events = monthQuery.data ?? [];
   const busy = useMemo(() => new Set(events.map((e) => e.day)), [events]);
   const dayEvents = events.filter((e) => e.day === selected);
-  const todayCount = todayQuery.data?.length ?? 0;
+  const todayCount = pendingEventCount(todayQuery.data ?? []);
 
   const shift = (step: number) => setCursor((c) => (c ? { y: c.y + Math.floor((c.m + step) / 12), m: (((c.m + step) % 12) + 12) % 12 } : c));
   const goToday = () => {
@@ -177,10 +186,16 @@ export function EventCalendar() {
               {monthQuery.isError && <p className="mk-field-error" role="alert">Не удалось загрузить события. Закройте календарь и откройте снова.</p>}
               {monthQuery.isPending && <p className="mk-cal-empty">Загружаем события…</p>}
               {monthQuery.isSuccess && dayEvents.length === 0 && !draft && <p className="mk-cal-empty">На этот день событий нет.</p>}
+              {completion.isError && <p className="mk-field-error" role="alert">Не удалось изменить отметку. Попробуйте ещё раз.</p>}
               {del.isError && <p className="mk-field-error" role="alert">Не удалось удалить событие. Попробуйте ещё раз.</p>}
               <ul className="mk-cal-list">
                 {dayEvents.filter((e) => e.id !== draft?.id).map((e) => (
-                  <li key={e.id}>
+                  <li key={e.id} data-completed={e.completed || undefined}>
+                    <button type="button" className="mk-cal-check" role="checkbox" aria-checked={e.completed}
+                      aria-label={`${e.completed ? "Вернуть в активные" : "Отметить выполненным"} «${e.title}»`}
+                      disabled={completion.isPending} onClick={() => completion.mutate(e)}>
+                      {e.completed && <Check size={15} aria-hidden="true" />}
+                    </button>
                     <span className="mk-cal-time">{e.time ?? "Весь день"}</span>
                     <div className="mk-cal-body">
                       <p className="mk-cal-name">{e.title}</p>

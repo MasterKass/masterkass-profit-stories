@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ session: vi.fn(), list: vi.fn(), add: vi.fn(), update: vi.fn(), remove: vi.fn() }));
+const mocks = vi.hoisted(() => ({ session: vi.fn(), list: vi.fn(), add: vi.fn(), update: vi.fn(), complete: vi.fn(), remove: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
   let validate = (v: unknown): unknown => v;
   const builder = {
@@ -10,8 +10,8 @@ vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
   return builder;
 } }));
 vi.mock("./session.server", () => ({ readSession: mocks.session }));
-vi.mock("./calendar.server", () => ({ listEvents: mocks.list, addEvent: mocks.add, updateEvent: mocks.update, deleteEvent: mocks.remove }));
-import { addCalendarEvent, calendarEvents, deleteCalendarEvent, updateCalendarEvent } from "./calendar.functions";
+vi.mock("./calendar.server", () => ({ listEvents: mocks.list, addEvent: mocks.add, updateEvent: mocks.update, setEventCompleted: mocks.complete, deleteEvent: mocks.remove }));
+import { completeCalendarEvent, addCalendarEvent, calendarEvents, deleteCalendarEvent, updateCalendarEvent } from "./calendar.functions";
 
 const range = { from: "2026-12-01", to: "2026-12-31" };
 const id = "3f2b8c1e-6a4d-4e2b-9a57-0c1d2e3f4a5b";
@@ -54,5 +54,26 @@ describe("доступ к личным календарям", () => {
     mocks.session.mockResolvedValue({ role: "engineer", phone: "+79000000006" });
     await calendarEvents({ data: range });
     expect(mocks.list).toHaveBeenCalledWith("79000000006", range.from, range.to);
+  });
+});
+
+describe("личные отметки выполнения", () => {
+  it.each(["owner", "director", "accountant", "engineer"])("%s отмечает и возвращает свои события", async (role) => {
+    mocks.session.mockResolvedValue({ role, phone: "+7 900 000-00-06" });
+    mocks.complete.mockResolvedValue(true);
+    expect(await completeCalendarEvent({ data: { id, completed: true } })).toEqual({ ok: true });
+    expect(mocks.complete).toHaveBeenCalledWith("79000000006", id, true);
+    await completeCalendarEvent({ data: { id, completed: false } });
+    expect(mocks.complete).toHaveBeenLastCalledWith("79000000006", id, false);
+  });
+  it("не даёт гостю изменять отметку", async () => {
+    mocks.session.mockResolvedValue(null);
+    await expect(completeCalendarEvent({ data: { id, completed: true } })).rejects.toThrow("Нет доступа");
+    expect(mocks.complete).not.toHaveBeenCalled();
+  });
+  it("сообщает, что чужое событие не изменено", async () => {
+    mocks.session.mockResolvedValue({ role: "engineer", phone: "+79000000006" });
+    mocks.complete.mockResolvedValue(false);
+    expect(await completeCalendarEvent({ data: { id, completed: true } })).toEqual({ ok: false });
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventSchema, monthGrid, sortEvents } from "./calendar";
+import { completionSchema, pendingEventCount, eventSchema, monthGrid, sortEvents } from "./calendar";
 
 describe("календарь событий", () => {
   it("строит месяц целыми неделями с понедельника", () => {
@@ -26,5 +26,26 @@ describe("календарь событий", () => {
       { day: "2026-12-15", time: "09:00", title: "В" },
     ]);
     expect(list.map((e) => e.title)).toEqual(["А", "В", "Б"]);
+  });
+});
+
+describe("отметки выполнения", () => {
+  it("уменьшает число дел с трёх до двух после выполнения", () => {
+    const events = [{ completed: false }, { completed: false }, { completed: false }];
+    expect(pendingEventCount(events)).toBe(3);
+    events[0]!.completed = true;
+    expect(pendingEventCount(events)).toBe(2);
+  });
+  it("не считает выполненные, возвращает дело при снятии отметки", () => {
+    const events = [{ completed: true }];
+    expect(pendingEventCount(events)).toBe(0);
+    events[0]!.completed = false;
+    expect(pendingEventCount(events)).toBe(1);
+    expect(pendingEventCount([])).toBe(0);
+  });
+  it("принимает только явную булеву отметку", () => {
+    const id = "3f2b8c1e-6a4d-4e2b-9a57-0c1d2e3f4a5b";
+    expect(completionSchema.parse({ id, completed: true })).toEqual({ id, completed: true });
+    expect(completionSchema.safeParse({ id, completed: "false" }).success).toBe(false);
   });
 });

@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 /** Событие календаря: день и время — «настенные» значения без часовых поясов, как их ввёл человек. */
-export type CalendarEvent = { id: string; day: string; time: string | null; title: string; note: string | null };
-export type EventInput = Omit<CalendarEvent, "id">;
+export type CalendarEvent = { id: string; day: string; time: string | null; title: string; note: string | null; completed: boolean };
+export type EventInput = Omit<CalendarEvent, "id" | "completed">;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 export const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -30,4 +30,11 @@ export function monthGrid(year: number, month: number): string[] {
 /** События дня по порядку: сначала без времени, затем по времени, при равенстве — по названию. */
 export function sortEvents<T extends Pick<CalendarEvent, "day" | "time" | "title">>(list: T[]): T[] {
   return [...list].sort((a, b) => a.day.localeCompare(b.day) || (a.time ?? "").localeCompare(b.time ?? "") || a.title.localeCompare(b.title, "ru"));
+}
+
+export const completionSchema = eventIdSchema.extend({ completed: z.boolean() });
+
+/** Счётчик дел на сегодня исключает только явно выполненные события. */
+export function pendingEventCount(events: Pick<CalendarEvent, "completed">[]): number {
+  return events.filter((e) => !e.completed).length;
 }
