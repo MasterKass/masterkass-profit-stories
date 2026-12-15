@@ -9,6 +9,7 @@ import { storeBreakeven, breakevenDay } from "@/lib/store-breakeven";
 import { CareHistory } from "@/components/care-history";
 import { ClientWorkHistory } from "@/components/client-work-history";
 import { BackHome } from "@/components/back-home";
+import { EventCalendar } from "@/components/event-calendar";
 import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/brand-mark";
 import { useQuery } from "@tanstack/react-query";
@@ -82,7 +83,7 @@ function RealCabinet({ point }: { point: MyPoint }) {
   const daysLeft = point.trialEndsAt ? Math.max(0, Math.ceil((Date.parse(point.trialEndsAt) - Date.now()) / 86_400_000)) : null;
   return (
     <main className="mk-page mk-cab min-h-screen">
-      <BackHome />
+      <BackHome><EventCalendar /></BackHome>
       <div className="mx-auto max-w-3xl px-5 pb-20 pt-24">
         <header className="mk-cab-head">
           <div className="flex items-center gap-3">
@@ -148,7 +149,7 @@ function DemoCabinet() {
   const beWhen = be.month ? breakevenDay(MONTH_REV, dom, be.month, dim) : null;
   return (
     <main className="mk-page mk-cab min-h-screen">
-      <BackHome />
+      <BackHome><EventCalendar /></BackHome>
       <div className="mx-auto max-w-3xl px-5 pb-20 pt-24">
         <header className="mk-cab-head">
           <div className="flex items-center gap-3">

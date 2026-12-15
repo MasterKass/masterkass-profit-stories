@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { CalendarClock, Check, Download, FileText, Keyboard, Mic, Paperclip, Plus, Receipt, Send, ShieldCheck, X } from "lucide-react";
 import { BackHome } from "@/components/back-home";
+import { EventCalendar } from "@/components/event-calendar";
 import { ClientWorkHistory } from "@/components/client-work-history";
 
 export const Route = createFileRoute("/accountant")({
@@ -59,7 +60,7 @@ function Accountant() {
 
   return (
     <main className="mk-page mk-cab min-h-screen">
-      <BackHome showLogout />
+      <BackHome showLogout><EventCalendar /></BackHome>
       <div className="mx-auto max-w-3xl px-5 pb-20 pt-24">
         <header className="mk-cab-head">
           <div>

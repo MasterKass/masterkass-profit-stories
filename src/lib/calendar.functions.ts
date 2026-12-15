@@ -1,12 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { eventIdSchema, eventSchema, rangeSchema } from "./calendar";
 
-/** Календарь пока открыт только «Хозяину»; владелец событий — номер из сессии, а не из запроса. */
+/** Личные календари разделены по кабинету и номеру из сессии, а не из запроса. */
 async function me() {
   const { readSession } = await import("./session.server");
   const s = await readSession();
-  if (s?.role !== "owner") throw new Error("Нет доступа");
-  return { cabinet: "owner", phone: s.phone.replace(/\D/g, "") };
+  const cabinet = s?.role === "owner" || s?.role === "director" || s?.role === "accountant" ? s.role : null;
+  if (!s || !cabinet) throw new Error("Нет доступа");
+  return { cabinet, phone: s.phone.replace(/\D/g, "") };
 }
 
 export const calendarEvents = createServerFn({ method: "POST" })
