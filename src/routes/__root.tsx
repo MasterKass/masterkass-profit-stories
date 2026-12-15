@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { AppSplash, APP_SPLASH_SCRIPT } from "../components/app-splash";
 
 function NotFoundComponent() {
   return (
@@ -103,11 +104,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="ru">
+    <html lang="ru" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: APP_SPLASH_SCRIPT }} />
       </head>
       <body>
+        <AppSplash />
         {children}
         <Scripts />
       </body>
