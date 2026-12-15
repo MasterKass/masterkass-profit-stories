@@ -48,7 +48,7 @@ export const newTaskSchema = z.object({
   inn: z.string().trim().regex(/^(?:\d{10}|\d{12})$/, "ИНН должен содержать 10 или 12 цифр.").optional(),
   address: z.string().trim().max(300).optional(),
   deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  pipeline: z.enum(["service", "sales", "fn", "ervk", "fn_ofd", "marking"]).optional(),
+  pipeline: z.enum(["service", "sales", "fn", "ervk", "fn_ofd", "marking", "store_prep"]).optional(),
   amount: z.number().int().min(0).max(10_000_000).optional(),
   contactId: z.string().regex(/^\d+$/).optional(),
   companyId: z.string().regex(/^\d+$/).optional(),
@@ -103,6 +103,7 @@ export const PIPELINES = {
   ervk: { label: "ЕРВК", stages: [["new", "Новая заявка"], ["assigned", "Назначен мастер"], ["processing", "Внесение данных"], ["done", "Выполнено"]] },
   fn_ofd: { label: "Замена ФН или ОФД", stages: [["new", "Новая заявка"], ["assigned", "Назначен мастер"], ["processing", "Замена / продление"], ["done", "Выполнено"]] },
   marking: { label: "Маркировка", stages: [["new", "Новая заявка"], ["assigned", "Назначен мастер"], ["processing", "Настройка маркировки"], ["done", "Выполнено"]] },
+  store_prep: { label: "Подготовка магазина", stages: [["new", "Новая заявка"], ["assigned", "Назначен мастер"], ["processing", "В работе"], ["done", "Выполнено"]] },
 } as const satisfies Record<string, { label: string; stages: readonly (readonly [string, string])[] }>;
 export type PipelineId = keyof typeof PIPELINES;
 /** Этапы, которые ведёт AI-помощник («ai») или AI вместе с человеком («mixed»). «Выполнено» всегда ставит человек. */
@@ -133,7 +134,7 @@ export function taskTone(t: Pick<BoardTask, "status" | "pipeline" | "stage">): "
   if (t.status === "done") return "done";
   return t.stage === PIPELINES[t.pipeline].stages[0][0] ? "new" : "work";
 }
-export const MASTER_HANDOFF_STAGE: Record<PipelineId, string> = { service: "assigned", sales: "consult", fn: "agreed", ervk: "assigned", fn_ofd: "assigned", marking: "assigned" };
+export const MASTER_HANDOFF_STAGE: Record<PipelineId, string> = { service: "assigned", sales: "consult", fn: "agreed", ervk: "assigned", fn_ofd: "assigned", marking: "assigned", store_prep: "assigned" };
 
 /** Этап по старому статусу: новая — первый этап, выполнена — последний, в работе — второй. */
 export function stageFromStatus(p: PipelineId, status: string): string {
