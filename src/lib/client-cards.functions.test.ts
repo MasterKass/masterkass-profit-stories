@@ -11,7 +11,8 @@ vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
 } }));
 vi.mock("@tanstack/react-start/server", () => ({ setResponseHeader: vi.fn() }));
 vi.mock("./session.server", () => ({ readSession: mocks.session }));
-vi.mock("./client-cards.server", () => ({ saveClientCard: mocks.save, listClientCards: mocks.list }));
+vi.mock("./client-cards.server", () => ({ saveClientCard: mocks.save }));
+vi.mock("./client-cash.server", () => ({ listClientsWithCash: mocks.list }));
 import { submitClientCard, clientCards } from "./client-cards.functions";
 
 beforeEach(() => { vi.clearAllMocks(); mocks.session.mockResolvedValue(null); mocks.save.mockResolvedValue({ id: "1" }); mocks.list.mockResolvedValue([]); });

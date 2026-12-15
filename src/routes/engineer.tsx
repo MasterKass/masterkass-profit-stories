@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Activity, RefreshCw, AlertTriangle, BookOpen, Check, Cpu, History, Phone, Search, Wrench } from "lucide-react";
 import { BackHome, LogoutButton } from "@/components/back-home";
 import { EventCalendar } from "@/components/event-calendar";
-import { ConnectPoint } from "@/components/connect-point";
 import { TaskBoard } from "@/components/task-board";
 import { ClientCardsList } from "@/components/client-cards-list";
 import { clientCardsOptions } from "@/lib/client-cards.query";
@@ -182,8 +181,6 @@ function Engineer() {
 
         <TaskBoard notifySlot={notifySlot} />
         <ClientCardsList />
-
-        <ConnectPoint />
 
         {quarKassy.length > 0 && (
           <section className="mk-card mk-acc-block" aria-label="Сигнал карантина">

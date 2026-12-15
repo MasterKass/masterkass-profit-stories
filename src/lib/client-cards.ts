@@ -41,7 +41,13 @@ export const clientCardSchema = z.object({
 
 export type ClientCardInput = z.input<typeof clientCardSchema>;
 export type ClientCardData = z.output<typeof clientCardSchema>;
+/** Касса клиента по данным Эвотора: есть только у клиента с записью о подключении. */
+export type ClientCash = { state: "waiting" | "connected"; devices: { name: string | null; model: string | null; serial: string | null }[] };
+export const cashDeviceLabel = (d: ClientCash["devices"][number]) =>
+  [d.model ? `Эвотор ${d.model}`.replace(/^Эвотор Эвотор/, "Эвотор") : "Касса", d.serial ? `№ ${d.serial}` : "", d.name ?? ""].filter(Boolean).join(" · ");
+
 export type ClientCard = Omit<ClientCardData, "consent" | "inn" | "address" | "email" | "note"> & {
+  cash?: ClientCash | null;
   referringMaster?: { phone: string; name: string } | null;
   id: string; inn: string | null; address: string | null; email: string | null; note: string | null; createdAt: string;
 };

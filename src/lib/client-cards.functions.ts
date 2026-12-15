@@ -2,7 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { readSession } from "./session.server";
 import { clientCardSchema } from "./client-cards";
-import { listClientCards, saveClientCard } from "./client-cards.server";
+import { saveClientCard } from "./client-cards.server";
+import { listClientsWithCash } from "./client-cash.server";
 import { clientIntakeAllowed } from "./client-referral";
 import { z } from "zod";
 
@@ -22,6 +23,6 @@ export const clientCards = createServerFn({ method: "POST" })
   setResponseHeader("Cache-Control", "no-store");
   const s = await readSession();
   if (!s || (s.role !== "engineer" && s.role !== "owner")) return { ok: false as const, error: "Карточки доступны только мастеру или «Хозяину»." };
-  try { return { ok: true as const, cards: await listClientCards(data.q) }; }
+  try { return { ok: true as const, cards: await listClientsWithCash(data.q) }; }
   catch (e) { console.error("client cards", (e as Error).message); return { ok: false as const, error: "Не удалось загрузить карточки." }; }
 });

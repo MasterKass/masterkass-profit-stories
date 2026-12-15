@@ -9,7 +9,7 @@ vi.mock("@tanstack/react-start/server", () => ({ setResponseHeader: vi.fn() }));
 vi.mock("./session.server", () => ({ readSession: m.session }));
 vi.mock("./client-referral.server", () => ({ resolveClientInvitation: m.resolve }));
 vi.mock("./support.server", () => ({ saveSupport: m.save }));
-vi.mock("./points.server", () => ({ listPoints: vi.fn(), pointState: vi.fn() }));
+vi.mock("./points.server", () => ({ pointState: vi.fn() }));
 vi.mock("./evotor-accounts.server", () => ({ devicesForPhones: vi.fn() }));
 import { submitSupport } from "./support.functions";
 import { addPoint } from "./points.functions";

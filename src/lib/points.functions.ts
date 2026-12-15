@@ -4,8 +4,7 @@ import { z } from "zod";
 import { newPointSchema } from "./points";
 import { isValidPhone, normPhone } from "./onboarding";
 import { readSession } from "./session.server";
-import { listPoints, pointState } from "./points.server";
-import { devicesForPhones } from "./evotor-accounts.server";
+import { pointState } from "./points.server";
 
 const staff = async () => {
   const s = await readSession();
@@ -27,15 +26,6 @@ export const checkPoint = createServerFn({ method: "POST" })
     if (!(await staff())) return denied;
     return { ok: true as const, state: await pointState(data.phone) };
   });
-
-export const myPoints = createServerFn({ method: "POST" }).handler(async () => {
-  setResponseHeader("Cache-Control", "no-store");
-  const s = await staff();
-  if (!s) return denied;
-  const points = await listPoints(s.phone, s.role === "owner");
-  const dev = await devicesForPhones([...new Set(points.filter((p) => p.state === "connected").map((p) => p.clientPhone))]);
-  return { ok: true as const, points: points.map((p) => ({ ...p, devices: dev[p.clientPhone] ?? [] })) };
-});
 
 /** Точка вошедшего клиента для кабинета директора; без входа или без точки — null (кабинет показывает пример). */
 export const getMyPoint = createServerFn({ method: "POST" }).handler(async () => {

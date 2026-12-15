@@ -6,7 +6,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Building2, ChevronDown, Copy, Phone, Search, Share2 } from "lucide-react";
 import { clientCardsOptions } from "@/lib/client-cards.query";
-import { clientCardTitle, clientNumber, serviceLabel } from "@/lib/client-cards";
+import { cashDeviceLabel, clientCardTitle, clientNumber, serviceLabel } from "@/lib/client-cards";
 import { referrerLabel } from "@/lib/client-referral";
 
 const fmt = (p: string) => (p.length === 11 ? `+7 ${p.slice(1, 4)} ${p.slice(4, 7)}-${p.slice(7, 9)}-${p.slice(9)}` : p);
@@ -64,6 +64,7 @@ export function ClientCardsList() {
               <span className="min-w-0">
                 <span className="block truncate font-medium">№ {clientNumber(c.id)} · {clientCardTitle(c)}</span>
                 <span className="block truncate text-xs opacity-70">{[c.companyName && c.contactName, fmt(c.phone), c.registers.length ? `касс: ${c.registers.length}` : "анкета не заполнена"].filter(Boolean).join(" · ")}</span>
+                {c.cash && <span className="mk-cash-badge" data-state={c.cash.state}>{c.cash.state === "connected" ? "Касса подключена" : "Ждём подключение кассы"}</span>}
               </span>
               <ChevronDown size={16} aria-hidden="true" className={open === c.id ? "rotate-180" : ""} />
             </button>
@@ -73,7 +74,13 @@ export function ClientCardsList() {
                 {!c.companyName && c.registers.length === 0 && <p className="opacity-70">Добавлен по заявке с сайта. Компанию и кассы клиент укажет в анкете.</p>}
                 {(c.companyName || c.inn || c.address) && <p><b>Компания:</b> {[c.companyName, c.inn && `ИНН ${c.inn}`, c.address].filter(Boolean).join(" · ")}</p>}
                 <p><b>Контакт:</b> {[c.contactName, fmt(c.phone), c.email].filter(Boolean).join(" · ")} <a href={`tel:+${c.phone}`} className="mk-crm-call"><Phone size={12} aria-hidden="true" />Позвонить</a></p>
-                {c.registers.length > 0 && <div><b>Кассы:</b>
+                {c.cash?.state === "connected" && <div><b>Касса Эвотор:</b>
+                  {c.cash.devices.length > 0
+                    ? <ul className="ml-4 list-disc">{c.cash.devices.map((d, i) => <li key={i}>{cashDeviceLabel(d)}</li>)}</ul>
+                    : <span> подключена, Эвотор ещё не прислал список касс этого клиента</span>}
+                </div>}
+                {c.cash?.state === "waiting" && <p><b>Касса Эвотор:</b> клиент ещё не установил приложение «Мастер Касс» на кассу</p>}
+                {c.registers.length > 0 && <div><b>Кассы в анкете:</b>
                   <ul className="ml-4 list-disc">{c.registers.map((r, i) => <li key={i}>{[r.model, r.serial && `№ ${r.serial}`, r.place].filter(Boolean).join(" · ")}</li>)}</ul>
                 </div>}
                 <p><b>Сервисы:</b> {c.services.length ? c.services.map(serviceLabel).join(", ") : "не отмечены"}</p>
