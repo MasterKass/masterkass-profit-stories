@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clientIntakeAllowed, matchReferral, mergeReferralSource, referralFromSource, referralSource, referralToken } from "./client-referral";
+import { clientIntakeAllowed, matchReferral, mergeReferralSource, openReferral, REFERRAL_TOKEN, referralFromSource, referralNote, referralSource, referralToken, referrerLabel, sealReferral } from "./client-referral";
 const denis = { phone: "+79034021777", name: "Денис Иващенко" };
 const other = { phone: "+79005551234", name: "Другой мастер" };
 describe("Персональная ссылка и самостоятельное обращение", () => {
@@ -26,5 +26,32 @@ describe("Персональная ссылка и самостоятельно�
     expect(clientIntakeAllowed("owner")).toBe(false);
     expect(clientIntakeAllowed(undefined)).toBe(true);
     expect(clientIntakeAllowed("director")).toBe(true);
+  });
+});
+describe("Ссылка партнёра", () => {
+  const partner = { phone: "+79005557788", name: "Елена Иванова", kind: "partner" as const };
+  it("не привязана к списку мастеров, постоянна и не показывает телефон", async () => {
+    const token = await sealReferral("test-secret", "partner", partner.phone);
+    expect(token).toMatch(REFERRAL_TOKEN);
+    expect(token).not.toContain("9005557788");
+    expect(await sealReferral("test-secret", "partner", partner.phone)).toBe(token);
+    expect(await openReferral("test-secret", token)).toEqual({ kind: "partner", phone: partner.phone });
+  });
+  it("отклоняет подмену и чужой секрет", async () => {
+    const token = await sealReferral("test-secret", "partner", partner.phone);
+    expect(await openReferral("other-secret", token)).toBeNull();
+    expect(await openReferral("test-secret", `${token.slice(0, -1)}${token.endsWith("A") ? "B" : "A"}`)).toBeNull();
+    expect(await openReferral("test-secret", "a".repeat(64))).toBeNull();
+  });
+  it("в карточке клиента видно, что привёл партнёр, а не мастер", () => {
+    expect(referralFromSource(referralSource(partner))).toEqual(partner);
+    expect(referrerLabel(partner)).toBe("партнёр Елена Иванова");
+    expect(referrerLabel(denis)).toBe("мастер Денис Иващенко");
+    expect(referralNote(partner)).toBe("По персональной ссылке партнёра: Елена Иванова.");
+  });
+  it("партнёр не отправляет запрос по приглашению за клиента, но может обратиться сам", () => {
+    expect(clientIntakeAllowed("partner", true)).toBe(false);
+    expect(clientIntakeAllowed("partner")).toBe(true);
+    expect(clientIntakeAllowed(undefined, true)).toBe(true);
   });
 });

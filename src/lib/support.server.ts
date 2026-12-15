@@ -2,7 +2,7 @@ import { Buffer } from "node:buffer";
 import { local, usesLocalDb } from "./staff-db.server";
 import { contactPhoneKey, initialTaskMaster } from "./task-board";
 import { supportDestination, type SupportData } from "./support";
-import { referralSource, type ClientReferral } from "./client-referral";
+import { referralNote, referralSource, type ClientReferral } from "./client-referral";
 import { rememberSiteClient } from "./client-cards.server";
 export type SupportPhoto = { name: string; mime: string; bytes: Uint8Array };
 
@@ -16,7 +16,8 @@ export async function saveSupport(d: SupportData, photo?: SupportPhoto, referral
 
 async function saveSupportTask(d: SupportData, photo?: SupportPhoto, referral?: ClientReferral): Promise<string> {
   const destination = supportDestination(d.category);
-  const assignee = referral?.phone ?? initialTaskMaster();
+  // Ответственным становится только мастер; заявка по ссылке партнёра или владельца идёт мастеру по умолчанию.
+  const assignee = referral && !referral.kind ? referral.phone : initialTaskMaster();
   if (!assignee) throw new Error("support_master_missing");
   if (!usesLocalDb()) {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -27,7 +28,7 @@ async function saveSupportTask(d: SupportData, photo?: SupportPhoto, referral?: 
     if (error) throw new Error(error.message);
     if (!data) throw new Error("support_save_failed");
     if (referral) {
-      const text = `Обращение по персональной ссылке: ${referral.name}.`;
+      const text = `Обращение. ${referralNote(referral)}`;
       const { data: old } = await supabaseAdmin.from("mk_task_events").select("id").eq("task_id", Number(data)).eq("text", text).limit(1);
       const event = old?.length ? { error: null } : await supabaseAdmin.from("mk_task_events").insert({ task_id: Number(data), by_phone: "Система", by_name: "Система", text });
       if (event.error) console.error("referral event", event.error.message);
@@ -48,7 +49,7 @@ async function saveSupportTask(d: SupportData, photo?: SupportPhoto, referral?: 
     const [task] = await tx<{ id: number }[]>`INSERT INTO mk_tasks(contact_id,company_id,kind,title,description,source,phone,name,pipeline,stage,assignee_phone,next_action,next_at,support_request_id,consent_at)
       VALUES (${contact?.id ?? null},${contact?.company_id ?? null},${destination.pipeline === "sales" ? "lead" : "task"},${d.problem === destination.label ? destination.label : `${destination.label}: ${d.problem.slice(0, 100)}`},${d.problem},'Сайт · обращение в сервис',${d.phone},${d.name},${destination.pipeline},${destination.stage},${assignee},'Связаться с клиентом',now()+interval '30 minutes',${d.requestId},now()) RETURNING id`;
     if (!task) throw new Error("support_save_failed");
-    await tx`INSERT INTO mk_task_events(task_id,by_phone,by_name,text) VALUES (${task.id},'Система','Система',${`Клиент самостоятельно отправил обращение в сервис. Согласие на обработку персональных данных получено.${referral ? ` По персональной ссылке мастера: ${referral.name}.` : ""}${contact?.known ? " Клиент с этим телефоном уже есть в базе — обращение добавлено к нему, новый клиент не создавался." : ""}`})`;
+    await tx`INSERT INTO mk_task_events(task_id,by_phone,by_name,text) VALUES (${task.id},'Система','Система',${`Клиент самостоятельно отправил обращение в сервис. Согласие на обработку персональных данных получено.${referral ? ` ${referralNote(referral)}` : ""}${contact?.known ? " Клиент с этим телефоном уже есть в базе — обращение добавлено к нему, новый клиент не создавался." : ""}`})`;
     if (photo) await tx`INSERT INTO mk_task_attachments(task_id,name,mime,size,content,by_phone) VALUES (${task.id},${photo.name},${photo.mime},${photo.bytes.length},decode(${Buffer.from(photo.bytes).toString("base64")},'base64'),'Клиент')`;
     return String(task.id);
   });

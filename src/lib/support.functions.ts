@@ -19,7 +19,7 @@ export const submitSupport = createServerFn({ method: "POST" }).inputValidator(a
   return { data, photo: { name: file.name, mime, bytes } };
 }).handler(async ({ data }) => {
   setResponseHeader("Cache-Control", "no-store");
-  if (!clientIntakeAllowed((await readSession())?.role)) return { ok: false as const, error: "Отправьте ссылку клиенту. Обращение и согласие он должен отправить самостоятельно." };
+  if (!clientIntakeAllowed((await readSession())?.role, !!data.data.ref)) return { ok: false as const, error: "Отправьте ссылку клиенту. Обращение и согласие он должен отправить самостоятельно." };
   try {
     const { resolveClientInvitation } = await import("./client-referral.server");
     const referral = data.data.ref ? await resolveClientInvitation(data.data.ref) : undefined;

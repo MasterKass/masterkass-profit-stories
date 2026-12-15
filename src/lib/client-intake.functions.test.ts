@@ -40,6 +40,11 @@ it("мастер и хозяин не отправляют согласие за
   }
   expect(m.save).not.toHaveBeenCalled();
 });
+it("партнёр не отправляет запрос по своей ссылке за клиента", async () => {
+  m.session.mockResolvedValue({ role: "partner" });
+  expect((await submitSupport({ data: form() })).ok).toBe(false);
+  expect(m.save).not.toHaveBeenCalled();
+});
 it("старый ручной вызов подключения отклоняется для всех", async () => {
   for (const session of [null, { role: "engineer" }, { role: "owner" }]) {
     m.session.mockResolvedValue(session);

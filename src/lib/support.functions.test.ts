@@ -8,6 +8,7 @@ vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
 } }));
 vi.mock("@tanstack/react-start/server", () => ({ setResponseHeader: vi.fn() }));
 vi.mock("./support.server", () => ({ saveSupport: mocks.save }));
+vi.mock("./session.server", () => ({ readSession: async () => null }));
 import { submitSupport } from "./support.functions";
 const make = (consent = "true") => {
   const f = new FormData();
@@ -19,7 +20,7 @@ describe("Публичная отправка в сервис", () => {
   it("принимает короткую анкету без текстовых подробностей", async () => {
     const data = make(); data.delete("problem"); data.set("category", "new_register");
     expect(await submitSupport({ data })).toEqual({ ok: true, id: "42" });
-    expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({ category: "new_register", problem: "Купить новую кассу" }), undefined);
+    expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({ category: "new_register", problem: "Купить новую кассу" }), undefined, undefined);
   });
   it("проверяет согласие на сервере до сохранения", async () => {
     await expect(submitSupport({ data: make("false") })).rejects.toThrow();
@@ -27,7 +28,7 @@ describe("Публичная отправка в сервис", () => {
   });
   it("сохраняет только проверенные имя, телефон и проблему", async () => {
     expect(await submitSupport({ data: make() })).toEqual({ ok: true, id: "42" });
-    expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({ name: "Анна", phone: "+79005551234", consent: true }), undefined);
+    expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({ name: "Анна", phone: "+79005551234", consent: true }), undefined, undefined);
   });
   it("проверяет содержимое фото, а не только расширение", async () => {
     const f=make(); f.set("photo", new File(["not an image"],"photo.png", { type: "image/png" }));

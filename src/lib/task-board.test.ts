@@ -99,7 +99,7 @@ describe("отдельная воронка ЕРВК", () => {
   });
 });
 describe("новые направления обращений", () => {
-  it.each(["fn_ofd", "marking", "store_prep"] as const)("принимает задачу %s, передаёт мастеру и завершает последним этапом", (pipeline) => {
+  it.each(["fn_ofd", "marking", "store_prep", "connect"] as const)("принимает задачу %s, передаёт мастеру и завершает последним этапом", (pipeline) => {
     expect(newTaskSchema.parse({ title: "Обращение", pipeline }).pipeline).toBe(pipeline);
     expect(statusForStage(pipeline, "new")).toBe("new");
     expect(statusForStage(pipeline, "processing")).toBe("in_progress");
@@ -122,7 +122,7 @@ describe("ответственный мастер и история", () => {
 
 describe("этап «Выполнено»", () => {
   it("не помечен как ведущий ИИ ни в одной воронке", () => {
-    for (const p of ["service", "sales", "fn", "ervk", "fn_ofd", "marking", "store_prep"] as const) {
+    for (const p of ["service", "sales", "fn", "ervk", "fn_ofd", "marking", "store_prep", "connect"] as const) {
       const stages = PIPELINES[p].stages;
       const last = stages[stages.length - 1];
       expect(last).toBeDefined();

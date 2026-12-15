@@ -1,5 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { clientInvitation } from "@/lib/client-referral.functions";
 import { Check, Copy, CreditCard, FileText, QrCode, Users, Wallet } from "lucide-react";
 import { BackHome } from "@/components/back-home";
 
@@ -18,8 +21,6 @@ export const Route = createFileRoute("/partner")({
   component: Partner,
 });
 
-const LINK = "masterkass.ru/?ref=IVANOVA";
-
 const CLIENTS = [
   { name: "Кофейня «Утро»", tariff: "Мастер-учёт", status: "Оплатил", reward: "2 000 ₽", paid: true },
   { name: "Цветы «Лаванда»", tariff: "Мастер", status: "Оплатил", reward: "2 000 ₽", paid: true },
@@ -34,7 +35,23 @@ const DOCS = [
 
 function Partner() {
   const [copied, setCopied] = useState(false);
-  const copy = () => { navigator.clipboard?.writeText(`https://${LINK}`); setCopied(true); setTimeout(() => setCopied(false), 1500); };
+  const [link, setLink] = useState("");
+  const [note, setNote] = useState("");
+  const invite = useServerFn(clientInvitation);
+  const invitation = useMutation({ mutationFn: invite });
+  // Настоящая персональная ссылка: клиент сам оставляет телефон, выбирает тип обращения и отмечает согласие.
+  const copy = async () => {
+    setNote("");
+    try {
+      const result = await invitation.mutateAsync({});
+      if (!result.ok) { setNote(result.error); return; }
+      const url = new URL("/support", window.location.origin);
+      url.searchParams.set("ref", result.token);
+      setLink(url.href);
+      try { await navigator.clipboard.writeText(url.href); setCopied(true); setTimeout(() => setCopied(false), 1500); setNote("Ссылка скопирована — отправьте её клиенту или разместите у себя."); }
+      catch { setNote("Скопируйте ссылку ниже."); }
+    } catch { setNote("Не удалось подготовить ссылку. Попробуйте ещё раз."); }
+  };
 
   return (
     <main className="mk-page mk-cab min-h-screen">
@@ -64,12 +81,14 @@ function Partner() {
           <p className="mk-cab-kicker"><QrCode size={14} aria-hidden="true" />Ссылка и QR-код</p>
           <ul className="mk-acc-list">
             <li>
-              <span className="mk-acc-name">{LINK}<small>2 000 ₽ за каждого клиента после первой оплаты</small></span>
-              <button type="button" className="mk-csh-ibtn" aria-label="Скопировать ссылку" onClick={copy}>
+              <span className="mk-acc-name">Ссылка на запрос клиента<small>2 000 ₽ за каждого клиента после первой оплаты</small></span>
+              <button type="button" className="mk-csh-ibtn" aria-label="Скопировать ссылку" disabled={invitation.isPending} onClick={() => void copy()}>
                 {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
               </button>
             </li>
           </ul>
+          {note && <p role="status" className="mt-3 text-sm">{note}</p>}
+          {link && <p className="mt-2 break-all text-sm opacity-75">{link}</p>}
         </section>
 
         <section className="mk-card mk-acc-block" aria-label="Приглашённые клиенты">

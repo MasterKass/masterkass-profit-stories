@@ -7,6 +7,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Building2, ChevronDown, Copy, Phone, Search, Share2 } from "lucide-react";
 import { clientCardsOptions } from "@/lib/client-cards.query";
 import { clientCardTitle, clientNumber, serviceLabel } from "@/lib/client-cards";
+import { referrerLabel } from "@/lib/client-referral";
 
 const fmt = (p: string) => (p.length === 11 ? `+7 ${p.slice(1, 4)} ${p.slice(4, 7)}-${p.slice(7, 9)}-${p.slice(9)}` : p);
 
@@ -30,7 +31,7 @@ export function ClientCardsList() {
       if (!result.ok) { setShare(result.error); setShareError(true); return; }
       const url = new URL("/support", window.location.origin);
       url.searchParams.set("ref", result.token);
-      const text = `Оставьте телефон и выберите тип обращения. Ваш мастер — ${result.name}.`;
+      const text = `Оставьте телефон и выберите тип обращения. ${result.kind === "master" ? "Ваш мастер —" : "Вас приглашает"} ${result.name}.`;
       if (sharing && navigator.share) {
         await navigator.share({ title: "Обратиться в Мастер Касс", text, url: url.href });
         setShare("Ссылка передана для отправки клиенту.");
@@ -68,7 +69,7 @@ export function ClientCardsList() {
             </button>
             {open === c.id && (
               <div className="mt-2 grid gap-2 text-sm">
-                {c.referringMaster && <p><b>Клиента привёл:</b> {c.referringMaster.name}</p>}
+                {c.referringMaster && <p><b>Клиента привёл:</b> {referrerLabel(c.referringMaster)}</p>}
                 {!c.companyName && c.registers.length === 0 && <p className="opacity-70">Добавлен по заявке с сайта. Компанию и кассы клиент укажет в анкете.</p>}
                 {(c.companyName || c.inn || c.address) && <p><b>Компания:</b> {[c.companyName, c.inn && `ИНН ${c.inn}`, c.address].filter(Boolean).join(" · ")}</p>}
                 <p><b>Контакт:</b> {[c.contactName, fmt(c.phone), c.email].filter(Boolean).join(" · ")} <a href={`tel:+${c.phone}`} className="mk-crm-call"><Phone size={12} aria-hidden="true" />Позвонить</a></p>

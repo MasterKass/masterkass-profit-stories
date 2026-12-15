@@ -55,7 +55,7 @@ describe("Сохранение обращения", () => {
   });
 });
 
-it.each([ ["new_register", "sales", "lead", "Купить новую кассу"], ["malfunction", "service", "new", "Неполадки с кассой"], ["erpk", "ervk", "new", "Внесение данных в ЕРВК"], ["fn_ofd", "fn_ofd", "new", "Замена ФН или ОФД"], ["marking", "marking", "new", "Маркировка"], ["store_prep", "store_prep", "new", "Комплексная услуга «Подготовка магазина к работе»"]] as const)("сохраняет направление %s на Selectel и в Cloud", async (category, pipeline, stage, label) => {
+it.each([ ["connect", "connect", "new", "Хочу подключиться к сервису"], ["new_register", "sales", "lead", "Купить новую кассу"], ["malfunction", "service", "new", "Неполадки с кассой"], ["erpk", "ervk", "new", "Внесение данных в ЕРВК"], ["fn_ofd", "fn_ofd", "new", "Замена ФН или ОФД"], ["marking", "marking", "new", "Маркировка"], ["store_prep", "store_prep", "new", "Комплексная услуга «Подготовка магазина к работе»"]] as const)("сохраняет направление %s на Selectel и в Cloud", async (category, pipeline, stage, label) => {
   mocks.query.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ n: 0 }]).mockResolvedValueOnce([{ id: 7, company_id: 3, known: true }]).mockResolvedValueOnce([{ id: 42 }]).mockResolvedValue([]);
   await saveSupport({ ...form, category });
   expect(mocks.query.mock.calls[4]?.slice(1)).toEqual(expect.arrayContaining([pipeline, stage, `${label}: ${form.problem}`]));
@@ -70,5 +70,16 @@ it("персональное приглашение сохраняет маст�
   await saveSupport({ ...form, name: "" }, undefined, referral);
   expect(mocks.query.mock.calls[4]?.slice(1)).toContain(referral.phone);
   expect(String(mocks.query.mock.calls[5]?.[2])).toContain(referral.name);
+  expect(mocks.client).toHaveBeenCalledWith({ phone: form.phone, name: "", source: JSON.stringify({ kind: "site", referral }) });
+});
+
+it("по ссылке партнёра задачу получает мастер, а партнёр остаётся в истории и карточке", async () => {
+  mocks.query.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ n: 0 }]).mockResolvedValueOnce([{ id: 7, company_id: null }]).mockResolvedValueOnce([{ id: 42 }]).mockResolvedValue([]);
+  const referral = { phone: "+79005557788", name: "Елена Иванова", kind: "partner" as const };
+  await saveSupport({ ...form, name: "", category: "connect" }, undefined, referral);
+  const task = mocks.query.mock.calls[4]?.slice(1);
+  expect(task).toContain("+79034021777");
+  expect(task).not.toContain(referral.phone);
+  expect(String(mocks.query.mock.calls[5]?.[2])).toContain("По персональной ссылке партнёра: Елена Иванова.");
   expect(mocks.client).toHaveBeenCalledWith({ phone: form.phone, name: "", source: JSON.stringify({ kind: "site", referral }) });
 });

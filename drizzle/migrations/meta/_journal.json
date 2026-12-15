@@ -148,6 +148,13 @@
       "when": 1797333953210,
       "tag": "0020_add_store_prep_support_category",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797373054046,
+      "tag": "0021_add_connect_support_category",
+      "breakpoints": true
     }
   ]
 }

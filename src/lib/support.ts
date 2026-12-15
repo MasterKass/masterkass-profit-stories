@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { requestSchema } from "./request";
 import { personalDataConsentSchema } from "./consent";
+import { REFERRAL_TOKEN } from "./client-referral";
 
 export const SUPPORT_CATEGORIES = [
+  { id: "connect", label: "Хочу подключиться к сервису", pipeline: "connect", stage: "new" },
   { id: "erpk", label: "Внесение данных в ЕРВК", pipeline: "ervk", stage: "new" },
   { id: "new_register", label: "Купить новую кассу", pipeline: "sales", stage: "lead" },
   { id: "malfunction", label: "Неполадки с кассой", pipeline: "service", stage: "new" },
@@ -15,9 +17,9 @@ export const supportDestination = (category: SupportCategory) => SUPPORT_CATEGOR
 
 export const supportSchema = z.object({
   requestId: z.string().uuid(),
-  category: z.enum(["erpk", "new_register", "malfunction", "fn_ofd", "marking", "store_prep"], { errorMap: () => ({ message: "Выберите вид обращения" }) }),
+  category: z.enum(["connect", "erpk", "new_register", "malfunction", "fn_ofd", "marking", "store_prep"], { errorMap: () => ({ message: "Выберите вид обращения" }) }),
   name: z.string().trim().max(100, "Имя — до 100 символов").optional().default("").refine((name) => !name || name.length >= 2, "Имя — от 2 символов"),
-  ref: z.string().regex(/^[a-f0-9]{64}$/, "Попросите мастера прислать новую ссылку").optional(),
+  ref: z.string().regex(REFERRAL_TOKEN, "Попросите прислать новую ссылку").optional(),
   phone: requestSchema.shape.phone,
   problem: z.string().trim().max(2000, "Описание — до 2000 символов").optional(),
   consent: personalDataConsentSchema,
