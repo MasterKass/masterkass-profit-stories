@@ -3,6 +3,7 @@ import { getMyName, getMySession } from "@/lib/session.functions";
 import { useEffect, useMemo, useState } from "react";
 import { Activity, RefreshCw, AlertTriangle, BookOpen, Check, Cpu, History, Phone, Search, Wrench } from "lucide-react";
 import { BackHome, LogoutButton } from "@/components/back-home";
+import { EventCalendar } from "@/components/event-calendar";
 import { ConnectPoint } from "@/components/connect-point";
 import { TaskBoard } from "@/components/task-board";
 import { ClientCardsList } from "@/components/client-cards-list";
@@ -173,7 +174,7 @@ function Engineer() {
 
   return (
     <main className="mk-page mk-cab min-h-screen">
-      <BackHome />
+      <BackHome><EventCalendar /></BackHome>
       <div className="mx-auto max-w-3xl px-5 pb-20 pt-24">
         <header className="mk-cab-head">
           <p className="mk-cab-org">{name ? `Мастер Касс — ${name}` : "Кабинет мастера"}</p>

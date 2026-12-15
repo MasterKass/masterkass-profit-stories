@@ -5,7 +5,7 @@ import { eventIdSchema, eventSchema, rangeSchema } from "./calendar";
 async function me() {
   const { readSession } = await import("./session.server");
   const s = await readSession();
-  const cabinet = s?.role === "owner" || s?.role === "director" || s?.role === "accountant" ? s.role : null;
+  const cabinet = s?.role === "owner" || s?.role === "director" || s?.role === "accountant" || s?.role === "engineer" ? s.role : null;
   if (!s || !cabinet) throw new Error("Нет доступа");
   return { cabinet, phone: s.phone.replace(/\D/g, "") };
 }
