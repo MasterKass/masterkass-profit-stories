@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
-import { CalendarClock, CheckCircle2, History, Phone, Plus, X } from "lucide-react";
+import { CalendarClock, CheckCircle2, History, Plus, X } from "lucide-react";
 import { demoTasks, demoTaskHistory } from "@/lib/task-board-demo";
 import { TaskNarrative } from "@/components/task-narrative";
+import { TaskClientBlock, TaskClientLine } from "@/components/task-client";
 import { TaskNotifications } from "@/components/task-notifications";
 import { TaskAttachments } from "@/components/task-attachments";
 import { TaskAiAssistant } from "@/components/task-ai-assistant";
@@ -14,7 +15,7 @@ import type { DemoAttachment } from "@/lib/task-attachments";
 import { crmSuggest } from "@/lib/crm.functions";
 import type { CrmCompany, CrmContact } from "@/lib/crm";
 import { Button } from "@/components/ui/button";
-import { initialTaskMaster, MASTER_HANDOFF_STAGE, searchTasks, taskClientName, taskNeedsMaster } from "@/lib/task-board";
+import { initialTaskMaster, MASTER_HANDOFF_STAGE, searchTasks, taskClientName, taskNeedsMaster, taskTone } from "@/lib/task-board";
 import { addMyTask, assignTask, findMyTask, moveStage, myTasks, planNext, taskHistory } from "@/lib/task-board.functions";
 import { activeTasks, aiRole, completedTasks, doneThisMonth, nextActionState, PIPELINE_IDS, PIPELINES, sortTasksForList, sourceLabel, stageMoveText, statusForStage, masterName, TASK_MASTERS, type BoardTask, type Master, type PipelineId, type TaskEvent } from "@/lib/task-board";
 
@@ -278,8 +279,9 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
                   {items.slice(0, last ? 8 : 50).map((t) => {
                     const st = nextActionState(t);
                     return (
-                      <button key={t.id} type="button" onClick={() => void openTask(t)} className="mk-crm-card" data-alarm={taskNeedsMaster(t)}>
+                      <button key={t.id} type="button" onClick={() => void openTask(t)} className="mk-crm-card" data-tone={taskTone(t)}>
                         <span className="mk-crm-heading"><span className="mk-crm-number">{t.id}</span><span className="mk-crm-clientname">{taskClientName(t)}</span></span>
+                        <TaskClientLine task={t} />
                         <TaskNarrative task={t} events={demo ? [...(demoEvents[t.id] ?? []), ...demoTaskHistory(t.id)] : knownHistory[t.id] ?? []} {...(aiNotes[t.id] ? { confirmedNote: aiNotes[t.id] } : {})} />
                         <span className="mk-crm-topic">{t.title}</span>
                         <span className="mk-crm-taskmeta">{t.status === "done" ? "Завершена" : taskNeedsMaster(t) ? "Передано мастеру" : "Первичная обработка AI"}</span>
@@ -306,16 +308,15 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
           <ul className="mk-crm-tasklist" aria-label={doneTab ? "Завершённые задачи" : "Все активные задачи списком"}>
             {listTasks.map((t) => {
               const st = nextActionState(t);
-              const contact = [t.contactName && t.contactName !== taskClientName(t) ? t.contactName : null, t.contactPhone ? `+${t.contactPhone}` : t.phone].filter(Boolean).join(" · ");
               return (
                 <li key={t.id}>
-                  <button type="button" className="mk-crm-taskrow" data-alarm={taskNeedsMaster(t)} onClick={() => void openTask(t)}>
+                  <button type="button" className="mk-crm-taskrow" data-tone={taskTone(t)} onClick={() => void openTask(t)}>
                     <span className="mk-crm-taskmain">
                       <span className="mk-crm-heading"><span className="mk-crm-number">{t.id}</span><span className="mk-crm-clientname">{taskClientName(t)}</span></span>
+                      <TaskClientLine task={t} />
                       <TaskNarrative task={t} events={demo ? [...(demoEvents[t.id] ?? []), ...demoTaskHistory(t.id)] : knownHistory[t.id] ?? []} {...(aiNotes[t.id] ? { confirmedNote: aiNotes[t.id] } : {})} />
                       <span className="mk-crm-topic">{t.title}</span>
                       <span className="mk-crm-taskmeta">{t.status === "done" ? "Завершена" : taskNeedsMaster(t) ? "Передано мастеру" : "Первичная обработка AI"}</span>
-                      {contact && <span className="mk-crm-taskmeta">{contact}</span>}
                       <span className="mk-crm-taskmeta">{t.source.startsWith("site") ? "Заявка с сайта" : sourceLabel(t.source)} · создана {fmtTime(t.createdAt)} · {t.assigneePhone ? `мастер: ${masterName(masters, t.assigneePhone)}` : "мастер не назначен"}</span>
                     </span>
                     <span className="mk-crm-taskstage">{PIPELINES[t.pipeline].label}{doneTab ? "" : ` · ${stageLabel(t)}`}</span>
@@ -382,6 +383,7 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
               <div className="min-w-0"><h3 className="mk-crm-heading"><span className="mk-crm-number">{open.id}</span><span className="mk-crm-clientname text-lg">{taskClientName(open)}</span></h3></div>
               <Button variant="ghost" size="icon" type="button" aria-label="Закрыть" onClick={() => setOpen(null)}><X size={18} /></Button>
             </div>
+            <TaskClientBlock task={open} />
             <TaskNarrative task={open} events={events} {...(aiNotes[open.id] ? { confirmedNote: aiNotes[open.id] } : {})} />
             <p className="mk-crm-topic">{open.title}</p>
             <details className="mk-crm-history" open>
@@ -395,7 +397,6 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
             <summary>Данные и управление заявкой</summary>
             <p className="mt-1 text-xs opacity-70">{PIPELINES[open.pipeline].label} → {stageLabel(open)} · {sourceLabel(open.source)} · создана {fmtTime(open.createdAt)}</p>
             {open.status !== "done" && <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-sm">{taskNeedsMaster(open) ? "Передано мастеру" : "Первичная обработка AI"}</span>{!taskNeedsMaster(open) && <Button variant="outline" size="sm" disabled={busy || !open.assigneePhone} onClick={() => void go(open, MASTER_HANDOFF_STAGE[open.pipeline])}><Plus size={14} aria-hidden="true" />Передать мастеру</Button>}</div>}
-            {open.phone && <a href={`tel:${open.phone}`} className="mk-onb-btn mt-3 inline-flex items-center gap-1 rounded-full px-4 py-2 text-sm"><Phone size={14} aria-hidden="true" />Позвонить</a>}
             <label className="mt-3 grid gap-1 text-sm">
               <span className="opacity-70">Ответственный мастер</span>
               {isOwner ? (
@@ -406,12 +407,6 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
               ) : <span className="font-medium">{masterName(masters, open.assigneePhone) ?? "Не назначен"}</span>}
             </label>
             <dl className="mt-3 grid gap-1 text-sm">
-              {(open.contactName || open.contactPhone) && <div><dt className="inline opacity-70">Контакт: </dt><dd className="inline">{[open.contactName, open.contactPhone && `+${open.contactPhone}`].filter(Boolean).join(" · ")}</dd></div>}
-              {(open.companyName || open.companyInn) && <div><dt className="inline opacity-70">Компания: </dt><dd className="inline">{[open.companyName, open.companyInn && `ИНН ${open.companyInn}`].filter(Boolean).join(" · ")}</dd></div>}
-              {open.name && <div><dt className="inline opacity-70">Клиент: </dt><dd className="inline">{open.name}</dd></div>}
-              {open.inn && <div><dt className="inline opacity-70">ИНН: </dt><dd className="inline">{open.inn}</dd></div>}
-              {open.phone && <div><dt className="inline opacity-70">Телефон: </dt><dd className="inline"><a href={`tel:${open.phone}`}>{open.phone}</a></dd></div>}
-              {open.address && <div><dt className="inline opacity-70">Адрес: </dt><dd className="inline">{open.address}</dd></div>}
               {open.deadline && <div><dt className="inline opacity-70">Срок: </dt><dd className="inline">{fmt(open.deadline)}</dd></div>}
               {open.doneNote && <div><dt className="inline opacity-70">Что сделано: </dt><dd className="inline">{open.doneNote}</dd></div>}
             </dl>

@@ -4,6 +4,34 @@ import { getDisplayName } from "./employees.server";
 import { canonPhone, initialTaskMaster, masterName, mergeMasters, stageMoveText, taskNeedsMaster, type Master, type TaskEvent } from "./task-board";
 import { contactPhoneKey, defaultPipeline, hasStage, isPipeline, stageFromStatus, statusForStage, type BoardTask, type PipelineId, type TaskStatus } from "./task-board";
 import { clientWork, type ClientWork } from "./client-work";
+import type { TaskClient } from "./task-board";
+
+/** Подставляет в задачи зарегистрированного клиента с тем же телефоном; только для сотрудников, в клиентский кабинет не уходит. */
+export async function attachClients(tasks: BoardTask[]): Promise<BoardTask[]> {
+  const keyOf = (t: BoardTask) => contactPhoneKey(t.contactPhone ?? t.phone);
+  const keys = [...new Set(tasks.map(keyOf).filter((k): k is string => !!k))];
+  if (keys.length === 0) return tasks;
+  let rows: Record<string, unknown>[] = [];
+  try {
+    if (!usesLocalDb()) {
+      const { data, error } = await (await cloud()).from("mk_client_cards").select("id, company_name, inn, address, contact_name, phone, registers").in("phone", keys).order("id", { ascending: true });
+      if (error) throw new Error(error.message);
+      rows = (data ?? []) as Record<string, unknown>[];
+    } else {
+      const sql = await local();
+      rows = await sql`SELECT id, company_name, inn, address, contact_name, phone, registers FROM mk_client_cards WHERE phone IN ${sql(keys)} ORDER BY id`;
+    }
+  } catch (e) {
+    console.error("client cards for tasks failed", e);
+    return tasks;
+  }
+  const byPhone = new Map<string, TaskClient>();
+  for (const r of rows ?? []) byPhone.set(String(r["phone"]), {
+    number: (BigInt(String(r["id"])) + 1000n).toString(), companyName: String(r["company_name"]), inn: (r["inn"] as string) ?? null,
+    address: (r["address"] as string) ?? null, contactName: String(r["contact_name"]), registers: (Array.isArray(r["registers"]) ? r["registers"] : []) as TaskClient["registers"],
+  });
+  return tasks.map((t) => { const c = byPhone.get(keyOf(t) ?? ""); return c ? { ...t, client: c } : t; });
+}
 
 const cloud = async () => (await import("@/integrations/supabase/client.server")).supabaseAdmin;
 

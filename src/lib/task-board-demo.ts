@@ -26,6 +26,7 @@ export function demoTasks(now = Date.now()): BoardTask[] {
     mk("1048", "sales", "lead", {
       title: "Пример: заявка с сайта — подключить сервис", name: "Ольга Смирнова", phone: "+79185550101",
       contactName: "Ольга Смирнова", contactPhone: "79185550101", companyName: "ИП Смирнова (кофейня «Зерно»)", companyInn: "616512345678",
+      client: { number: "1007", companyName: "ИП Смирнова (кофейня «Зерно»)", inn: "616512345678", address: "Ростов-на-Дону, ул. Пушкинская, 104", contactName: "Ольга Смирнова", registers: [{ model: "Эвотор 7.2", place: "Зал" }, { model: "Эвотор 5i", place: "Вынос" }] },
       description: "Хочет обслуживание двух касс Эвотор и МК Бонус.", nextAction: "Выяснение потребностей и продажа сервиса", nextAt: iso(10), amount: 3850,
     }),
     mk("1049", "service", "assigned", {

@@ -3,7 +3,7 @@ import { setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { readSession } from "./session.server";
 import { assignSchema, canMove, hasStage, newTaskSchema, nextActionSchema, stageMoveSchema, TASK_STATUSES } from "./task-board";
-import { createOwnTask, getTask, listBoard, listEvents, listMasters, setAssignee, setNextAction, setStage, setStatus } from "./task-board.server";
+import { attachClients, createOwnTask, getTask, listBoard, listEvents, listMasters, setAssignee, setNextAction, setStage, setStatus } from "./task-board.server";
 
 const staff = async () => {
   const s = await readSession();
@@ -17,7 +17,7 @@ export const myTasks = createServerFn({ method: "POST" }).handler(async () => {
   const s = await staff();
   if (!s) return denied;
   const tasks = await listBoard(s.phone, s.role === "owner");
-  return tasks ? { ok: true as const, tasks, me: s.phone, owner: s.role === "owner", masters: await listMasters() } : noDb;
+  return tasks ? { ok: true as const, tasks: await attachClients(tasks), me: s.phone, owner: s.role === "owner", masters: await listMasters() } : noDb;
 });
 
 export const addMyTask = createServerFn({ method: "POST" })
@@ -105,5 +105,5 @@ export const findMyTask = createServerFn({ method: "POST" })
     const s = await staff();
     if (!s) return { task: null };
     const task = await getTask(data.id);
-    return { task: task && own(s, task) ? task : null };
+    return { task: task && own(s, task) ? (await attachClients([task]))[0] ?? null : null };
   });

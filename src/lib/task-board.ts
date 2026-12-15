@@ -61,11 +61,38 @@ export type BoardTask = {
   assigneePhone: string | null; doneNote: string | null; doneAt: string | null; createdAt: string;
   pipeline: PipelineId; stage: string; nextAction: string | null; nextAt: string | null; amount: number | null;
   contactName: string | null; contactPhone: string | null; companyName: string | null; companyInn: string | null;
+  /** Зарегистрированный клиент с тем же телефоном (карточка клиента), если он есть. */
+  client?: TaskClient | null;
+};
+export type TaskClient = {
+  number: string; companyName: string; inn: string | null; address: string | null; contactName: string;
+  registers: { model: string; serial?: string | undefined; place?: string | undefined }[];
 };
 
 /** Client identity for staff headings, without inventing an unnamed customer. */
-export function taskClientName(t: Pick<BoardTask, "companyName" | "name" | "contactName" | "contactPhone" | "phone">): string {
-  return [t.companyName, t.name, t.contactName, t.contactPhone, t.phone].find((value) => value?.trim())?.trim() ?? "Клиент не указан";
+export function taskClientName(t: Pick<BoardTask, "companyName" | "name" | "contactName" | "contactPhone" | "phone" | "client">): string {
+  return [t.client?.companyName, t.companyName, t.name, t.contactName, t.contactPhone, t.phone].find((value) => value?.trim())?.trim() ?? "Клиент не указан";
+}
+
+/** Данные клиента для карточки и окна задачи: зарегистрированная карточка дополняет то, что записано в самой задаче. */
+export function taskClientInfo(t: Pick<BoardTask, "companyName" | "companyInn" | "name" | "inn" | "address" | "contactName" | "contactPhone" | "phone" | "client">) {
+  const c = t.client ?? null;
+  const clean = (v: string | null | undefined) => v?.trim() || null;
+  const heading = taskClientName(t);
+  const company = clean(c?.companyName) ?? clean(t.companyName);
+  const person = clean(t.name) ?? clean(t.contactName) ?? clean(c?.contactName);
+  const key = contactPhoneKey(t.contactPhone ?? t.phone);
+  const phone = key ? `+7 ${key.slice(1, 4)} ${key.slice(4, 7)}-${key.slice(7, 9)}-${key.slice(9)}` : clean(t.phone);
+  return {
+    heading, number: c?.number ?? null, company, inn: clean(c?.inn) ?? clean(t.companyInn) ?? clean(t.inn),
+    contact: person && person !== company ? person : null, phone, tel: key ? `+${key}` : clean(t.phone),
+    address: clean(t.address) ?? clean(c?.address), registers: c?.registers ?? [],
+  };
+}
+/** Короткая строка под заголовком карточки: без повтора того, что уже стоит в заголовке. */
+export function taskClientLine(t: Parameters<typeof taskClientInfo>[0]): string {
+  const c = taskClientInfo(t);
+  return [c.contact, c.phone].filter((v) => v && v !== c.heading).join(" · ");
 }
 
 /** Воронки CRM по образцу AmoCRM: у каждой — свои этапы, последний этап закрывает заявку. */
@@ -100,6 +127,11 @@ export const hasStage = (p: PipelineId, s: string) => stageIds(p).includes(s);
 export function taskNeedsMaster(t: Pick<BoardTask, "status" | "pipeline" | "stage" | "assigneePhone">): boolean {
   return t.status !== "done" && !!t.assigneePhone && hasStage(t.pipeline, t.stage)
     && t.stage !== PIPELINES[t.pipeline].stages[0][0] && aiRole(t.pipeline, t.stage) !== "ai";
+}
+/** Цвет полоски задачи: оранжевая — новая заявка, синяя — работа началась, зелёная — выполнена. */
+export function taskTone(t: Pick<BoardTask, "status" | "pipeline" | "stage">): "new" | "work" | "done" {
+  if (t.status === "done") return "done";
+  return t.stage === PIPELINES[t.pipeline].stages[0][0] ? "new" : "work";
 }
 export const MASTER_HANDOFF_STAGE: Record<PipelineId, string> = { service: "assigned", sales: "consult", fn: "agreed", ervk: "assigned", fn_ofd: "assigned", marking: "assigned" };
 

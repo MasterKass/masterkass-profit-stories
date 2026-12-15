@@ -12,14 +12,24 @@ describe("Сохранение обращения", () => {
     expect(mocks.query).toHaveBeenCalledTimes(2);
   });
   it("сохраняет проблему, согласие, ответственного Дениса и фото в одной транзакции", async () => {
-    mocks.query.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ n: 0 }]).mockResolvedValueOnce([{ id: 42 }]).mockResolvedValue([]);
+    mocks.query.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ n: 0 }]).mockResolvedValueOnce([{ id: 7, company_id: 3, known: true }]).mockResolvedValueOnce([{ id: 42 }]).mockResolvedValue([]);
     expect(await saveSupport(form, { name: "ошибка.png", mime: "image/png", bytes: new Uint8Array([1,2]) })).toBe("42");
     const calls = mocks.query.mock.calls;
-    expect(calls[3]?.slice(1)).toContain("+79034021777");
-    expect(calls[3]?.slice(1)).toContain(form.problem);
-    expect(calls[3]?.slice(1)).toContain(form.requestId);
-    expect(Array.from(calls[3]?.[0] as TemplateStringsArray).join("")).toContain("consent_at");
-    expect(calls[5]?.slice(1)).toContain("AQI=");
+    expect(calls[4]?.slice(1)).toContain("+79034021777");
+    expect(calls[4]?.slice(1)).toContain(form.problem);
+    expect(calls[4]?.slice(1)).toContain(form.requestId);
+    expect(Array.from(calls[4]?.[0] as TemplateStringsArray).join("")).toContain("consent_at");
+    expect(calls[6]?.slice(1)).toContain("AQI=");
+  });
+  it("повторное обращение с известного номера идёт на существующего клиента, новый не создаётся", async () => {
+    mocks.query.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ n: 0 }]).mockResolvedValueOnce([{ id: 7, company_id: 3, known: true }]).mockResolvedValueOnce([{ id: 42 }]).mockResolvedValue([]);
+    await saveSupport(form);
+    const calls = mocks.query.mock.calls;
+    const upsert = Array.from(calls[3]?.[0] as TemplateStringsArray).join("");
+    expect(upsert).toContain("ON CONFLICT (phone) DO UPDATE SET name = COALESCE(mk_crm_contacts.name, EXCLUDED.name)");
+    expect(calls[3]?.slice(1)).toContain("79005551234");
+    expect(calls[4]?.slice(1, 3)).toEqual([7, 3]);
+    expect(String(calls[5]?.[2])).toContain("новый клиент не создавался");
   });
   it("ограничивает повторные новые обращения", async () => {
     mocks.query.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ n: 5 }]);
@@ -36,9 +46,9 @@ describe("Сохранение обращения", () => {
 });
 
 it.each([ ["new_register", "sales", "lead", "Купить новую кассу"], ["malfunction", "service", "new", "Неполадки с кассой"], ["erpk", "ervk", "new", "Внесение данных в ЕРВК"], ["fn_ofd", "fn_ofd", "new", "Замена ФН или ОФД"], ["marking", "marking", "new", "Маркировка"]] as const)("сохраняет направление %s на Selectel и в Cloud", async (category, pipeline, stage, label) => {
-  mocks.query.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ n: 0 }]).mockResolvedValueOnce([{ id: 42 }]).mockResolvedValue([]);
+  mocks.query.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ n: 0 }]).mockResolvedValueOnce([{ id: 7, company_id: 3, known: true }]).mockResolvedValueOnce([{ id: 42 }]).mockResolvedValue([]);
   await saveSupport({ ...form, category });
-  expect(mocks.query.mock.calls[3]?.slice(1)).toEqual(expect.arrayContaining([pipeline, stage, `${label}: ${form.problem}`]));
+  expect(mocks.query.mock.calls[4]?.slice(1)).toEqual(expect.arrayContaining([pipeline, stage, `${label}: ${form.problem}`]));
   mocks.local = false; mocks.rpc.mockResolvedValue({ data: 42, error: null });
   await saveSupport({ ...form, category });
   expect(mocks.rpc).toHaveBeenCalledWith("mk_submit_support_category", expect.objectContaining({ p_category: category }));

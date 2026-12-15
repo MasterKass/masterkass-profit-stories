@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 import { local, usesLocalDb } from "./staff-db.server";
-import { initialTaskMaster } from "./task-board";
+import { contactPhoneKey, initialTaskMaster } from "./task-board";
 import { supportDestination, type SupportData } from "./support";
 export type SupportPhoto = { name: string; mime: string; bytes: Uint8Array };
 
@@ -26,10 +26,14 @@ export async function saveSupport(d: SupportData, photo?: SupportPhoto): Promise
     if (old) return String(old.id);
     const [count] = await tx<{ n: number }[]>`SELECT count(*)::int AS n FROM mk_tasks WHERE phone=${d.phone} AND support_request_id IS NOT NULL AND created_at > now()-interval '1 hour'`;
     if ((count?.n ?? 0) >= 5) throw new Error("support_rate_limit");
-    const [task] = await tx<{ id: number }[]>`INSERT INTO mk_tasks(kind,title,description,source,phone,name,pipeline,stage,assignee_phone,next_action,next_at,support_request_id,consent_at)
-      VALUES (${destination.pipeline === "sales" ? "lead" : "task"},${d.problem === destination.label ? destination.label : `${destination.label}: ${d.problem.slice(0, 100)}`},${d.problem},'Сайт · обращение в сервис',${d.phone},${d.name},${destination.pipeline},${destination.stage},${assignee},'Связаться с клиентом',now()+interval '30 minutes',${d.requestId},now()) RETURNING id`;
+    // Один телефон — один клиент: повторное обращение привязывается к уже существующему, его имя и компания не перезаписываются.
+    const key = contactPhoneKey(d.phone);
+    const [contact] = key ? await tx<{ id: number; company_id: number | null; known: boolean }[]>`INSERT INTO mk_crm_contacts (phone, name, source) VALUES (${key}, ${d.name}, 'site')
+      ON CONFLICT (phone) DO UPDATE SET name = COALESCE(mk_crm_contacts.name, EXCLUDED.name), updated_at = now() RETURNING id, company_id, (xmax <> 0) AS known` : [];
+    const [task] = await tx<{ id: number }[]>`INSERT INTO mk_tasks(contact_id,company_id,kind,title,description,source,phone,name,pipeline,stage,assignee_phone,next_action,next_at,support_request_id,consent_at)
+      VALUES (${contact?.id ?? null},${contact?.company_id ?? null},${destination.pipeline === "sales" ? "lead" : "task"},${d.problem === destination.label ? destination.label : `${destination.label}: ${d.problem.slice(0, 100)}`},${d.problem},'Сайт · обращение в сервис',${d.phone},${d.name},${destination.pipeline},${destination.stage},${assignee},'Связаться с клиентом',now()+interval '30 minutes',${d.requestId},now()) RETURNING id`;
     if (!task) throw new Error("support_save_failed");
-    await tx`INSERT INTO mk_task_events(task_id,by_phone,by_name,text) VALUES (${task.id},'Система','Система','Клиент самостоятельно отправил обращение в сервис. Согласие на обработку персональных данных получено.')`;
+    await tx`INSERT INTO mk_task_events(task_id,by_phone,by_name,text) VALUES (${task.id},'Система','Система',${`Клиент самостоятельно отправил обращение в сервис. Согласие на обработку персональных данных получено.${contact?.known ? " Клиент с этим телефоном уже есть в базе — обращение добавлено к нему, новый клиент не создавался." : ""}`})`;
     if (photo) await tx`INSERT INTO mk_task_attachments(task_id,name,mime,size,content,by_phone) VALUES (${task.id},${photo.name},${photo.mime},${photo.bytes.length},decode(${Buffer.from(photo.bytes).toString("base64")},'base64'),'Клиент')`;
     return String(task.id);
   });

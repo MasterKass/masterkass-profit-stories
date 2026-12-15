@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { taskClientInfo, taskClientLine, taskTone } from "./task-board";
 import { activeTasks, canMove, completedTasks, doneThisMonth, initialTaskMaster, MASTER_HANDOFF_STAGE, newTaskSchema, taskClientName, taskNeedsMaster } from "./task-board";
 
 describe("первичная обработка и передача мастеру", () => {
@@ -35,6 +36,17 @@ describe("идентификация клиента заявки", () => {
   });
   it("не придумывает имя при отсутствии данных клиента", () => {
     expect(taskClientName({ companyName: null, name: null, contactName: null, contactPhone: null, phone: null })).toBe("Клиент не указан");
+  });
+  const card = { number: "1007", companyName: "ИП Смирнова", inn: "616512345678", address: "Ростов-на-Дону, ул. Красивая, 26", contactName: "Ольга", registers: [{ model: "Эвотор 6" }] };
+  const bare = { companyName: null, companyInn: null, name: "Ирина", inn: null, address: null, contactName: null, contactPhone: null, phone: "8 (906) 452-52-00" };
+  it("зарегистрированный клиент с тем же телефоном даёт задаче компанию, ИНН, адрес и кассы", () => {
+    expect(taskClientName({ ...bare, client: card })).toBe("ИП Смирнова");
+    expect(taskClientInfo({ ...bare, client: card })).toMatchObject({ number: "1007", company: "ИП Смирнова", inn: "616512345678", contact: "Ирина", phone: "+7 906 452-52-00", tel: "+79064525200", address: "Ростов-на-Дону, ул. Красивая, 26", registers: [{ model: "Эвотор 6" }] });
+  });
+  it("на карточке показывает контакт и телефон, не повторяя заголовок", () => {
+    expect(taskClientLine({ ...bare, client: card })).toBe("Ирина · +7 906 452-52-00");
+    expect(taskClientLine(bare)).toBe("+7 906 452-52-00");
+    expect(taskClientLine({ ...bare, name: null, phone: null })).toBe("");
   });
 });
 
@@ -122,5 +134,15 @@ describe("этап «Выполнено»", () => {
   it("рабочие этапы продаж остаются за ИИ", () => {
     expect(aiRole("sales", "lead")).toBe("ai");
     expect(aiRole("sales", "consult")).toBe("mixed");
+  });
+});
+
+describe("цвет полоски задачи", () => {
+  it("новая заявка — оранжевая, начатая работа — синяя, выполненная — зелёная", () => {
+    expect(taskTone({ pipeline: "service", stage: "new", status: "new" })).toBe("new");
+    expect(taskTone({ pipeline: "sales", stage: "lead", status: "new" })).toBe("new");
+    expect(taskTone({ pipeline: "service", stage: "assigned", status: "in_progress" })).toBe("work");
+    expect(taskTone({ pipeline: "sales", stage: "invoice", status: "in_progress" })).toBe("work");
+    expect(taskTone({ pipeline: "service", stage: "assigned", status: "done" })).toBe("done");
   });
 });

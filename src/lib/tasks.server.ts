@@ -39,11 +39,13 @@ export async function addTask(t: NewTask): Promise<{ ok: true; id: string } | { 
         let contactId: number | null = null;
         if (key || t.email) {
           const [c] = key
-            ? await tx<{ id: number }[]>`INSERT INTO mk_crm_contacts (phone, name, email, company_id, source) VALUES (${key}, ${t.name ?? null}, ${t.email ?? null}, ${companyId}, ${t.source})
-                ON CONFLICT (phone) DO UPDATE SET name = COALESCE(EXCLUDED.name, mk_crm_contacts.name), email = COALESCE(EXCLUDED.email, mk_crm_contacts.email),
-                company_id = COALESCE(EXCLUDED.company_id, mk_crm_contacts.company_id), updated_at = now() RETURNING id`
-            : await tx<{ id: number }[]>`INSERT INTO mk_crm_contacts (name, email, company_id, source) VALUES (${t.name ?? null}, ${t.email ?? null}, ${companyId}, ${t.source}) RETURNING id`;
+            ? await tx<{ id: number; company_id?: number | null }[]>`INSERT INTO mk_crm_contacts (phone, name, email, company_id, source) VALUES (${key}, ${t.name ?? null}, ${t.email ?? null}, ${companyId}, ${t.source})
+                ON CONFLICT (phone) DO UPDATE SET name = COALESCE(mk_crm_contacts.name, EXCLUDED.name), email = COALESCE(mk_crm_contacts.email, EXCLUDED.email),
+                company_id = COALESCE(mk_crm_contacts.company_id, EXCLUDED.company_id), updated_at = now() RETURNING id, company_id`
+            : await tx<{ id: number; company_id?: number | null }[]>`INSERT INTO mk_crm_contacts (name, email, company_id, source) VALUES (${t.name ?? null}, ${t.email ?? null}, ${companyId}, ${t.source}) RETURNING id`;
           contactId = c?.id ?? null;
+          // Повторная заявка с известного номера идёт на уже существующего клиента и его компанию.
+          companyId = companyId ?? c?.company_id ?? null;
         }
         const step = firstLeadStep();
         return tx<{ id: number }[]>`
