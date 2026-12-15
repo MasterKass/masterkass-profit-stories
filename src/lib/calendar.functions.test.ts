@@ -32,34 +32,27 @@ describe("доступ к личным календарям", () => {
   it("личный: читает, меняет и удаляет только события номера из сессии", async () => {
     mocks.session.mockResolvedValue({ role: "owner", phone: "+79064525200" });
     await calendarEvents({ data: range });
-    expect(mocks.list).toHaveBeenCalledWith("owner", "79064525200", "2026-12-01", "2026-12-31");
+    expect(mocks.list).toHaveBeenCalledWith("79064525200", "2026-12-01", "2026-12-31");
     await addCalendarEvent({ data: { day: "2026-12-15", time: "10:00", title: "Встреча" } });
     expect(mocks.add).toHaveBeenCalledWith("owner", "79064525200", { day: "2026-12-15", time: "10:00", title: "Встреча", note: null });
     await updateCalendarEvent({ data: { id, day: "2026-12-16", title: "Перенос" } });
-    expect(mocks.update).toHaveBeenCalledWith("owner", "79064525200", id, { day: "2026-12-16", time: null, title: "Перенос", note: null });
+    expect(mocks.update).toHaveBeenCalledWith("79064525200", id, { day: "2026-12-16", time: null, title: "Перенос", note: null });
     await deleteCalendarEvent({ data: { id } });
-    expect(mocks.remove).toHaveBeenCalledWith("owner", "79064525200", id);
+    expect(mocks.remove).toHaveBeenCalledWith("79064525200", id);
   });
-  it.each([
-    { role: "director", phone: "+79000000001", normalized: "79000000001" },
-    { role: "accountant", phone: "+79000000003", normalized: "79000000003" },
-  ])("открыт роли $role и привязан к её кабинету и номеру", async ({ role, phone, normalized }) => {
-    mocks.session.mockResolvedValue({ role, phone });
+  it.each(["owner", "director", "accountant", "engineer"])("один номер видит и меняет один и тот же календарь в кабинете %s", async (role) => {
+    mocks.session.mockResolvedValue({ role, phone: "+7 903 402-17-77" });
     await calendarEvents({ data: range });
-    expect(mocks.list).toHaveBeenCalledWith(role, normalized, "2026-12-01", "2026-12-31");
-    await addCalendarEvent({ data: { day: "2026-12-15", title: "Плановый платёж" } });
-    expect(mocks.add).toHaveBeenCalledWith(role, normalized, { day: "2026-12-15", time: null, title: "Плановый платёж", note: null });
+    expect(mocks.list).toHaveBeenCalledWith("79034021777", range.from, range.to);
+    const event = { day: "2026-12-15", time: "11:00", title: "Выезд к клиенту" };
+    await updateCalendarEvent({ data: { ...event, id } });
+    expect(mocks.update).toHaveBeenCalledWith("79034021777", id, { ...event, note: null });
+    await deleteCalendarEvent({ data: { id } });
+    expect(mocks.remove).toHaveBeenCalledWith("79034021777", id);
   });
-  it("мастер читает, добавляет, изменяет и удаляет события только своего кабинета и номера", async () => {
+  it("чужой номер в том же кабинете получает только свой календарь", async () => {
     mocks.session.mockResolvedValue({ role: "engineer", phone: "+79000000006" });
     await calendarEvents({ data: range });
-    expect(mocks.list).toHaveBeenCalledWith("engineer", "79000000006", range.from, range.to);
-    const event = { day: "2026-12-15", time: "11:00", title: "Выезд к клиенту" };
-    await addCalendarEvent({ data: event });
-    expect(mocks.add).toHaveBeenCalledWith("engineer", "79000000006", { ...event, note: null });
-    await updateCalendarEvent({ data: { ...event, id } });
-    expect(mocks.update).toHaveBeenCalledWith("engineer", "79000000006", id, { ...event, note: null });
-    await deleteCalendarEvent({ data: { id } });
-    expect(mocks.remove).toHaveBeenCalledWith("engineer", "79000000006", id);
+    expect(mocks.list).toHaveBeenCalledWith("79000000006", range.from, range.to);
   });
 });

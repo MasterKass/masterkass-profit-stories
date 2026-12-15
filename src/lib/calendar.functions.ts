@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { eventIdSchema, eventSchema, rangeSchema } from "./calendar";
 
-/** Личные календари разделены по кабинету и номеру из сессии, а не из запроса. */
+/** Календарь привязан к номеру из сессии, а не из запроса: у человека он один во всех его кабинетах. */
 async function me() {
   const { readSession } = await import("./session.server");
   const s = await readSession();
@@ -13,9 +13,9 @@ async function me() {
 export const calendarEvents = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => rangeSchema.parse(d))
   .handler(async ({ data }) => {
-    const { cabinet, phone } = await me();
+    const { phone } = await me();
     const { listEvents } = await import("./calendar.server");
-    return listEvents(cabinet, phone, data.from, data.to);
+    return listEvents(phone, data.from, data.to);
   });
 
 export const addCalendarEvent = createServerFn({ method: "POST" })
@@ -29,16 +29,16 @@ export const addCalendarEvent = createServerFn({ method: "POST" })
 export const updateCalendarEvent = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => eventSchema.and(eventIdSchema).parse(d))
   .handler(async ({ data }) => {
-    const { cabinet, phone } = await me();
+    const { phone } = await me();
     const { updateEvent } = await import("./calendar.server");
     const { id, ...event } = data;
-    return { ok: await updateEvent(cabinet, phone, id, event) };
+    return { ok: await updateEvent(phone, id, event) };
   });
 
 export const deleteCalendarEvent = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => eventIdSchema.parse(d))
   .handler(async ({ data }) => {
-    const { cabinet, phone } = await me();
+    const { phone } = await me();
     const { deleteEvent } = await import("./calendar.server");
-    return { ok: await deleteEvent(cabinet, phone, data.id) };
+    return { ok: await deleteEvent(phone, data.id) };
   });

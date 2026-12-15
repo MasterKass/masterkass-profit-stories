@@ -127,6 +127,13 @@
       "when": 1797324412896,
       "tag": "0017_calendar_events",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797326935362,
+      "tag": "0018_calendar_events_phone_index",
+      "breakpoints": true
     }
   ]
 }

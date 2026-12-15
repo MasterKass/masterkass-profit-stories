@@ -181,7 +181,8 @@ CREATE TABLE IF NOT EXISTS mk_calendar_events (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS mk_calendar_events_day_idx ON mk_calendar_events (cabinet, created_by_phone, day);`;
+CREATE INDEX IF NOT EXISTS mk_calendar_events_day_idx ON mk_calendar_events (cabinet, created_by_phone, day);
+CREATE INDEX IF NOT EXISTS mk_calendar_events_phone_day_idx ON mk_calendar_events (created_by_phone, day);`;
 
 export const usesLocalDb = () => !!process.env["DATABASE_URL"];
 

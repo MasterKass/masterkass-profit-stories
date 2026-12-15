@@ -7,11 +7,6 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.18"
-  }
   public: {
     Tables: {
       mk_bonus_ops: {
@@ -26,7 +21,6 @@ export type Database = {
           receipt_id: string
           store_id: string | null
         }
-        ComputedFields: never
         Insert: {
           amount?: number
           created_at?: string
@@ -63,7 +57,6 @@ export type Database = {
           title: string
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           cabinet?: string
           created_at?: string
@@ -99,12 +92,11 @@ export type Database = {
           inn: string | null
           note: string | null
           phone: string
-          registers: NonNullable<Json>
+          registers: Json
           services: string[]
           source: string
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           address?: string | null
           company_name: string
@@ -115,7 +107,7 @@ export type Database = {
           inn?: string | null
           note?: string | null
           phone: string
-          registers?: NonNullable<Json>
+          registers?: Json
           services?: string[]
           source?: string
           updated_at?: string
@@ -130,7 +122,7 @@ export type Database = {
           inn?: string | null
           note?: string | null
           phone?: string
-          registers?: NonNullable<Json>
+          registers?: Json
           services?: string[]
           source?: string
           updated_at?: string
@@ -145,7 +137,6 @@ export type Database = {
           source: string | null
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -173,7 +164,6 @@ export type Database = {
           store_id: string | null
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           device_id: string
           evotor_user_id?: string | null
@@ -201,7 +191,6 @@ export type Database = {
           employee_phone: string
           role: string
         }
-        ComputedFields: never
         Insert: {
           employee_phone: string
           role: string
@@ -228,7 +217,6 @@ export type Database = {
           name: string
           phone: string
         }
-        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -258,7 +246,6 @@ export type Database = {
           removed_at: string | null
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           api_token?: string | null
           deal_id?: number | null
@@ -294,7 +281,6 @@ export type Database = {
           name: string | null
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           balance?: number
           created_at?: string
@@ -326,7 +312,6 @@ export type Database = {
           serial: string | null
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           address?: string | null
           client_phone: string
@@ -361,7 +346,6 @@ export type Database = {
           sent_at: string | null
           state: string
         }
-        ComputedFields: never
         Insert: {
           claimed_at?: string
           endpoint: string
@@ -391,20 +375,19 @@ export type Database = {
           created_at: string
           endpoint: string
           phone: string
-          subscription: NonNullable<Json>
+          subscription: Json
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           endpoint: string
           phone: string
-          subscription: NonNullable<Json>
+          subscription: Json
         }
         Update: {
           created_at?: string
           endpoint?: string
           phone?: string
-          subscription?: NonNullable<Json>
+          subscription?: Json
         }
         Relationships: []
       }
@@ -419,7 +402,6 @@ export type Database = {
           token_hash: string
           user_agent: string | null
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string
@@ -454,7 +436,6 @@ export type Database = {
           trial_started_at: string | null
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           client_phone: string
           created_at?: string
@@ -498,7 +479,6 @@ export type Database = {
           size: number
           task_id: number
         }
-        ComputedFields: never
         Insert: {
           by_phone: string
           content: string
@@ -530,7 +510,6 @@ export type Database = {
           task_id: number
           text: string
         }
-        ComputedFields: never
         Insert: {
           at?: string
           by_name?: string | null
@@ -579,7 +558,6 @@ export type Database = {
           title: string
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           address?: string | null
           amount?: number | null
@@ -831,3 +809,4 @@ export const Constants = {
     Enums: {},
   },
 } as const
+

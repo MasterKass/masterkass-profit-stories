@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS mk_calendar_events_phone_day_idx ON public.mk_calendar_events (created_by_phone, day);
