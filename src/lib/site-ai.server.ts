@@ -2,6 +2,7 @@ import { GatewayError, streamResponse } from "@lovable.dev/ai-gateway";
 import { evotor72Knowledge } from "./evotor-7-2-support";
 import { FIRST_MONTH_NOTE, SERVICE_TARIFFS } from "./tariffs";
 import { siteAiMessages, type SiteAiInput, type SiteAiResult } from "./site-ai";
+import { answerYandexAi, usesYandexAi, YandexAiError } from "./yandex-ai.server";
 
 function instructions() {
   return `Ты — ИИ-помощник сервиса «Мастер Касс». Отвечай только по-русски, спокойно и понятно.
@@ -18,6 +19,10 @@ function instructions() {
 
 export async function answerSiteAi(data: SiteAiInput): Promise<SiteAiResult> {
   try {
+    if (usesYandexAi()) {
+      const text = await answerYandexAi({ instructions: instructions(), messages: siteAiMessages(data) });
+      return { ok: true, text };
+    }
     const stream = await streamResponse({
       model: "openai/gpt-6-astra",
       instructions: instructions(),
@@ -38,12 +43,16 @@ export async function answerSiteAi(data: SiteAiInput): Promise<SiteAiResult> {
       ? { ok: true, text: text.trim() }
       : { ok: false, error: "Не удалось получить полный ответ. Обратитесь в поддержку." };
   } catch (error) {
+    if (error instanceof YandexAiError) {
+      console.error("site-ai: yandex", error.code, error.httpStatus);
+      if (error.httpStatus === 429) return { ok: false, error: "Сейчас много запросов. Попробуйте позже или перейдите в поддержку." };
+    }
     if (error instanceof GatewayError) {
       // Log correlation only, never messages, credentials or provider payloads.
       console.error("site-ai", error.code, error.httpStatus, error.ids);
       if (error.httpStatus === 429) return { ok: false, error: "Сейчас много запросов. Попробуйте позже или перейдите в поддержку." };
       if (error.httpStatus === 402) return { ok: false, error: "ИИ-помощник временно недоступен. Пожалуйста, перейдите в поддержку." };
-    } else console.error("site-ai: application failure");
+    } else if (!(error instanceof YandexAiError)) console.error("site-ai: application failure");
     return { ok: false, error: "Не удалось получить ответ ИИ. Ваш вопрос сохранён в поле — попробуйте позже или перейдите в поддержку." };
   }
 }
