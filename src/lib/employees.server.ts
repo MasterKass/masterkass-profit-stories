@@ -8,7 +8,15 @@ export async function getLoginRole(phone: string) {
       return await dbEmployeeRole(canonicalPhone);
     } catch (e) {
       console.error("Employee role lookup failed:", e instanceof Error ? e.message : e);
-      return null;
+      return { active: false, role: "engineer" };
+    }
+  }, async (key) => {
+    try {
+      const { isKnownClient } = await import("./client-cabinet.server");
+      return await isKnownClient(key);
+    } catch (e) {
+      console.error("Client login lookup failed:", e instanceof Error ? e.message : e);
+      return false;
     }
   });
 }

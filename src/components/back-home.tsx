@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ChevronLeft, LogIn, LogOut } from "lucide-react";
 import { logoutSession } from "@/lib/session.functions";
@@ -51,9 +52,10 @@ export function BackHome({
 /** Выход с этого устройства: сервер удаляет сессию, следующий вход — снова по звонку. */
 export function LogoutButton({ className = "mk-veil-login" }: { className?: string }) {
   const logout = useServerFn(logoutSession);
+  const cache = useQueryClient();
   const navigate = useNavigate();
   return (
-    <button type="button" className={className} onClick={async () => { await logout().catch(() => null); clearPreviewSession(); navigate({ to: "/login" }); }}>
+    <button type="button" className={className} onClick={async () => { await cache.cancelQueries(); await logout(); cache.clear(); clearPreviewSession(); navigate({ to: "/login", replace: true }); }}>
       <LogOut aria-hidden="true" />
       Выйти
     </button>

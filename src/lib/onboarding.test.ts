@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstChargeDate, startingUnits, findTariff, isValidEmail, isValidPhone, resumeTrialStep } from "./onboarding";
+import { firstChargeDate, startingUnits, findTariff, isValidEmail, isValidPhone, resumeTrialStep, trialMatchesPhone } from "./onboarding";
 import { validateRequest } from "./request";
 
 describe("onboarding", () => {
@@ -37,4 +37,10 @@ describe("onboarding", () => {
     expect(saved.phone).toBe("+79041234567");
     expect(resumeTrialStep(saved)).toBe(1);
   });
+});
+
+it("переход из кабинета не восстанавливает подключение другого клиента", () => {
+  expect(trialMatchesPhone({ phone: "8 (918) 555-01-01" }, "+79185550101")).toBe(true);
+  expect(trialMatchesPhone({ phone: "+79185550202" }, "+79185550101")).toBe(false);
+  expect(trialMatchesPhone({}, "+79185550101")).toBe(false);
 });

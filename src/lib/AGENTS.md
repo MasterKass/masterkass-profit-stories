@@ -26,3 +26,7 @@
 - Site AskAi calls site-ai.functions.ts; site-ai.server.ts consumes Gateway Responses streams with current chat history and model-specific knowledge. Public chat exposes no client records or tools; errors never masquerade as AI replies. Legacy ask-ai.ts remains deterministic reference content.
 
 - Public site chat uses a server-only Gateway call with bounded text/history, contact minimization and no automatic inference replay; the UI preserves failed input and discloses external AI processing.
+
+- Service clients log in through the existing confirmed-phone flow: resolveLoginRole checks known clients only when no staff record exists, so suspended staff cannot fall back to client access.
+- client-cabinet*.ts returns only session-owned profile/subscription data and submits requests through saveSupport with server-derived phone/name; client history is shared before and after a tariff, never copied or rebound.
+- Client cabinet without a point renders real service history, not DemoCabinet; subscriptions can supply a point DTO without a legacy mk_points record, because self-service clients never create points manually.

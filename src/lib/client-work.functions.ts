@@ -7,6 +7,8 @@ export const myClientWork = createServerFn({ method: "POST" }).handler(async () 
   setResponseHeader("Cache-Control", "no-store");
   const s = await readSession();
   if (!s || !isClientRole(s.role)) return { ok: false as const, error: "Войдите в кабинет клиента, чтобы посмотреть свои работы." };
+  const { getLoginRole } = await import("./employees.server");
+  if (!isClientRole((await getLoginRole(s.phone)) ?? "")) return { ok: false as const, error: "Войдите в кабинет клиента, чтобы посмотреть свои работы." };
   const { listClientWork } = await import("./task-board.server");
   try {
     const works = await listClientWork(s.phone);

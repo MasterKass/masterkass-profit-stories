@@ -22,11 +22,12 @@ export function isEmployeeManager(session: { phone: string; role: string } | nul
 }
 
 /** All login methods and session restoration use this same canonical lookup. */
-export async function resolveLoginRole(input: string, lookup: (phone: string) => Promise<{ active: boolean; role: string } | null>): Promise<Role | null> {
+export async function resolveLoginRole(input: string, lookup: (phone: string) => Promise<{ active: boolean; role: string } | null>, clientLookup?: (phone: string) => Promise<boolean>): Promise<Role | null> {
   const phone = normalizePhone(input);
   if (!phone) return null;
   const fixed = roleForPhone(phone);
   if (fixed) return fixed;
   const employee = await lookup(phone.slice(1));
-  return employee?.active && employee.role === "engineer" ? "engineer" : null;
+  if (employee) return employee.active && employee.role === "engineer" ? "engineer" : null;
+  return clientLookup && await clientLookup(phone.slice(1)) ? "director" : null;
 }

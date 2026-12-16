@@ -38,7 +38,7 @@
 - Points are read-only in the staff cabinet; addPoint always refuses and no staff createPoint helper exists, because clients must submit their own consent. "Connected" remains linkState in points.ts.
 - Evotor installs/devices: src/lib/evotor-accounts.server.ts (local() or Cloud), so webhooks and linking share one store.
 - CRM: site leads in addTask upsert mk_crm_contacts (phone)/mk_crm_companies (INN) + firstLeadStep, so no lead lacks a next step.
-- /cabinet: real point via getMyPoint, demo only without one.
+- /cabinet uses getClientCabinet for session-owned service history with or without a point; DemoCabinet is restricted to preview owner demonstrations, never a missing-data fallback for real clients.
 
 - Support intake categories and destinations live in src/lib/support.ts; server persistence and the Cloud RPC must agree on pipeline and first stage, so customer selection is preserved in CRM. Scope form styling to .mk-support-form to avoid changing other forms.
 - ERVK uses its own pipeline in PIPELINES; keep task input validators and support routing aligned, because staff actions and intake must accept the same pipeline IDs. Preserve the existing internal support category ID for retry compatibility.

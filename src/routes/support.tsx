@@ -59,6 +59,7 @@ function Support() {
       {sent ? <div className="mk-card mk-acc-block" role="status">
         <p className="flex items-center gap-2 text-lg font-medium"><Check size={20} aria-hidden="true" />Обращение отправлено</p>
         <p className="mt-3">Мы получили ваше обращение. Мастер свяжется с вами по указанному телефону.</p>
+        <Link to="/login" className="mk-onb-btn mt-5">Посмотреть мои обращения</Link>
         <p className="mt-5 opacity-75">Чтобы мастер знал вашу компанию, кассы и подключённые сервисы, заполните карточку клиента. Это можно сделать позже.</p>
         <Link to="/client-register" state={{ supportContact: sent }} className="mk-onb-btn mt-5">Заполнить карточку клиента</Link>
       </div> : <form onSubmit={onSubmit} noValidate className="mk-card mk-acc-block mk-support-form">

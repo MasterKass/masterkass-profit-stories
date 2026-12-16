@@ -1,11 +1,11 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { BackHome } from "@/components/back-home";
 import { BrandMark } from "@/components/brand-mark";
 import { PersonalDataConsent } from "@/components/personal-data-consent";
-import { ONBOARDING_STEPS, REFERRAL_BONUS_UNITS, TRIAL_KEY, findTariff, firstChargeDate, startingUnits, resumeTrialStep } from "@/lib/onboarding";
+import { ONBOARDING_STEPS, REFERRAL_BONUS_UNITS, TRIAL_KEY, findTariff, firstChargeDate, startingUnits, resumeTrialStep, trialMatchesPhone } from "@/lib/onboarding";
 import { SERVICE_TARIFFS } from "@/lib/tariffs";
 import { validateRequest, type RequestErrors } from "@/lib/request";
 import { submitServiceRequest, updateTrialDeal } from "@/lib/request.functions";
@@ -37,6 +37,7 @@ type Trial = { dealId: number; email: string; phone?: string };
 
 function Onboarding() {
   const search = Route.useSearch();
+  const contact = useLocation().state.supportContact;
   const [tone, setTone] = useState<string | undefined>(search.tariff);
   const tariff = findTariff(tone);
   const [ref, setRef] = useState<string | null>(null);
@@ -68,6 +69,7 @@ function Onboarding() {
   };
 
   useEffect(() => {
+    if (contact?.phone) setPhone(contact.phone);
     if (search.ref) localStorage.setItem("mk-ref", search.ref);
     setRef(search.ref ?? localStorage.getItem("mk-ref"));
     setEndDate(fmt(firstChargeDate(new Date())));
@@ -76,13 +78,14 @@ function Onboarding() {
     if (saved) {
       try {
         const t = JSON.parse(saved) as Trial;
+        if (!trialMatchesPhone(t, contact?.phone)) return;
         setTrial(t);
         if (typeof t.phone === "string") setPhone(t.phone);
         if (typeof t.email === "string") setEmail(t.email);
         setStep(resumeTrialStep(t, search.tariff));
       } catch { /* пусто */ }
     }
-  }, [search.ref, search.tariff]);
+  }, [search.ref, search.tariff, contact?.phone]);
 
   const move = (stage: "tariff" | "cash" | "started", t?: string) => {
     if (trial?.dealId) update({ data: { dealId: trial.dealId, stage, tariff: t ? findTariff(t).name : undefined } }).catch(() => {});

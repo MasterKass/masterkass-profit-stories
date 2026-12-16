@@ -47,3 +47,18 @@ describe("вход зарегистрированного инженера", () 
     expect(lookup).not.toHaveBeenCalled();
   });
 });
+ describe("клиент без тарифа", () => {
+  it("карточка или разовая заявка позволяют войти с клиентским доступом", async () => {
+    const client = vi.fn(async () => true);
+    expect(await resolveLoginRole("8 (918) 555-01-01", async () => null, client)).toBe("director");
+    expect(client).toHaveBeenCalledWith("79185550101");
+  });
+  it("неизвестному номеру клиентский доступ не выдаётся", async () => {
+    expect(await resolveLoginRole("+79185550101", async () => null, async () => false)).toBeNull();
+  });
+  it("заблокированный сотрудник не получает доступ через свою клиентскую карточку", async () => {
+    const client = vi.fn(async () => true);
+    expect(await resolveLoginRole("+79185550101", async () => ({ role: "engineer", active: false }), client)).toBeNull();
+    expect(client).not.toHaveBeenCalled();
+  });
+});

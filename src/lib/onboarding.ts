@@ -60,3 +60,8 @@ export function pickInstall(rows: InstallRow[], phone: string, now: Date): Insta
     .sort((a, b) => Date.parse(b.installed_at!) - Date.parse(a.installed_at!))[0] ?? null;
 }
 export const normPhone = (v: string) => { const d = v.replace(/\D/g, ""); return d.length === 11 ? "7" + d.slice(1) : d; };
+
+/** A cabinet handoff must not resume another client's saved setup on the same device. */
+export function trialMatchesPhone(trial: { phone?: string }, phone?: string): boolean {
+  return !phone || !!trial.phone && isValidPhone(trial.phone) && normPhone(trial.phone) === normPhone(phone);
+}

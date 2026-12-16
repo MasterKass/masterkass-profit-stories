@@ -119,7 +119,14 @@ export async function getTask(id: string): Promise<BoardTask | null> {
 /** Session phone only: never accept a client's phone or company from browser input. */
 export async function listClientWork(phone: string): Promise<ClientWork[] | null> {
   const key = contactPhoneKey(phone);
-  if (!key || !usesLocalDb()) return null;
+  if (!key) return null;
+  if (!usesLocalDb()) {
+    const { data, error } = await (await cloud()).from("mk_tasks")
+      .select("id, kind, status, title, description, source, phone, name, pipeline, stage, assignee_phone, next_action, next_at, done_note, done_at, created_at, updated_at")
+      .in("phone", [key, `+${key}`]).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(200);
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((r) => clientWork(map(r as Record<string, unknown>)));
+  }
   const sql = await local();
   const rows = await sql`SELECT t.* FROM mk_tasks t
     WHERE regexp_replace(coalesce(t.phone, ''), '[^0-9]', '', 'g') = ${key}
