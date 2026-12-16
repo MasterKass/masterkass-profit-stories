@@ -17,6 +17,7 @@ import { getEvotorCabinet } from "@/lib/evotor.functions";
 import { getClientCabinet } from "@/lib/client-cabinet.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { ClientSupportForm } from "@/components/client-support-form";
+import { AppInstall } from "@/components/app-install";
 import { fnNeedsAlert, linkStatus } from "@/lib/evotor";
 import { quarantineSummary, QUARANTINE_INFO, type QuarantineCheck } from "@/lib/quarantine";
 import { unsentState, ofdSubState, OFD_PACKS } from "@/lib/ofd-watch";
@@ -92,6 +93,7 @@ function ServiceCabinet({ client }: { client: Client }) {
       <ClientWorkHistory />
       <div className="mt-6"><ClientSupportForm phone={client.phone} /></div>
       <ClientTariffLink client={client} />
+      <AppInstall />
     </div>
   </main>;
 }
@@ -151,6 +153,7 @@ function RealCabinet({ point, client }: { point: MyPoint; client: Client }) {
         <ClientWorkHistory />
         <div className="mt-6"><ClientSupportForm phone={client.phone} /></div>
         {client.subscriptionStatus !== "active" && <ClientTariffLink client={client} />}
+        <AppInstall />
       </div>
     </main>
   );

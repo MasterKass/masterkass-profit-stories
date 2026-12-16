@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppSplash, APP_SPLASH_SCRIPT } from "../components/app-splash";
+import { AppInstallProvider } from "../components/app-install";
 
 function NotFoundComponent() {
   return (
@@ -75,7 +76,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
@@ -92,7 +93,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=Unbounded:wght@500;600;700&display=swap" },
       { rel: "icon", href: "/favicon.svg?v=2", type: "image/svg+xml" },
-      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "manifest", href: matches.some((match) => ["/support", "/cabinet"].includes(match.routeId)) ? "/client-manifest.webmanifest" : "/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/crm-icon-v2-180.png" },
     ],
   }),
@@ -124,7 +125,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <AppInstallProvider><Outlet /></AppInstallProvider>
     </QueryClientProvider>
   );
 }

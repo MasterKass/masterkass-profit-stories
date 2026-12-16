@@ -1,3 +1,4 @@
 - CRM narratives use existing descriptions and recorded notes; label AI authorship only for confirmed assistant notes or explicitly AI-authored events, because processing stages do not prove authorship.
 - Keep CRM dialog surfaces stationary on hover, so expanding history or management never shifts controls under the pointer.
 - Render the CRM task dialog into document.body through a portal, so transformed board cards cannot shift or clip the fixed overlay.
+- AppInstall shares a root-mounted prompt provider so successful intake captures early browser offers; client intake and cabinet use a separate manifest starting at /cabinet, preserving the existing staff app identity and start URL.

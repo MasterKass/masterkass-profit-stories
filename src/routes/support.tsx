@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, Paperclip, X } from "lucide-react";
 import { BackHome } from "@/components/back-home";
+import { AppInstall } from "@/components/app-install";
 import { PersonalDataConsent } from "@/components/personal-data-consent";
 import { SUPPORT_CATEGORIES, supportSchema, type SupportContact } from "@/lib/support";
 import { submitSupport } from "@/lib/support.functions";
@@ -56,13 +57,13 @@ function Support() {
     <div className="mx-auto max-w-2xl px-5 pb-20 pt-24">
       <h1 className="mb-2 text-3xl font-semibold">Обратиться в сервис</h1>
       <p className="mb-8 opacity-75">Расскажите, что случилось с кассой. Передадим обращение мастеру, он свяжется с вами в кратчайшие сроки.</p>
-      {sent ? <div className="mk-card mk-acc-block" role="status">
+      {sent ? <><div className="mk-card mk-acc-block" role="status">
         <p className="flex items-center gap-2 text-lg font-medium"><Check size={20} aria-hidden="true" />Обращение отправлено</p>
         <p className="mt-3">Мы получили ваше обращение. Мастер свяжется с вами по указанному телефону.</p>
         <Link to="/login" className="mk-onb-btn mt-5">Посмотреть мои обращения</Link>
         <p className="mt-5 opacity-75">Чтобы мастер знал вашу компанию, кассы и подключённые сервисы, заполните карточку клиента. Это можно сделать позже.</p>
         <Link to="/client-register" state={{ supportContact: sent }} className="mk-onb-btn mt-5">Заполнить карточку клиента</Link>
-      </div> : <form onSubmit={onSubmit} noValidate className="mk-card mk-acc-block mk-support-form">
+      </div><AppInstall /></> : <form onSubmit={onSubmit} noValidate className="mk-card mk-acc-block mk-support-form">
         <div className="grid gap-5">
           <label className="mk-field"><span className="mk-field-label">Тип обращения</span><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option value="" disabled>Выберите вид обращения</option>{SUPPORT_CATEGORIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
           {!short && <label className="mk-field"><span className="mk-field-label">Ваше имя</span><input autoComplete="name" placeholder="Введите ваше имя" maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>}

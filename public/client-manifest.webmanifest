@@ -1,0 +1,15 @@
+{
+  "id": "/cabinet",
+  "name": "МастерКасс",
+  "short_name": "МастерКасс",
+  "start_url": "/cabinet",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff",
+  "lang": "ru",
+  "icons": [
+    { "src": "/crm-icon-v2-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/crm-icon-v2-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
