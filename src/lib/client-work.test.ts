@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clientWork, isClientRole } from "./client-work";
+import { canOpenClientCabinet, clientWork, isClientRole } from "./client-work";
 import { demoTasks } from "./task-board-demo";
 import { searchTasks } from "./task-board";
 import { parseAiPlan } from "./task-ai";
@@ -30,5 +30,9 @@ describe("цифровой номер и результат работ", () => {
   it("клиентский доступ разрешён четырём ролям, не мастеру и не партнёру", () => {
     for (const role of ["director", "administrator", "accountant", "cashier"]) expect(isClientRole(role)).toBe(true);
     for (const role of ["engineer", "owner", "partner", ""]) expect(isClientRole(role)).toBe(false);
+  });
+  it("кабинет клиента открывают клиент и владелец, но не мастер и не партнёр", () => {
+    for (const role of ["director", "cashier", "owner"]) expect(canOpenClientCabinet(role)).toBe(true);
+    for (const role of ["engineer", "partner", ""]) expect(canOpenClientCabinet(role)).toBe(false);
   });
 });

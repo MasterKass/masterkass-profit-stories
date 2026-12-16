@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
-  ChevronDown, Wallet, HeartHandshake, FileSignature, Package, Users, MonitorSmartphone, Landmark, Mic, Sparkles,  Settings2, ShieldCheck, UserRound,
+  ArrowLeft, ChevronDown, Wallet, HeartHandshake, FileSignature, Package, Users, MonitorSmartphone, Landmark, Mic, Sparkles,  Settings2, ShieldCheck, UserRound,
 } from "lucide-react";
 import { LoyaltyAdmin, LoyaltySettings } from "@/components/loyalty-admin";
 import { DirectorFinance, useStoreCosts } from "@/components/director-finance";
@@ -74,17 +74,23 @@ const SECTIONS: Section[] = [
 function Cabinet() {
   const load = useServerFn(getClientCabinet);
   const { data, isPending, isError, refetch } = useQuery({ queryKey: ["client-cabinet"], queryFn: () => load(), staleTime: 30_000, retry: false });
+  const [example, setExample] = useState(false);
   if (isPending) return <main className="mk-page mk-cab min-h-screen"><BackHome /><div className="mx-auto max-w-3xl px-5 pb-20 pt-24"><p className="mk-cab-muted">Загружаем ваш кабинет…</p></div></main>;
   if (isError || !data?.ok) return <main className="mk-page mk-cab min-h-screen"><BackHome /><div className="mx-auto max-w-3xl px-5 pb-20 pt-24"><h1 className="mb-4 text-3xl font-semibold">Кабинет клиента</h1><p role="status">{data && !data.ok ? data.error : "Не удалось загрузить кабинет."}</p>{data && !data.ok && "login" in data ? <Link to="/login" className="mk-onb-btn mt-5">Войти по телефону</Link> : <Button onClick={() => void refetch()}>Обновить</Button>}</div></main>;
-  if (data.demo && !data.client.point) return <DemoCabinet />;
-  return <ServiceCabinet client={data.client} />;
+  // Пример кабинета директора с вымышленными цифрами открывается только по кнопке и только в предпросмотре.
+  if (data.demo && example) return <DemoCabinet onBack={() => setExample(false)} />;
+  return <ServiceCabinet client={data.client} {...(data.demo ? { onExample: () => setExample(true) } : {})} />;
 }
 
 type Client = Extract<Awaited<ReturnType<typeof getClientCabinet>>, { ok: true }>["client"];
 type MyPoint = NonNullable<Client["point"]>;
 
-function ServiceCabinet({ client }: { client: Client }) {
-  if (client.point) return <RealCabinet point={client.point} client={client} />;
+function ExampleLink({ onExample }: { onExample: () => void }) {
+  return <section className="mk-card mk-acc-block mt-6" aria-label="Пример кабинета"><h2 className="mb-2 text-xl font-semibold">Пример кабинета директора</h2><p className="mk-cab-muted">Образец с вымышленными цифрами — виден только в предпросмотре, клиенты его не видят.</p><Button variant="outline" className="mt-4" onClick={onExample}>Открыть пример</Button></section>;
+}
+
+function ServiceCabinet({ client, onExample }: { client: Client; onExample?: () => void }) {
+  if (client.point) return <RealCabinet point={client.point} client={client} {...(onExample ? { onExample } : {})} />;
   return <main className="mk-page mk-cab min-h-screen">
     <BackHome><EventCalendar /></BackHome>
     <div className="mx-auto max-w-3xl px-5 pb-20 pt-24">
@@ -93,6 +99,7 @@ function ServiceCabinet({ client }: { client: Client }) {
       <ClientWorkHistory />
       <div className="mt-6"><ClientSupportForm phone={client.phone} /></div>
       <ClientTariffLink client={client} />
+      {onExample && <ExampleLink onExample={onExample} />}
       <AppInstall />
     </div>
   </main>;
@@ -103,7 +110,7 @@ function ClientTariffLink({ client }: { client: Client }) {
 }
 
 /** Кабинет реального клиента: только записи из базы, без примеров. */
-function RealCabinet({ point, client }: { point: MyPoint; client: Client }) {
+function RealCabinet({ point, client, onExample }: { point: MyPoint; client: Client; onExample?: () => void }) {
   const connected = point.state === "connected";
   const daysLeft = point.trialEndsAt ? Math.max(0, Math.ceil((Date.parse(point.trialEndsAt) - Date.now()) / 86_400_000)) : null;
   return (
@@ -153,13 +160,14 @@ function RealCabinet({ point, client }: { point: MyPoint; client: Client }) {
         <ClientWorkHistory />
         <div className="mt-6"><ClientSupportForm phone={client.phone} /></div>
         {client.subscriptionStatus !== "active" && <ClientTariffLink client={client} />}
+        {onExample && <ExampleLink onExample={onExample} />}
         <AppInstall />
       </div>
     </main>
   );
 }
 
-function DemoCabinet() {
+function DemoCabinet({ onBack }: { onBack: () => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const { data: live, isLoading } = useQuery({ queryKey: ["evotor-cabinet"], queryFn: () => getEvotorCabinet(), staleTime: 60_000 });
   const link = live?.ok ? linkStatus(live.summary.lastEventAt) : null;
@@ -179,6 +187,7 @@ function DemoCabinet() {
     <main className="mk-page mk-cab min-h-screen">
       <BackHome><EventCalendar /></BackHome>
       <div className="mx-auto max-w-3xl px-5 pb-20 pt-24">
+        <Button variant="ghost" className="mb-4" onClick={onBack}><ArrowLeft aria-hidden="true" />Вернуться в мой кабинет</Button>
         <header className="mk-cab-head">
           <div className="flex items-center gap-3">
             <BrandMark />

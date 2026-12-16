@@ -9,6 +9,9 @@ export type ClientWork = {
 
 export const isClientRole = (role: string) => ["director", "administrator", "accountant", "cashier"].includes(role);
 
+/** Кабинет клиента открывают клиенты и владелец — каждый только по телефону своей сессии; мастер и партнёр — нет. */
+export const canOpenClientCabinet = (role: string) => isClientRole(role) || role === "owner";
+
 export function clientWork(t: BoardTask): ClientWork {
   return {
     id: t.id, title: t.title, result: t.status === "done" ? t.doneNote : null,

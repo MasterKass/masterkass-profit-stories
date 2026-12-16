@@ -1,14 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { readSession } from "./session.server";
-import { isClientRole } from "./client-work";
+import { canOpenClientCabinet } from "./client-work";
 
 export const myClientWork = createServerFn({ method: "POST" }).handler(async () => {
   setResponseHeader("Cache-Control", "no-store");
   const s = await readSession();
-  if (!s || !isClientRole(s.role)) return { ok: false as const, error: "Войдите в кабинет клиента, чтобы посмотреть свои работы." };
+  if (!s || !canOpenClientCabinet(s.role)) return { ok: false as const, error: "Войдите в кабинет клиента, чтобы посмотреть свои работы." };
   const { getLoginRole } = await import("./employees.server");
-  if (!isClientRole((await getLoginRole(s.phone)) ?? "")) return { ok: false as const, error: "Войдите в кабинет клиента, чтобы посмотреть свои работы." };
+  if (!canOpenClientCabinet((await getLoginRole(s.phone)) ?? "")) return { ok: false as const, error: "Войдите в кабинет клиента, чтобы посмотреть свои работы." };
   const { listClientWork } = await import("./task-board.server");
   try {
     const works = await listClientWork(s.phone);

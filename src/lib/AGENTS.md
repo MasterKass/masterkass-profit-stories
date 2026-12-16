@@ -30,3 +30,4 @@
 - Service clients log in through the existing confirmed-phone flow: resolveLoginRole checks known clients only when no staff record exists, so suspended staff cannot fall back to client access.
 - client-cabinet*.ts returns only session-owned profile/subscription data and submits requests through saveSupport with server-derived phone/name; client history is shared before and after a tariff, never copied or rebound.
 - Client cabinet without a point renders real service history, not DemoCabinet; subscriptions can supply a point DTO without a legacy mk_points record, because self-service clients never create points manually.
+- The owner opens the client cabinet through canOpenClientCabinet, reading and submitting only for the session phone like any client, so owners can see the service as a customer without a second account; engineers and partners stay excluded. The director example (DemoCabinet) opens only by an explicit preview-only button, never as a default view.

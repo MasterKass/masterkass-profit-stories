@@ -1,31 +1,25 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { readSession, demoAllowed } from "./session.server";
-import { isClientRole } from "./client-work";
+import { canOpenClientCabinet } from "./client-work";
 import { clientSupportSchema } from "./client-cabinet";
 import { supportSchema } from "./support";
 
 const clientSession = async () => {
   const s = await readSession();
-  if (!s || !isClientRole(s.role)) return null;
+  if (!s || !canOpenClientCabinet(s.role)) return null;
   const { getLoginRole } = await import("./employees.server");
-  return isClientRole((await getLoginRole(s.phone)) ?? "") ? s : null;
+  return canOpenClientCabinet((await getLoginRole(s.phone)) ?? "") ? s : null;
 };
 
 export const getClientCabinet = createServerFn({ method: "POST" }).handler(async () => {
   setResponseHeader("Cache-Control", "no-store");
-  const raw = await readSession();
-  // Keep the existing director demonstration explicitly confined to preview demo accounts / owners.
-  if (raw && demoAllowed() && raw.role === "owner") {
-    const { loadClientCabinet } = await import("./client-cabinet.server");
-    try { return { ok: true as const, client: await loadClientCabinet(raw.phone), demo: raw.role === "owner" }; }
-    catch { return { ok: false as const, error: "Не удалось загрузить кабинет. Попробуйте ещё раз." }; }
-  }
   const s = await clientSession();
   if (!s) return { ok: false as const, login: true as const, error: "Войдите по телефону, указанному в обращении." };
   try {
     const { loadClientCabinet } = await import("./client-cabinet.server");
-    return { ok: true as const, client: await loadClientCabinet(s.phone), demo: false };
+    // The owner sees their own client cabinet; the director example stays an explicit preview-only choice.
+    return { ok: true as const, client: await loadClientCabinet(s.phone), demo: s.role === "owner" && demoAllowed() };
   } catch { return { ok: false as const, error: "Не удалось загрузить кабинет. Попробуйте ещё раз." }; }
 });
 

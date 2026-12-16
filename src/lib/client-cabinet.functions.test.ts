@@ -30,12 +30,21 @@ it("без отдельного согласия заявка не сохран�
   expect(m.save).not.toHaveBeenCalled();
 });
 it("посетитель, мастер и партнёр не могут читать кабинет и отправлять заявки за клиента", async () => {
-  for (const s of [null, { phone: "+79185550101", role: "engineer" }, { phone: "+79185550101", role: "partner" }, { phone: "+79185550101", role: "owner" }]) {
+  for (const s of [null, { phone: "+79185550101", role: "engineer" }, { phone: "+79185550101", role: "partner" }]) {
     m.session.mockResolvedValue(s);
     expect((await getClientCabinet()).ok).toBe(false);
     expect((await submitClientSupport({ data: request })).ok).toBe(false);
   }
   expect(m.save).not.toHaveBeenCalled(); expect(m.load).not.toHaveBeenCalled();
+});
+it("владелец открывает кабинет клиента и отправляет заявку только по своему телефону", async () => {
+  m.session.mockResolvedValue({ phone: "+79064525200", role: "owner" }); m.role.mockResolvedValue("owner");
+  const cabinet = await getClientCabinet();
+  expect(cabinet.ok).toBe(true);
+  expect(cabinet.ok && cabinet.demo).toBe(false);
+  expect(m.load).toHaveBeenCalledWith("+79064525200");
+  expect((await submitClientSupport({ data: { ...request, phone: "+79185550202" } })).ok).toBe(true);
+  expect(m.save).toHaveBeenCalledWith(expect.objectContaining({ phone: "+79064525200" }));
 });
 it("утратившая клиентский доступ сессия не может отправлять заявку", async () => {
   m.role.mockResolvedValue(null);
