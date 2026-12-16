@@ -1,22 +1,26 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { Download, Smartphone } from "lucide-react";
+import { Download, ExternalLink, Smartphone } from "lucide-react";
 import { BrandMark } from "./brand-mark";
-import { installPlatform } from "@/lib/app-install";
+import { chromeInstallLink, installMode, shortcutBrowserName, type InstallMode } from "@/lib/app-install";
 
 type InstallPrompt = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
-type InstallState = { prompt: InstallPrompt | null; installed: boolean; platform: "ios" | "other" };
-const InstallContext = createContext<InstallState>({ prompt: null, installed: false, platform: "other" });
+/** `chrome` is the one-tap link to Chrome, set only where the current browser saves a mere shortcut. */
+type InstallState = { prompt: InstallPrompt | null; installed: boolean; mode: InstallMode; browser: string; chrome: string | null };
+const INITIAL: InstallState = { prompt: null, installed: false, mode: "other", browser: "", chrome: null };
+const InstallContext = createContext<InstallState>(INITIAL);
 
 /** Capture the browser offer before the successful-request block mounts. */
 export function AppInstallProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<InstallState>({ prompt: null, installed: false, platform: "other" });
+  const [state, setState] = useState<InstallState>(INITIAL);
   useEffect(() => {
     const standalone = window.matchMedia("(display-mode: standalone)");
-    const platform = installPlatform(navigator.userAgent, navigator.maxTouchPoints);
-    const sync = () => setState((prev) => ({ ...prev, platform, installed: standalone.matches || (navigator as Navigator & { standalone?: boolean }).standalone === true }));
+    const mode = installMode(navigator.userAgent, navigator.maxTouchPoints);
+    const browser = shortcutBrowserName(navigator.userAgent);
+    const chrome = mode === "handoff" ? chromeInstallLink(window.location.host) : null;
+    const sync = () => setState((prev) => ({ ...prev, mode, browser, chrome, installed: standalone.matches || (navigator as Navigator & { standalone?: boolean }).standalone === true }));
     const offer = (event: Event) => {
       if (!("prompt" in event) || !("userChoice" in event)) return;
       event.preventDefault();
@@ -37,30 +41,38 @@ export function AppInstallProvider({ children }: { children: ReactNode }) {
 }
 
 export function AppInstall({ description = 'Следите за статусом ремонта, вызывайте мастера в один клик, установите приложение "МастерКасс" на телефон.' }: { description?: string }) {
-  const { prompt, installed, platform } = useContext(InstallContext);
+  const { prompt, installed, mode, browser, chrome } = useContext(InstallContext);
   const [instructions, setInstructions] = useState(false);
   const [usedPrompt, setUsedPrompt] = useState<InstallPrompt | null>(null);
   const [busy, setBusy] = useState(false);
   const install = async () => {
-    setInstructions(true);
-    if (!prompt || prompt === usedPrompt || busy) return;
+    // The phone's own dialog installs in one tap; steps appear only when it is unavailable or declined.
+    if (!prompt || prompt === usedPrompt) { setInstructions(true); return; }
+    if (busy) return;
     setBusy(true);
     setUsedPrompt(prompt);
-    try { await prompt.prompt(); await prompt.userChoice; }
-    catch { /* Manual instructions remain available if the browser refuses. */ }
+    try {
+      await prompt.prompt();
+      if ((await prompt.userChoice).outcome !== "accepted") setInstructions(true);
+    }
+    catch { setInstructions(true); }
     finally { setBusy(false); }
   };
   if (installed) return null;
-  const ios = platform === "ios";
+  const ios = mode === "ios";
   return <section className="mk-card mk-acc-block mk-app-install" aria-label="Установка приложения">
     <div className="mk-app-install-head"><span className="mk-app-install-mark"><BrandMark size={44} /></span><div className="min-w-0"><p className="mk-app-install-eyebrow"><Smartphone size={14} aria-hidden="true" />Всегда под рукой</p><h2>МастерКасс на вашем телефоне</h2></div></div>
     <p className="mk-app-install-copy">{description}</p>
-    <button type="button" className="mk-onb-btn mk-app-install-button" onClick={() => void install()} disabled={busy} aria-expanded={instructions}><Download size={18} aria-hidden="true" />{busy ? "Открываем установку…" : "Установить приложение"}</button>
-    {instructions && <div className="mk-app-install-guide">
+    {chrome ? <>
+      <a href={chrome} className="mk-onb-btn mk-app-install-button"><ExternalLink size={18} aria-hidden="true" />Открыть в Chrome и установить</a>
+      <p className="mk-app-install-note">{browser} сохраняет только ярлык, который открывает сайт во вкладке. В Chrome МастерКасс ставится как приложение: откроется страница установки, останется нажать «Установить».</p>
+      <details className="mk-app-install-alt"><summary>Chrome не открылся</summary><p>Откройте адрес <b>мастеркасс.рф/install</b> в Chrome или в браузере «Интернет» от Samsung и нажмите «Установить приложение».</p></details>
+    </> : <button type="button" className="mk-onb-btn mk-app-install-button" onClick={() => void install()} disabled={busy} aria-expanded={instructions}><Download size={18} aria-hidden="true" />{busy ? "Открываем установку…" : "Установить приложение"}</button>}
+    {instructions && !chrome && <div className="mk-app-install-guide">
       <p className="mk-app-install-guide-title">{ios ? "На iPhone" : "На Android"}</p>
-      {ios ? <ol><li>Откройте эту страницу в Safari.</li><li>Нажмите «Поделиться» → «На экран „Домой“».</li><li>Нажмите «Добавить».</li></ol> : <ol><li>Нажмите три точки для вызова меню браузера — внизу или вверху экрана.</li><li>Выберите «Добавить ярлык на рабочий стол» или «Установить приложение».</li><li>Нажмите «Добавить» и разрешите создание ярлыка, если телефон запросит.</li></ol>}
-      <details><summary>{ios ? "Инструкция для Android" : "Инструкция для iPhone"}</summary>{ios ? <p>Три точки в меню браузера → «Добавить ярлык на рабочий стол» или «Установить приложение» → «Добавить».</p> : <p>Откройте страницу в Safari → «Поделиться» → «На экран „Домой“» → «Добавить».</p>}</details>
-      <p className="mk-app-install-note">Если ссылка открылась внутри мессенджера, откройте её в браузере телефона. Способ установки зависит от браузера.</p>
+      {ios ? <ol><li>Откройте эту страницу в Safari.</li><li>Нажмите «Поделиться» → «На экран „Домой“».</li><li>Нажмите «Добавить».</li></ol> : <ol><li>Нажмите три точки для вызова меню браузера — внизу или вверху экрана.</li><li>Выберите «Установить приложение» или «Добавить на главный экран».</li><li>Нажмите «Установить».</li></ol>}
+      <details><summary>{ios ? "Инструкция для Android" : "Инструкция для iPhone"}</summary>{ios ? <p>Три точки в меню браузера → «Установить приложение» или «Добавить на главный экран» → «Установить».</p> : <p>Откройте страницу в Safari → «Поделиться» → «На экран „Домой“» → «Добавить».</p>}</details>
+      <p className="mk-app-install-note">Если ссылка открылась внутри мессенджера, откройте её в браузере телефона: на Android — в Chrome, на iPhone — в Safari.</p>
     </div>}
     <p className="mk-app-install-note">Для просмотра обращений войдите по тому же телефону, который указали в заявке. Установка не заменяет вход.</p>
   </section>;

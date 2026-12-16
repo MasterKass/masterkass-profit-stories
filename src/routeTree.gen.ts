@@ -20,6 +20,7 @@ import { Route as ClientRegisterRouteImport } from './routes/client-register'
 import { Route as ContactsRouteImport } from './routes/contacts'
 import { Route as DigestRouteImport } from './routes/digest'
 import { Route as EngineerRouteImport } from './routes/engineer'
+import { Route as InstallRouteImport } from './routes/install'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LoyaltyRouteImport } from './routes/loyalty'
 import { Route as OfferRouteImport } from './routes/offer'
@@ -94,6 +95,11 @@ const DigestRoute = DigestRouteImport.update({
 const EngineerRoute = EngineerRouteImport.update({
   id: '/engineer',
   path: '/engineer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InstallRoute = InstallRouteImport.update({
+  id: '/install',
+  path: '/install',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -210,6 +216,7 @@ export interface FileRoutesByFullPath {
   '/contacts': typeof ContactsRoute
   '/digest': typeof DigestRoute
   '/engineer': typeof EngineerRoute
+  '/install': typeof InstallRoute
   '/login': typeof LoginRoute
   '/loyalty': typeof LoyaltyRoute
   '/offer': typeof OfferRoute
@@ -243,6 +250,7 @@ export interface FileRoutesByTo {
   '/contacts': typeof ContactsRoute
   '/digest': typeof DigestRoute
   '/engineer': typeof EngineerRoute
+  '/install': typeof InstallRoute
   '/login': typeof LoginRoute
   '/loyalty': typeof LoyaltyRoute
   '/offer': typeof OfferRoute
@@ -277,6 +285,7 @@ export interface FileRoutesById {
   '/contacts': typeof ContactsRoute
   '/digest': typeof DigestRoute
   '/engineer': typeof EngineerRoute
+  '/install': typeof InstallRoute
   '/login': typeof LoginRoute
   '/loyalty': typeof LoyaltyRoute
   '/offer': typeof OfferRoute
@@ -312,6 +321,7 @@ export interface FileRouteTypes {
     | '/contacts'
     | '/digest'
     | '/engineer'
+    | '/install'
     | '/login'
     | '/loyalty'
     | '/offer'
@@ -345,6 +355,7 @@ export interface FileRouteTypes {
     | '/contacts'
     | '/digest'
     | '/engineer'
+    | '/install'
     | '/login'
     | '/loyalty'
     | '/offer'
@@ -378,6 +389,7 @@ export interface FileRouteTypes {
     | '/contacts'
     | '/digest'
     | '/engineer'
+    | '/install'
     | '/login'
     | '/loyalty'
     | '/offer'
@@ -412,6 +424,7 @@ export interface RootRouteChildren {
   ContactsRoute: typeof ContactsRoute
   DigestRoute: typeof DigestRoute
   EngineerRoute: typeof EngineerRoute
+  InstallRoute: typeof InstallRoute
   LoginRoute: typeof LoginRoute
   LoyaltyRoute: typeof LoyaltyRoute
   OfferRoute: typeof OfferRoute
@@ -511,6 +524,13 @@ declare module '@tanstack/react-router' {
       path: '/engineer'
       fullPath: '/engineer'
       preLoaderRoute: typeof EngineerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/install': {
+      id: '/install'
+      path: '/install'
+      fullPath: '/install'
+      preLoaderRoute: typeof InstallRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -668,6 +688,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactsRoute: ContactsRoute,
   DigestRoute: DigestRoute,
   EngineerRoute: EngineerRoute,
+  InstallRoute: InstallRoute,
   LoginRoute: LoginRoute,
   LoyaltyRoute: LoyaltyRoute,
   OfferRoute: OfferRoute,

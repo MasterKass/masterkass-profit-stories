@@ -2,3 +2,4 @@
 - Keep CRM dialog surfaces stationary on hover, so expanding history or management never shifts controls under the pointer.
 - Render the CRM task dialog into document.body through a portal, so transformed board cards cannot shift or clip the fixed overlay.
 - AppInstall shares a root-mounted prompt provider so successful intake captures early browser offers; client intake and cabinet use a separate manifest starting at /cabinet, preserving the existing staff app identity and start URL.
+- AppInstall installs through the browser's own dialog when offered; Android browsers that only save a tab shortcut (Yandex, in-app browsers; installMode in src/lib/app-install.ts) get a one-tap Chrome link to /install instead. No app-shell service worker is added for installability, because the manifest alone is enough and a caching worker risks stale pages.

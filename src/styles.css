@@ -19,6 +19,9 @@
 .mk-app-install-guide summary { cursor: pointer; font-weight: 500; }
 .mk-app-install-guide details p { margin-top: 8px; }
 .mk-app-install-note { margin-top: 14px; font-size: 12px; line-height: 1.6; color: var(--mk-muted); }
+.mk-app-install-alt { margin-top: 12px; font-size: 13px; line-height: 1.6; }
+.mk-app-install-alt summary { cursor: pointer; font-weight: 500; }
+.mk-app-install-alt p { margin-top: 8px; }
 .mk-client-work { padding-block: 24px; border-top: 1px solid var(--mk-border); }
 .mk-client-work-list { display: grid; gap: 0; margin-top: 12px; }
 .mk-client-work-list > li { border-bottom: 1px solid var(--mk-border); }
