@@ -61,9 +61,7 @@ function Support() {
         <p className="flex items-center gap-2 text-lg font-medium"><Check size={20} aria-hidden="true" />Обращение отправлено</p>
         <p className="mt-3">Мы получили ваше обращение. Мастер свяжется с вами по указанному телефону.</p>
         <Link to="/login" className="mk-onb-btn mt-5">Посмотреть мои обращения</Link>
-        <p className="mt-5 opacity-75">Чтобы мастер знал вашу компанию, кассы и подключённые сервисы, заполните карточку клиента. Это можно сделать позже.</p>
-        <Link to="/client-register" state={{ supportContact: sent }} className="mk-onb-btn mt-5">Заполнить карточку клиента</Link>
-      </div><AppInstall /></> : <form onSubmit={onSubmit} noValidate className="mk-card mk-acc-block mk-support-form">
+      </div><AppInstall description="Будьте в курсе статуса вашей заявки — установите приложение МастерКасс на телефон, чтобы следить за обращением и знать, кто из мастеров им занимается." /></> : <form onSubmit={onSubmit} noValidate className="mk-card mk-acc-block mk-support-form">
         <div className="grid gap-5">
           <label className="mk-field"><span className="mk-field-label">Тип обращения</span><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option value="" disabled>Выберите вид обращения</option>{SUPPORT_CATEGORIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
           {!short && <label className="mk-field"><span className="mk-field-label">Ваше имя</span><input autoComplete="name" placeholder="Введите ваше имя" maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>}

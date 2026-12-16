@@ -36,7 +36,7 @@ export function AppInstallProvider({ children }: { children: ReactNode }) {
   return <InstallContext.Provider value={state}>{children}</InstallContext.Provider>;
 }
 
-export function AppInstall() {
+export function AppInstall({ description = 'Следите за статусом ремонта, вызывайте мастера в один клик, установите приложение "МастерКасс" на телефон.' }: { description?: string }) {
   const { prompt, installed, platform } = useContext(InstallContext);
   const [instructions, setInstructions] = useState(false);
   const [usedPrompt, setUsedPrompt] = useState<InstallPrompt | null>(null);
@@ -54,7 +54,7 @@ export function AppInstall() {
   const ios = platform === "ios";
   return <section className="mk-card mk-acc-block mk-app-install" aria-label="Установка приложения">
     <div className="mk-app-install-head"><span className="mk-app-install-mark"><BrandMark size={44} /></span><div className="min-w-0"><p className="mk-app-install-eyebrow"><Smartphone size={14} aria-hidden="true" />Всегда под рукой</p><h2>МастерКасс на вашем телефоне</h2></div></div>
-    <p className="mk-app-install-copy">Следите за статусом ремонта, вызывайте мастера в один клик, установите приложение "МастерКасс" на телефон.</p>
+    <p className="mk-app-install-copy">{description}</p>
     <button type="button" className="mk-onb-btn mk-app-install-button" onClick={() => void install()} disabled={busy} aria-expanded={instructions}><Download size={18} aria-hidden="true" />{busy ? "Открываем установку…" : "Установить приложение"}</button>
     {instructions && <div className="mk-app-install-guide">
       <p className="mk-app-install-guide-title">{ios ? "На iPhone" : "На Android"}</p>
