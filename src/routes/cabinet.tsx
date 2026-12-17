@@ -94,8 +94,8 @@ function ServiceCabinet({ client, onExample }: { client: Client; onExample?: () 
   return <main className="mk-page mk-cab min-h-screen">
     <BackHome><EventCalendar /></BackHome>
     <div className="mx-auto max-w-3xl px-5 pb-20 pt-24">
-      <header className="mk-cab-head"><div className="flex min-w-0 items-center gap-3"><BrandMark /><div className="min-w-0"><h1 className="text-2xl font-semibold">Кабинет клиента</h1><p className="mk-cab-org break-words">{client.company || client.name || client.phone}</p><p className="mk-cab-muted">{client.phone} · Разовые услуги</p></div></div><Button asChild variant="ghost" size="icon"><Link to="/account" aria-label="Учётная запись"><UserRound /></Link></Button></header>
-      <section className="mk-card mk-cab-pulse" aria-label="Обслуживание"><p className="mk-cab-kicker">Разовые услуги · без тарифа</p><p className="mk-cab-muted">Здесь сохраняются ваши обращения и результаты работ. Подключать тариф или кассу для доступа к истории не нужно.</p></section>
+      <header className="mk-cab-head"><div className="flex min-w-0 items-center gap-3"><BrandMark /><div className="min-w-0"><h1 className="text-2xl font-semibold">Кабинет клиента</h1><p className="mk-cab-org break-words">{client.company || client.name || client.phone}</p><p className="mk-cab-muted">{client.phone}</p></div></div><Button asChild variant="ghost" size="icon"><Link to="/account" aria-label="Учётная запись"><UserRound /></Link></Button></header>
+      <section className="mk-card mk-cab-pulse" aria-label="Обслуживание"><p className="mk-cab-kicker">Разовые услуги · без тарифа</p><p className="mk-cab-muted">Здесь сохраняются ваши обращения и результаты работ.</p></section>
       <ClientWorkHistory />
       <div className="mt-6"><ClientSupportForm phone={client.phone} /></div>
       <ClientTariffLink client={client} />
