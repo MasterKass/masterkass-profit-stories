@@ -326,8 +326,6 @@ body { font-family: var(--font-sans); }
   .team-photo-bottom-left { z-index: 2; width: 104%; top: 430px; transform: translateX(calc(-96% - var(--p) * 50px)) translateY(calc(var(--p) * -320px)) rotate(-3deg); }
   .team-photo-bottom-right { z-index: 4; width: 72%; top: 540px; transform: translateX(calc(-18% + var(--p) * 20px)) translateY(calc(var(--p) * -170px)) rotate(5deg); }
   .team-photo-bottom-right img { aspect-ratio: 4 / 3; }
-  .team-scene:has(.team-photo-two-men) { height: 1080px; }
-  .team-photo-two-men { width: 88%; top: 760px; z-index: 5; transform: translateX(-50%) translateY(calc(var(--p) * -20px)) rotate(-3deg); }
   .team-photo-two-men img { object-fit: contain; }
   .welcome-scroll { margin-top: 0; }
 }
