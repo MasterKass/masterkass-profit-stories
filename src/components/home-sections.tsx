@@ -59,11 +59,11 @@ export function HomeTariffs() {
 
 export function OneTimeServices() {
   const services = [
-    { name: "Замена ФН на 15 месяцев", detail: "Накопитель, работа и перерегистрация", price: "12 500" },
-    { name: "Замена ФН на 36 месяцев", detail: "Накопитель, работа и перерегистрация", price: "17 500" },
-    { name: "Диагностика и ремонт", detail: "Объём работ — после диагностики", price: "1 500" },
-    { name: "Регистрация и перерегистрация", detail: "Помощь с оформлением кассы в ФНС", price: "1 500" },
-    { name: "Настройка маркировки", detail: "Касса, сканер и «Честный ЗНАК»", price: "2 000" },
+    { name: "Замена ФН на 15 месяцев", detail: "Накопитель, работа и перерегистрация", price: "16 000" },
+    { name: "Замена ФН на 36 месяцев", detail: "Накопитель, работа и перерегистрация", price: "21 000" },
+    { name: "Диагностика работы кассы", detail: "Объём работ — после диагностики", price: "1 000" },
+    { name: "Регистрация или перерегистрация", detail: "Помощь с оформлением кассы в ФНС", price: "1 500" },
+    { name: "Настройка маркировки", detail: "Сканер 2D, регистрация в «Честном ЗНАКе» и настройки на кассе", price: "8 000" },
   ];
   return <section id="one-time-services" className="mk-section mk-home-commerce" aria-labelledby="one-time-title">
     <div className="mk-home-heading"><div><p className="mk-home-kicker">Разовые работы · без подписки</p><h2 id="one-time-title" className="mk-h2">Нужна конкретная услуга?</h2></div><p className="mk-home-intro">Поможем с отдельной задачей. Итоговую стоимость согласуем с вами после уточнения модели кассы и объёма работ.</p></div>
