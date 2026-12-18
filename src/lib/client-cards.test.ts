@@ -25,10 +25,10 @@ describe("карточка клиента", () => {
 
 const card: ClientCard = { ...clientCardSchema.parse(base), id: "1", inn: null, address: null, email: null, note: null, createdAt: "2026-12-14T00:00:00Z" };
 describe("номер и поиск клиента", () => {
-  it("начинает номера с 1001 и сохраняет их независимо от порядка списка", () => {
-    expect(clientNumber("1")).toBe("1001");
-    expect(clientNumber("2")).toBe("1002");
-    expect(["3", "1"].map(clientNumber)).toEqual(["1003", "1001"]);
+  it("начинает номера с 1 и сохраняет их независимо от порядка списка", () => {
+    expect(clientNumber("1")).toBe("1");
+    expect(clientNumber("2")).toBe("2");
+    expect(["3", "1"].map(clientNumber)).toEqual(["3", "1"]);
   });
   it("находит по части названия без учёта регистра", () => {
     expect(matchesClientCard(card, "пЕТРОВА")).toBe(true);
@@ -43,9 +43,10 @@ describe("номер и поиск клиента", () => {
     expect(matchesClientCard(card, "+7 999 555-11-22")).toBe(false);
   });
   it("ищет точный номер клиента", () => {
-    expect(matchesClientCard(card, "1001")).toBe(true);
-    expect(matchesClientCard(card, "№ 1001")).toBe(true);
-    expect(matchesClientCard(card, "1002")).toBe(false);
+    expect(matchesClientCard(card, "1")).toBe(true);
+    expect(matchesClientCard(card, "№ 1")).toBe(true);
+    expect(matchesClientCard(card, "2")).toBe(false);
+    expect(matchesClientCard(card, "1001")).toBe(false);
   });
 });
 

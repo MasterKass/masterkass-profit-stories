@@ -1,16 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { canOpenClientCabinet, clientWork, isClientRole } from "./client-work";
 import { demoTasks } from "./task-board-demo";
-import { searchTasks } from "./task-board";
+import { searchTasks, taskIdFromNumber, taskNumber } from "./task-board";
 import { parseAiPlan } from "./task-ai";
 
 describe("цифровой номер и результат работ", () => {
+  it("заявки нумеруются с 1001", () => {
+    expect(taskNumber("1")).toBe("1001");
+    expect(taskNumber("48")).toBe("1048");
+    expect(taskIdFromNumber("1001")).toBe("1");
+    expect(taskIdFromNumber("№ 1048")).toBe("48");
+    expect(taskIdFromNumber("1000")).toBeNull();
+    expect(taskIdFromNumber("48")).toBeNull();
+  });
   it("точный поиск 1048 не совпадает с 10480 и находит завершённую заявку", () => {
-    const tasks = [{ id: "1048", title: "Выезд", name: null, status: "done" }, { id: "10480", title: "1048", name: null, status: "new" }];
-    expect(searchTasks(tasks, "1048").map((t) => t.id)).toEqual(["1048"]);
+    const tasks = [{ id: "48", title: "Выезд", name: null, status: "done" }, { id: "9480", title: "1048", name: null, status: "new" }, { id: "1048", title: "Другая", name: null, status: "new" }];
+    expect(searchTasks(tasks, "1048").map((t) => t.id)).toEqual(["48"]);
   });
   it("номер 1048 идентифицирует ту же заявку в плане помощника", () => {
-    expect(parseAiPlan(JSON.stringify({ taskId: "1048", note: "Согласован выезд" }), [{ id: "1048", pipeline: "service", stage: "new" }], [])?.taskId).toBe("1048");
+    expect(parseAiPlan(JSON.stringify({ taskId: "1048", note: "Согласован выезд" }), [{ id: "48", pipeline: "service", stage: "new" }], [])?.taskId).toBe("48");
   });
   it("клиент получает итог подтверждённой работы без внутренней информации", () => {
     const task = demoTasks()[0];

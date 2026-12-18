@@ -15,7 +15,7 @@ import type { DemoAttachment } from "@/lib/task-attachments";
 import { crmSuggest } from "@/lib/crm.functions";
 import type { CrmCompany, CrmContact } from "@/lib/crm";
 import { Button } from "@/components/ui/button";
-import { initialTaskMaster, MASTER_HANDOFF_STAGE, searchTasks, taskClientName, taskNeedsMaster, taskTone } from "@/lib/task-board";
+import { initialTaskMaster, MASTER_HANDOFF_STAGE, searchTasks, taskClientName, taskIdFromNumber, taskNeedsMaster, taskNumber, taskTone } from "@/lib/task-board";
 import { addMyTask, assignTask, findMyTask, moveStage, myTasks, planNext, taskHistory } from "@/lib/task-board.functions";
 import { activeTasks, aiRole, completedTasks, doneThisMonth, nextActionState, PIPELINE_IDS, PIPELINES, sortTasksForList, sourceLabel, stageMoveText, statusForStage, masterName, TASK_MASTERS, type BoardTask, type Master, type PipelineId, type TaskEvent } from "@/lib/task-board";
 
@@ -64,9 +64,10 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
   const [demo, setDemo] = useState(false);
   useEffect(() => {
     setSearchHit(null);
-    if (demo || !/^\d{1,18}$/.test(query.trim())) return;
+    const id = taskIdFromNumber(query);
+    if (demo || !id) return;
     let cancelled = false;
-    const timer = setTimeout(() => { void find({ data: { id: query.trim() } }).then((r) => { if (!cancelled) setSearchHit(r.task); }).catch(() => { if (!cancelled) setErr("Не удалось найти заявку. Повторите поиск."); }); }, 200);
+    const timer = setTimeout(() => { void find({ data: { id } }).then((r) => { if (!cancelled) setSearchHit(r.task); }).catch(() => { if (!cancelled) setErr("Не удалось найти заявку. Повторите поиск."); }); }, 200);
     return () => { cancelled = true; clearTimeout(timer); };
   }, [query, demo]);
   const suggest = useServerFn(crmSuggest);
@@ -189,7 +190,7 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
   const applyAi = async (p: AiPlan, files: File[]): Promise<string | null> => {
     const at = new Date().toISOString();
     if (demo) {
-      const id = p.taskId ?? String(Math.max(1000, ...tasks.map((t) => Number(t.id) || 0)) + 1);
+      const id = p.taskId ?? String(Math.max(0, ...tasks.map((t) => Number(t.id) || 0)) + 1);
       const t = tasks.find((x) => x.id === id);
       const status = p.stage ? statusForStage(p.pipeline, p.stage) : (t?.status ?? "new");
       if (!t) setTasks((x) => [{ id, kind: "task", status, title: p.title, description: p.note || null, source: "engineer", phone: p.phone || null, name: p.clientName || null, inn: null, address: null, deadline: null, assigneePhone: initialTaskMaster(p.assigneePhone), doneNote: status === "done" ? p.note || null : null, doneAt: status === "done" ? at : null, createdAt: at, pipeline: p.pipeline, stage: p.stage || PIPELINES[p.pipeline].stages[0][0], nextAction: p.nextAction || null, nextAt: p.nextAt || null, amount: null, contactName: p.clientName || null, contactPhone: p.phone || null, companyName: null, companyInn: null }, ...x]);
@@ -280,7 +281,7 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
                     const st = nextActionState(t);
                     return (
                       <button key={t.id} type="button" onClick={() => void openTask(t)} className="mk-crm-card" data-tone={taskTone(t)}>
-                        <span className="mk-crm-heading"><span className="mk-crm-number">{t.id}</span><span className="mk-crm-clientname">{taskClientName(t)}</span></span>
+                        <span className="mk-crm-heading"><span className="mk-crm-number">{taskNumber(t.id)}</span><span className="mk-crm-clientname">{taskClientName(t)}</span></span>
                         <TaskClientLine task={t} />
                         <TaskNarrative task={t} events={demo ? [...(demoEvents[t.id] ?? []), ...demoTaskHistory(t.id)] : knownHistory[t.id] ?? []} {...(aiNotes[t.id] ? { confirmedNote: aiNotes[t.id] } : {})} />
                         <span className="mk-crm-topic">{t.title}</span>
@@ -312,7 +313,7 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
                 <li key={t.id}>
                   <button type="button" className="mk-crm-taskrow" data-tone={taskTone(t)} onClick={() => void openTask(t)}>
                     <span className="mk-crm-taskmain">
-                      <span className="mk-crm-heading"><span className="mk-crm-number">{t.id}</span><span className="mk-crm-clientname">{taskClientName(t)}</span></span>
+                      <span className="mk-crm-heading"><span className="mk-crm-number">{taskNumber(t.id)}</span><span className="mk-crm-clientname">{taskClientName(t)}</span></span>
                       <TaskClientLine task={t} />
                       <TaskNarrative task={t} events={demo ? [...(demoEvents[t.id] ?? []), ...demoTaskHistory(t.id)] : knownHistory[t.id] ?? []} {...(aiNotes[t.id] ? { confirmedNote: aiNotes[t.id] } : {})} />
                       <span className="mk-crm-topic">{t.title}</span>
@@ -380,7 +381,7 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
         <div role="dialog" aria-label="Карточка задачи" className="fixed inset-0 z-50 grid place-items-center bg-foreground/40 p-4" onClick={() => setOpen(null)}>
           <div className="mk-card mk-crm-dialog max-h-[90vh] w-full max-w-lg overflow-auto bg-card p-5" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0"><h3 className="mk-crm-heading"><span className="mk-crm-number">{open.id}</span><span className="mk-crm-clientname text-lg">{taskClientName(open)}</span></h3></div>
+              <div className="min-w-0"><h3 className="mk-crm-heading"><span className="mk-crm-number">{taskNumber(open.id)}</span><span className="mk-crm-clientname text-lg">{taskClientName(open)}</span></h3></div>
               <Button variant="ghost" size="icon" type="button" aria-label="Закрыть" onClick={() => setOpen(null)}><X size={18} /></Button>
             </div>
             <TaskClientBlock task={open} />

@@ -1,5 +1,5 @@
 // Чистые правила AI-помощника мастера: разбор ответа модели в проверенный план изменений задачи, без сети.
-import { hasStage, isPipeline, type PipelineId } from "./task-board";
+import { hasStage, isPipeline, taskNumber, type PipelineId } from "./task-board";
 
 export const MAX_AI_TEXT = 4000;
 export const MAX_AI_IMAGES = 3;
@@ -29,7 +29,8 @@ export function parseAiPlan(raw: string, tasks: AiTaskRef[], masterPhones: strin
   let o: Record<string, unknown>;
   try { const v: unknown = JSON.parse(raw); if (!v || typeof v !== "object") return null; o = v as Record<string, unknown>; } catch { return null; }
   const id = str(o["taskId"], 20);
-  const task = tasks.find((t) => t.id === id) ?? null;
+  // Модель видит и возвращает номер заявки (с 1001), а действия выполняются по ID записи.
+  const task = tasks.find((t) => taskNumber(t.id) === id) ?? null;
   const p = str(o["pipeline"], 20);
   const pipeline: PipelineId = task ? task.pipeline : isPipeline(p) ? p : "service";
   const stageRaw = str(o["stage"], 40);

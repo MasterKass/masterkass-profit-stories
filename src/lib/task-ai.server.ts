@@ -1,5 +1,5 @@
 import { generateResponse, GatewayError } from "@lovable.dev/ai-gateway";
-import { PIPELINES, type PipelineId } from "./task-board";
+import { PIPELINES, taskNumber, type PipelineId } from "./task-board";
 import { parseAiPlan, type AiPlan } from "./task-ai";
 import { answerYandexAi, usesYandexAi, YandexAiError } from "./yandex-ai.server";
 
@@ -27,7 +27,7 @@ type PlanInput = {
 
 export async function proposeTaskPlan(data: PlanInput): Promise<{ ok: true; plan: AiPlan } | { ok: false; error: string }> {
     const pipes = Object.entries(PIPELINES).map(([id, p]) => `${id} «${p.label}»: ${p.stages.map((s) => `${s[0]}=${s[1]}`).join(", ")}`).join("\n");
-    const list = data.tasks.map((t) => `#${t.id} [${t.pipeline}/${t.stage}] ${t.title} · ${t.client}${t.next ? ` · шаг: ${t.next}` : ""}`).join("\n") || "нет";
+    const list = data.tasks.map((t) => `#${taskNumber(t.id)} [${t.pipeline}/${t.stage}] ${t.title} · ${t.client}${t.next ? ` · шаг: ${t.next}` : ""}`).join("\n") || "нет";
     const now = new Date().toLocaleString("ru-RU", { timeZone: "Europe/Moscow", weekday: "long", year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
     const prompt = `Сейчас (Москва): ${now}\n\nВоронки и этапы:\n${pipes}\n\nМастера: ${data.masters.map((m) => `${m.name} ${m.phone}`).join(", ")}\n\nОткрытые задачи:\n${list}\n\n${data.files.length ? `Мастер прикрепил файлы: ${data.files.join(", ")}\n\n` : ""}Сообщение мастера:\n${data.text || "(см. снимок)"}`;
     const content: Array<{ type: "input_text"; text: string } | { type: "input_image"; image_url: string; detail: "auto" }> = [{ type: "input_text", text: prompt }];

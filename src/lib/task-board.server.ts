@@ -5,6 +5,7 @@ import { canonPhone, initialTaskMaster, masterName, mergeMasters, stageMoveText,
 import { contactPhoneKey, defaultPipeline, hasStage, isPipeline, stageFromStatus, statusForStage, type BoardTask, type PipelineId, type TaskStatus } from "./task-board";
 import { clientWork, type ClientWork } from "./client-work";
 import type { TaskClient } from "./task-board";
+import { clientNumber } from "./client-cards";
 
 /** Подставляет в задачи зарегистрированного клиента с тем же телефоном; только для сотрудников, в клиентский кабинет не уходит. */
 export async function attachClients(tasks: BoardTask[]): Promise<BoardTask[]> {
@@ -27,7 +28,7 @@ export async function attachClients(tasks: BoardTask[]): Promise<BoardTask[]> {
   }
   const byPhone = new Map<string, TaskClient>();
   for (const r of rows ?? []) byPhone.set(String(r["phone"]), {
-    number: (BigInt(String(r["id"])) + 1000n).toString(), companyName: String(r["company_name"]), inn: (r["inn"] as string) ?? null,
+    number: clientNumber(String(r["id"])), companyName: String(r["company_name"]), inn: (r["inn"] as string) ?? null,
     address: (r["address"] as string) ?? null, contactName: String(r["contact_name"]), registers: (Array.isArray(r["registers"]) ? r["registers"] : []) as TaskClient["registers"],
   });
   return tasks.map((t) => { const c = byPhone.get(keyOf(t) ?? ""); return c ? { ...t, client: c } : t; });

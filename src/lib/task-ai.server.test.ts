@@ -13,7 +13,7 @@ const input = { text: "Проверил питание", images: [], files: [], 
 
 describe("План мастера через Яндекс", () => {
   it("возвращает только проверенный план без применения к задаче", async () => {
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ result: { alternatives: [{ status: "ALTERNATIVE_STATUS_FINAL", message: { text: JSON.stringify({ taskId: "12", note: "Проверил питание", assigneePhone: "unknown", stage: "unknown", summary: "Записать результат" }) } }] } })));
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ result: { alternatives: [{ status: "ALTERNATIVE_STATUS_FINAL", message: { text: JSON.stringify({ taskId: "1012", note: "Проверил питание", assigneePhone: "unknown", stage: "unknown", summary: "Записать результат" }) } }] } })));
     expect(await proposeTaskPlan(input)).toMatchObject({ ok: true, plan: { taskId: "12", note: "Проверил питание", assigneePhone: "", stage: "" } });
     expect(generateResponse).not.toHaveBeenCalled();
     expect(JSON.parse(fetchMock.mock.calls[0]![1].body).jsonSchema.schema.required).toContain("taskId");

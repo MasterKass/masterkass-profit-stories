@@ -84,7 +84,7 @@ export async function listClientCards(q = ""): Promise<ClientCard[]> {
       const filters = [`company_name.ilike.${pattern}`, `contact_name.ilike.${pattern}`];
       if (digits) filters.push(`phone.like.${JSON.stringify(like(digits))}`);
       if (/^\d+$/.test(number)) {
-        const id = BigInt(number) - 1000n;
+        const id = BigInt(number);
         if (id > 0n && id <= 9223372036854775807n) filters.push(`id.eq.${id}`);
       }
       query = query.or(filters.join(","));
@@ -96,7 +96,7 @@ export async function listClientCards(q = ""): Promise<ClientCard[]> {
     const sql = await local();
     rows = await sql<CardRow[]>`SELECT * FROM mk_client_cards
     WHERE ${!text ? sql`true` : sql`lower(company_name) LIKE ${like(text)} OR lower(contact_name) LIKE ${like(text)}
-      OR (id + 1000)::text = ${number}${digits ? sql` OR phone LIKE ${like(digits)}` : sql``}`}
+      OR id::text = ${number}${digits ? sql` OR phone LIKE ${like(digits)}` : sql``}`}
     ORDER BY created_at DESC, id DESC LIMIT 300`;
   }
   return rows.map((r) => ({

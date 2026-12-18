@@ -1,6 +1,6 @@
 - CRM board: mk_tasks, PIPELINES in task-board.ts; status derives from stage.
 - CRM processing derives from pipeline stages via taskNeedsMaster, separately from assignee_phone; intake assigns the default master, while human-stage transitions record handoff for history and notification delivery.
-- CRM numeric references use the existing durable record ID; client work reads use only the session phone and a narrow DTO without internal events/files, to keep accounting private.
+- Visible task numbers start at 1001 (taskNumber/taskIdFromNumber in task-board.ts: durable record ID plus 1000); storage, URLs, push keys and actions keep the raw ID, so no data is renumbered, and the AI plan converts numbers back in parseAiPlan; client work reads use only the session phone and a narrow DTO without internal events/files, to keep accounting private.
 - CRM search: crm.server.ts; manual deals link picked or phone/INN-upserted contacts.
 - Preview board: demo deals from task-board-demo.ts when no DB; moves stay local.
 - Task assignee & history: TASK_MASTERS + active engineers (task-board.ts); owners never auto-claim on move; every move/assign logs to mk_task_events.
@@ -8,7 +8,7 @@
 - Task files: bounded PostgreSQL binary storage on Selectel, private session/task-scoped functions; preview uploads remain explicitly local so no staff files go to public storage.
 - Master AI assistant: task-ai.functions.ts proposes a plan validated by parseAiPlan (task-ai.ts); it is applied only after the master confirms, via the same task actions, so history is always logged.
 - Client cards: self-registered company/contact/Evotor registers/services in mk_client_cards (client-cards*.ts, form /client-register); public submit validated by clientCardSchema, list staff-only; Selectel uses local(), drafts use Cloud, never server memory.
-- Client numbers derive from durable card IDs plus an offset, never list position; search before limiting records. Engineer loader and client-cards.query.ts share URL-based query options to keep reload and navigation consistent.
+- Client numbers start at 1 and equal the durable card ID (clientNumber), never list position; search before limiting records. Engineer loader and client-cards.query.ts share URL-based query options to keep reload and navigation consistent.
 - Legacy CRM contacts/companies stay nested separately from self-registered clients, because existing records do not prove consent.
 
 - Public support intake uses support.functions.ts validation and transactional support.server.ts persistence with a durable submission UUID; contact prefill uses navigation state, never URL parameters, to avoid leaking personal data.

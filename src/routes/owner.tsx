@@ -10,6 +10,7 @@ import { DataPathDoc, FileDownload, ARCH_DOC_NAME, LINK_DOC_NAME, ACCOUNTING_DOC
 import { useServerFn } from "@tanstack/react-start";
 import { createFnReplacementTask, createLinkSilenceTask, getEvotorCabinet, troubleshootCashRegister } from "@/lib/evotor.functions";
 import { linkStatus, linkNeedsTask } from "@/lib/evotor";
+import { taskNumber } from "@/lib/task-board";
 import { useQuery } from "@tanstack/react-query";
 import { getOwnerTrialCounts } from "@/lib/clients.functions";
 
@@ -283,14 +284,14 @@ function LinkRadar() {
     window.__lovableEvents?.track?.("project.cash_register_connection_lost", { days_silent: Math.floor(link.hours / 24) });
     sendLink({ data: { test: false } }).then((r) => {
       report(r, "auto");
-      setLinkMsg(r.ok ? `Касса молчит 7+ дней: мастеру создана задача № ${r.id}` : r.error);
+      setLinkMsg(r.ok ? `Касса молчит 7+ дней: мастеру создана задача № ${taskNumber(r.id)}` : r.error);
     });
   }, [link, sendLink]);
   const testLink = async () => {
     setLinkMsg("Отправляем…");
     const r = await sendLink({ data: { test: true } });
     report(r, "test");
-    setLinkMsg(r.ok ? `Тестовая задача мастеру создана: № ${r.id}` : r.error);
+    setLinkMsg(r.ok ? `Тестовая задача мастеру создана: № ${taskNumber(r.id)}` : r.error);
   };
   return (
     <section className="mk-card mk-own-files" aria-label="Связь касс клиентов">
@@ -364,7 +365,7 @@ function FnTaskTest() {
   const go = async () => {
     setState({ busy: true });
     const r = await send({ data: { test: true } });
-    setState({ msg: r.ok ? `Задача мастеру создана: № ${r.id}` : r.error });
+    setState({ msg: r.ok ? `Задача мастеру создана: № ${taskNumber(r.id)}` : r.error });
   };
   return (
     <section className="mk-card mk-own-files" aria-label="Замена ФН">

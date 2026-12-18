@@ -82,12 +82,14 @@ export const clientCardTitle = (c: Pick<ClientCard, "companyName" | "contactName
 
 export const serviceLabel = (id: string) => CLIENT_SERVICES.find((s) => s.id === id)?.label ?? id;
 
-/** Stable public number, independent of list order, filtering and deletions. */
-export const clientNumber = (id: string) => (BigInt(id) + 1000n).toString();
+/** Номер клиента с 1: совпадает с постоянным ID карточки, не зависит от порядка списка, фильтра и удалений. */
+export const clientNumber = (id: string) => BigInt(id).toString();
 
 export function clientSearchKeys(q = "") {
   const text = q.trim().toLocaleLowerCase("ru-RU");
-  return { text, digits: normDigits(text), number: text.replace(/^№\s*/, "") };
+  // «№ 12» и короткие числа — это номер клиента: иначе «2» находило бы всех, у кого в телефоне есть двойка.
+  const byNumberOnly = /^(№\s*\d+|\d{1,2})$/.test(text);
+  return { text, digits: byNumberOnly ? "" : normDigits(text), number: text.replace(/^№\s*/, "") };
 }
 
 export function matchesClientCard(c: ClientCard, q = "") {
