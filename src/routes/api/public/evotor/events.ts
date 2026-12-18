@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 // Формат события: { type: "ApplicationInstalled" | "ApplicationUninstalled", data: { userId } };
 // токен пользователя: { userId, token } — хранится только на сервере.
 export const Route = createFileRoute("/api/public/evotor/events")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

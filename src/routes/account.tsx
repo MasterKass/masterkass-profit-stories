@@ -8,6 +8,7 @@ import { getClientCabinet } from "@/lib/client-cabinet.functions";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/account")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Учётная запись клиента · Мастер Касс" },

@@ -11,6 +11,7 @@ const B = z.object({
 });
 
 export const Route = createFileRoute("/api/public/mk-bonus/redeem")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

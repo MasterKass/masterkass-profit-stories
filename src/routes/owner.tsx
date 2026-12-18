@@ -15,6 +15,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getOwnerTrialCounts } from "@/lib/clients.functions";
 
 export const Route = createFileRoute("/owner")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Пространство «Хозяин» · Мастер Касс" },

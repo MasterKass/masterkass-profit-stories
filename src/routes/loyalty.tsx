@@ -4,6 +4,7 @@ import { BackHome } from "@/components/back-home";
 import { RequestForm } from "@/components/request-form";
 
 export const Route = createFileRoute("/loyalty")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Система лояльности · Мастер Касс" },

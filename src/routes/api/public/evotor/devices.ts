@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 const s = (v: unknown) => (v == null || v === "" ? null : String(v).slice(0, 200));
 
 export const Route = createFileRoute("/api/public/evotor/devices")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

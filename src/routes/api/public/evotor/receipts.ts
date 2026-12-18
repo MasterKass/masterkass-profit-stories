@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 // Приём чеков из «Эвотор» (настройка «Чеки (ver.2)»). Эвотор присылает «Ваш токен» в заголовке Authorization.
 export const Route = createFileRoute("/api/public/evotor/receipts")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

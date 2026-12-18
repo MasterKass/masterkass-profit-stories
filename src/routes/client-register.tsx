@@ -8,6 +8,7 @@ import { CLIENT_SERVICES, EVOTOR_MODELS, clientCardSchema } from "@/lib/client-c
 import { submitClientCard } from "@/lib/client-cards.functions";
 
 export const Route = createFileRoute("/client-register")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Карточка клиента · Мастер Касс" },

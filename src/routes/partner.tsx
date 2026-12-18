@@ -7,6 +7,7 @@ import { Check, Copy, CreditCard, FileText, QrCode, Users, Wallet } from "lucide
 import { BackHome } from "@/components/back-home";
 
 export const Route = createFileRoute("/partner")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Кабинет партнёра · Мастер Касс" },

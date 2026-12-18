@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 // POST /api/public/cron/link-check с заголовком Authorization: Bearer <CRON_SECRET>.
 // Задачи мастеру не дублируются: перед созданием ищем задачу за последние сутки.
 export const Route = createFileRoute("/api/public/cron/link-check")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

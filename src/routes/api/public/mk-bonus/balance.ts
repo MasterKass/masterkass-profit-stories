@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 // evotorUserId — чей процент списания применять.
 // Баланс гостя для кассы: ?card=... или ?phone=..., необязательно &amount=сумма чека → сколько можно списать.
 export const Route = createFileRoute("/api/public/mk-bonus/balance")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async ({ request }) => {

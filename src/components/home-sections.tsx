@@ -133,10 +133,12 @@ export function QuickActions() {
 
 /* 5. Манифест и цифры с плавным набегом */
 function CountUp({ to, run, suffix }: { to: number; run: boolean; suffix: string }) {
-  const [v, setV] = useState(0);
+  // Сервер отдаёт настоящее число, чтобы поисковики и нейросети не видели нули;
+  // набег с нуля готовится уже в браузере, пока блок ещё за пределами экрана.
+  const [v, setV] = useState(to);
   useEffect(() => {
-    if (!run) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setV(to);
+    if (!run) return setV(0);
     let raf = 0;
     const start = performance.now();
     const tick = (t: number) => {

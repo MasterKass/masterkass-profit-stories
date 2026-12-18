@@ -10,3 +10,5 @@ Disallow: /administrator
 Disallow: /accountant
 Disallow: /digest
 Disallow: /api/
+
+Sitemap: https://xn--80aaouh0afeae.xn--p1ai/sitemap.xml

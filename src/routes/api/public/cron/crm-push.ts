@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { timingSafeEqual } from "node:crypto";
 
 export const Route = createFileRoute("/api/public/cron/crm-push")({
+  staticData: { sitemap: false },
   server: { handlers: { POST: async ({ request }) => {
     const secret = process.env["CRON_SECRET"];
     const provided = request.headers.get("authorization") ?? "";

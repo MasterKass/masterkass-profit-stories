@@ -11,6 +11,7 @@ import { submitSupport } from "@/lib/support.functions";
 import { attachmentError } from "@/lib/task-attachments";
 
 export const Route = createFileRoute("/support")({
+  staticData: { sitemap: true },
   validateSearch: (search: Record<string, unknown>): { ref?: string } => typeof search["ref"] === "string" ? { ref: search["ref"] } : {},
   head: () => ({ meta: [
     { title: "Обратиться в сервис · Мастер Касс" },

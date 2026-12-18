@@ -4,6 +4,7 @@ import { BackHome } from "@/components/back-home";
 import { BrandMark } from "@/components/brand-mark";
 
 export const Route = createFileRoute("/digest")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Утренний дайджест · Мастер Касс" },

@@ -9,6 +9,7 @@ import { ClientCardsList } from "@/components/client-cards-list";
 import { clientCardsOptions } from "@/lib/client-cards.query";
 
 export const Route = createFileRoute("/engineer")({
+  staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>): { clientSearch?: string } =>
     typeof search["clientSearch"] === "string" && search["clientSearch"] ? { clientSearch: search["clientSearch"] } : {},
   loaderDeps: ({ search }) => ({ q: search.clientSearch ?? "" }),

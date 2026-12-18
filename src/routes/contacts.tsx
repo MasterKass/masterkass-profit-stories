@@ -3,25 +3,11 @@ import { Phone } from "lucide-react";
 import { BackHome } from "@/components/back-home";
 import { SiteFooter } from "@/components/home-sections";
 import { Button } from "@/components/ui/button";
+import { REGIONS, REQUISITES } from "@/lib/company";
 import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
-const REQUISITES = {
-  entity: "ИП Иващенко Д.П.",
-  inn: "616843619334",
-  address: "Ростов-на-Дону, ул. Максима Горького 151",
-  phoneDigits: "79614223383",
-  phoneShown: "+7 961 422-33-83",
-};
-
-const REGIONS = [
-  {
-    name: "Ростовская область",
-    cities: ["Ростов-на-Дону", "Батайск", "Аксай", "Азов", "Таганрог", "Новочеркасск", "Шахты", "Новошахтинск", "Каменск-Шахтинский", "Белая Калитва", "Волгодонск", "Сальск", "Зерноград", "Егорлыкская", "Семикаракорск"],
-  },
-  { name: "Краснодарский край", cities: ["Краснодар", "Ейск", "Каневская", "Кущёвская"] },
-];
-
 export const Route = createFileRoute("/contacts")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Контакты · Мастер Касс — города и станицы" },

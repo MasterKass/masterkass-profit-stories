@@ -3,6 +3,7 @@ import { BackHome } from "@/components/back-home";
 import { AppInstall } from "@/components/app-install";
 
 export const Route = createFileRoute("/install")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "Установить приложение · Мастер Касс" },
     { name: "description", content: "Установите МастерКасс на телефон, чтобы следить за своими обращениями и быть на связи с мастером." },

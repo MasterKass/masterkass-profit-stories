@@ -6,6 +6,7 @@ import { ClientWorkHistory } from "@/components/client-work-history";
 import { evotor72Reply } from "@/lib/evotor-7-2-support";
 
 export const Route = createFileRoute("/cashier")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Кабинет кассира · Мастер Касс" },

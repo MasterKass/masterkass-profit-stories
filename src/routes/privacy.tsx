@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/home-sections";
 import { sections } from "@/lib/privacy-sections";
 
 export const Route = createFileRoute("/privacy")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Политика обработки персональных данных · Мастер Касс" },

@@ -5,6 +5,7 @@ import { SiteFooter } from "@/components/home-sections";
 import { InstallRequestForm } from "@/components/install-request-form";
 
 export const Route = createFileRoute("/catalog")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Кассы и оборудование · Мастер Касс" },

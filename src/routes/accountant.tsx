@@ -6,6 +6,7 @@ import { EventCalendar } from "@/components/event-calendar";
 import { ClientWorkHistory } from "@/components/client-work-history";
 
 export const Route = createFileRoute("/accountant")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Кабинет бухгалтера · Мастер Касс" },

@@ -4,6 +4,7 @@ import { BackHome } from "@/components/back-home";
 import { PartnerLeadForm } from "@/components/partner-lead-form";
 
 export const Route = createFileRoute("/partners")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Партнёрская программа · Мастер Касс" },

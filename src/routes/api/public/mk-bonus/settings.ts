@@ -5,6 +5,7 @@ import { z } from "zod";
 const B = z.object({ evotorUserId: z.string().trim().min(1).max(100), percent: z.number().int().min(0).max(100) });
 
 export const Route = createFileRoute("/api/public/mk-bonus/settings")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async ({ request }) => {

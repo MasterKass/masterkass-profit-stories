@@ -28,6 +28,7 @@ const fmtDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("ru-
 const fmtDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
 
 export const Route = createFileRoute("/cabinet")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Кабинет клиента · Мастер Касс" },

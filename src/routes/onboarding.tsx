@@ -15,6 +15,7 @@ import { saveOnboardingClient } from "@/lib/clients.functions";
 type Search = { tariff?: string | undefined; ref?: string | undefined };
 
 export const Route = createFileRoute("/onboarding")({
+  staticData: { sitemap: true },
   validateSearch: (s: Record<string, unknown>): Search => ({
     tariff: typeof s["tariff"] === "string" ? s["tariff"] : undefined,
     ref: typeof s["ref"] === "string" ? s["ref"] : undefined,

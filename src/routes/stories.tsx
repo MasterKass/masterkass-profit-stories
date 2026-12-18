@@ -8,6 +8,7 @@ import bakery from "@/assets/team-bakery.jpg";
 import salon from "@/assets/team-salon.jpg";
 
 export const Route = createFileRoute("/stories")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Истории клиентов · Мастер Касс" },

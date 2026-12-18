@@ -3,6 +3,7 @@ import { BackHome } from "@/components/back-home";
 import { SiteFooter } from "@/components/home-sections";
 
 export const Route = createFileRoute("/offer")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Публичная оферта · Мастер Касс" },

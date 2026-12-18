@@ -7,6 +7,7 @@ import { PulseSubscribe } from "@/components/pulse-subscribe";
 import { PULSE_EVENTS, PULSE_TOPICS } from "@/lib/pulse";
 
 export const Route = createFileRoute("/pulse")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Пульс Гос.регулирования · Мастер Касс" },

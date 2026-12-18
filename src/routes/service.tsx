@@ -15,6 +15,7 @@ import {
 } from "@/lib/tariffs";
 
 export const Route = createFileRoute("/service")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Как устроен сервис · Мастер Касс" },

@@ -31,6 +31,7 @@ import { Route as PartnersRouteImport } from './routes/partners'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PulseRouteImport } from './routes/pulse'
 import { Route as ServiceRouteImport } from './routes/service'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StoriesRouteImport } from './routes/stories'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as ApiPublicCronCrmPushRouteImport } from './routes/api/public/cron/crm-push'
@@ -152,6 +153,11 @@ const ServiceRoute = ServiceRouteImport.update({
   path: '/service',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StoriesRoute = StoriesRouteImport.update({
   id: '/stories',
   path: '/stories',
@@ -227,6 +233,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/pulse': typeof PulseRoute
   '/service': typeof ServiceRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stories': typeof StoriesRoute
   '/support': typeof SupportRoute
   '/api/public/cron/crm-push': typeof ApiPublicCronCrmPushRoute
@@ -261,6 +268,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/pulse': typeof PulseRoute
   '/service': typeof ServiceRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stories': typeof StoriesRoute
   '/support': typeof SupportRoute
   '/api/public/cron/crm-push': typeof ApiPublicCronCrmPushRoute
@@ -296,6 +304,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/pulse': typeof PulseRoute
   '/service': typeof ServiceRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stories': typeof StoriesRoute
   '/support': typeof SupportRoute
   '/api/public/cron/crm-push': typeof ApiPublicCronCrmPushRoute
@@ -332,6 +341,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/pulse'
     | '/service'
+    | '/sitemap.xml'
     | '/stories'
     | '/support'
     | '/api/public/cron/crm-push'
@@ -366,6 +376,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/pulse'
     | '/service'
+    | '/sitemap.xml'
     | '/stories'
     | '/support'
     | '/api/public/cron/crm-push'
@@ -400,6 +411,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/pulse'
     | '/service'
+    | '/sitemap.xml'
     | '/stories'
     | '/support'
     | '/api/public/cron/crm-push'
@@ -435,6 +447,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   PulseRoute: typeof PulseRoute
   ServiceRoute: typeof ServiceRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StoriesRoute: typeof StoriesRoute
   SupportRoute: typeof SupportRoute
   ApiPublicCronCrmPushRoute: typeof ApiPublicCronCrmPushRoute
@@ -603,6 +616,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServiceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/stories': {
       id: '/stories'
       path: '/stories'
@@ -699,6 +719,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   PulseRoute: PulseRoute,
   ServiceRoute: ServiceRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   StoriesRoute: StoriesRoute,
   SupportRoute: SupportRoute,
   ApiPublicCronCrmPushRoute: ApiPublicCronCrmPushRoute,

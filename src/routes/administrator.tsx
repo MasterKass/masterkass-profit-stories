@@ -5,6 +5,7 @@ import { BackHome } from "@/components/back-home";
 import { ClientWorkHistory } from "@/components/client-work-history";
 
 export const Route = createFileRoute("/administrator")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Кабинет администратора · Мастер Касс" },

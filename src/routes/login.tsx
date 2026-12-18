@@ -32,6 +32,7 @@ const OWNER_CABINETS = [
 ] as const;
 
 export const Route = createFileRoute("/login")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Вход в кабинет · Мастер Касс" },
