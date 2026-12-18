@@ -8,7 +8,8 @@ export const SUPPORT_CATEGORIES = [
   { id: "erpk", label: "Внесение данных в ЕРВК", pipeline: "ervk", stage: "new" },
   { id: "new_register", label: "Купить новую кассу", pipeline: "sales", stage: "lead" },
   { id: "malfunction", label: "Неполадки с кассой", pipeline: "service", stage: "new" },
-  { id: "fn_ofd", label: "Замена ФН или ОФД", pipeline: "fn_ofd", stage: "new" },
+  { id: "fn_ofd", label: "Замена ФН", pipeline: "fn_ofd", stage: "new" },
+  { id: "ofd", label: "Продлить подписку ОФД", pipeline: "ofd", stage: "new" },
   { id: "marking", label: "Маркировка", pipeline: "marking", stage: "new" },
   { id: "store_prep", label: "Комплексная услуга «Подготовка магазина к работе»", pipeline: "store_prep", stage: "new" },
 ] as const;
@@ -17,7 +18,7 @@ export const supportDestination = (category: SupportCategory) => SUPPORT_CATEGOR
 
 export const supportSchema = z.object({
   requestId: z.string().uuid(),
-  category: z.enum(["connect", "erpk", "new_register", "malfunction", "fn_ofd", "marking", "store_prep"], { errorMap: () => ({ message: "Выберите вид обращения" }) }),
+  category: z.enum(["connect", "erpk", "new_register", "malfunction", "fn_ofd", "ofd", "marking", "store_prep"], { errorMap: () => ({ message: "Выберите вид обращения" }) }),
   name: z.string().trim().max(100, "Имя — до 100 символов").optional().default("").refine((name) => !name || name.length >= 2, "Имя — от 2 символов"),
   ref: z.string().regex(REFERRAL_TOKEN, "Попросите прислать новую ссылку").optional(),
   phone: requestSchema.shape.phone,

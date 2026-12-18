@@ -14,14 +14,19 @@ describe("Первичное обращение", () => {
 });
 
 describe("Категории обращения", () => {
-  it.each(["connect", "malfunction", "new_register", "erpk", "fn_ofd", "marking", "store_prep"] as const)("отправляет %s без подробностей", (category) => {
+  it.each(["connect", "malfunction", "new_register", "erpk", "fn_ofd", "ofd", "marking", "store_prep"] as const)("отправляет %s без подробностей", (category) => {
     expect(supportSchema.parse({ ...form, category, problem: undefined }).problem).toBe(supportDestination(category).label);
     expect(supportSchema.parse({ ...form, category, problem: "" }).problem).toBe(supportDestination(category).label);
   });
   it("новая касса попадает в продажи", () => { expect(supportDestination("new_register")).toMatchObject({ pipeline: "sales", stage: "lead" }); });
   it("неполадки попадают в сервис", () => { expect(supportDestination("malfunction")).toMatchObject({ pipeline: "service", stage: "new" }); });
   it("ЕРВК направляется в отдельную воронку", () => { expect(supportDestination("erpk")).toMatchObject({ pipeline: "ervk", stage: "new", label: "Внесение данных в ЕРВК" }); });
-  it("замена ФН или ОФД направляется в отдельную воронку", () => { expect(supportDestination("fn_ofd")).toMatchObject({ pipeline: "fn_ofd", stage: "new" }); });
+  it("замена ФН направляется в отдельную воронку", () => { expect(supportDestination("fn_ofd")).toMatchObject({ pipeline: "fn_ofd", stage: "new" }); });
+  it("продление ОФД направляется отдельно от замены ФН", () => {
+    expect(supportDestination("ofd")).toMatchObject({ pipeline: "ofd", stage: "new", label: "Продлить подписку ОФД" });
+    expect(supportDestination("fn_ofd").pipeline).not.toBe(supportDestination("ofd").pipeline);
+    expect(supportSchema.parse({ ...form, category: "ofd", problem: undefined }).problem).toBe("Продлить подписку ОФД");
+  });
   it("маркировка направляется в отдельную воронку", () => { expect(supportDestination("marking")).toMatchObject({ pipeline: "marking", stage: "new" }); });
   it("подготовка магазина направляется в отдельную воронку", () => { expect(supportDestination("store_prep")).toMatchObject({ pipeline: "store_prep", stage: "new", label: "Комплексная услуга «Подготовка магазина к работе»" }); });
   it("подключение к сервису направляется в отдельную воронку", () => { expect(supportDestination("connect")).toMatchObject({ pipeline: "connect", stage: "new", label: "Хочу подключиться к сервису" }); });

@@ -11,7 +11,7 @@ const staff = async () => {
 };
 const denied = { ok: false as const, error: "Помощник доступен только мастеру или «Хозяину»." };
 
-const taskRef = z.object({ id: z.string().max(20), title: z.string().max(300), client: z.string().max(300), pipeline: z.enum(["service", "sales", "fn", "ervk", "fn_ofd", "marking", "store_prep", "connect"]), stage: z.string().max(40), next: z.string().max(400) });
+const taskRef = z.object({ id: z.string().max(20), title: z.string().max(300), client: z.string().max(300), pipeline: z.enum(["service", "sales", "fn", "ervk", "fn_ofd", "ofd", "marking", "store_prep", "connect"]), stage: z.string().max(40), next: z.string().max(400) });
 const planInput = z.object({
   text: z.string().trim().max(MAX_AI_TEXT),
   images: z.array(z.string().regex(/^data:image\/(png|jpe?g|webp);base64,/).max(6_000_000)).max(MAX_AI_IMAGES),
