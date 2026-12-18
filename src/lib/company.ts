@@ -30,7 +30,7 @@ export function companyJsonLd() {
     name: "Мастер Касс",
     legalName: REQUISITES.entity,
     taxID: REQUISITES.inn,
-    description: "Сервисный центр по кассам Эвотор: сопровождение касс, поддержка и AI-помощник для бизнеса в Ростове-на-Дону и на юге России.",
+    description: "Сервисный центр кассовой техники: первичная помощь владельцам любых касс, абонентское сопровождение касс Эвотор и AI-помощник для бизнеса в Ростове-на-Дону и на юге России.",
     url: SITE_URL,
     telephone: `+${REQUISITES.phoneDigits}`,
     address: {
@@ -50,7 +50,7 @@ export function companyJsonLd() {
     makesOffer: SERVICE_TARIFFS.map((t) => ({
       "@type": "Offer",
       name: `Тариф «${t.name}»`,
-      description: t.who,
+      description: `Абонентское сопровождение кассы Эвотор. ${t.who}`,
       price: t.price.replace(/\D/g, ""),
       priceCurrency: "RUB",
     })),
