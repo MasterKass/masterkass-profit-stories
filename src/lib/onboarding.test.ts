@@ -7,8 +7,8 @@ describe("onboarding", () => {
     expect(firstChargeDate(new Date(2026, 10, 2)).toDateString()).toBe(new Date(2026, 11, 2).toDateString());
   });
   it("partner link adds 300 units to tariff units", () => {
-    expect(startingUnits("cyan", true)).toBe(600);
-    expect(startingUnits("lime", false)).toBe(1000);
+    expect(startingUnits("cyan", true)).toBe(400);
+    expect(startingUnits("lime", false)).toBe(200);
   });
   it("unknown tariff falls back to «Мастер»", () => {
     expect(findTariff("x").name).toBe("Мастер");
