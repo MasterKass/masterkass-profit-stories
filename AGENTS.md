@@ -10,7 +10,7 @@
 <!-- LOVABLE:END -->
 
 - Keep the welcome photo scene in a browser-safe standalone React component with CSS perspective and scroll effects; it remains replaceable without changing the lower page sections.
-- Bundle the three real welcome-scene photographs as local JPEG imports; self-hosted deployments cannot serve Lovable's relative asset endpoints.
+- Bundle the real welcome-scene photographs (five now) as local JPEG imports; self-hosted deployments cannot serve Lovable's relative asset endpoints.
 - Scope welcome-screen colors to semantic CSS tokens so its light palette does not recolor the existing service and pricing sections.
 - Home page sections below the welcome scene live in src/components/home-sections.tsx, styled via scoped --mk-* tokens; the bottom wrapper .mk-tail carries the spectrum gradient so blocks can be reordered without touching the hero.
 - The day-in-the-life comic renders inline as a full magazine spread at the end of the service page (src/components/day-comic.tsx), never behind a preview button or in a dialog, and panels are laid out in justified rows that keep each artwork's own aspect ratio (.mk-comic-row), because cropping cuts the speech bubbles baked into the artwork.
@@ -31,7 +31,7 @@
 - Regional contacts use a declarative city list and shared dialog on /contacts; render office addresses only when provided so expansion needs no page redesign or fabricated locations.
 - Clients and subscriptions live in mk_clients/mk_subscriptions (phone digits-only via normPhone); onboarding saves tariff, linkEvotorInstall starts the 30-day period once via src/lib/clients.server.ts, and /owner reads counts through owner-session-checked getOwnerTrialCounts, so the funnel no longer depends on Bitrix24.
 - Employee profiles and roles live separately in mk_employees/mk_employee_roles; owner-cookie-checked functions register engineers atomically and all phone login/session paths use getLoginRole with canonical phones and active checks, preventing duplicate identities and access after suspension.
-- Demo phones (+7900000000X, code 1234) work only on preview hosts (src/lib/preview-host.ts via request URL, or LOVABLE_SANDBOX=1 for drafts on localhost); мастеркасс.рф drops demo sessions so a shared code never touches real data; PREVIEW_OWNERS map to real owner phones.
+- Demo phones (+7900000000X, code 1234) work only on preview hosts (src/lib/preview-host.ts via request URL, or LOVABLE_SANDBOX=1 together with LOVABLE_DEV_SERVER=true for drafts on localhost); мастеркасс.рф drops demo sessions so a shared code never touches real data; PREVIEW_OWNERS map to real owner phones.
 - Owner cabinets list: OWNER_CABINETS in src/routes/login.tsx.
 - Preview iframe drops mk_session on phones: preview uses SameSite=None + X-MK-Session header (src/lib/preview-session.ts); live uses the cookie only.
 - Staff/sessions/clients/points: local() if DATABASE_URL, else Cloud.
@@ -45,5 +45,4 @@
 - Short support intake derives the task description from the validated category when no details are supplied, so removing the details field never blocks persistence.
 - Customer-requested FN/OFD replacement and marking use dedicated pipelines, separate from automated FN care; register their IDs in all staff validators and support destinations so tasks stay actionable.
 - Client card form (/client-register) reuses .mk-support-form field styling so its inputs stand out like the support intake form.
-- The installed-app launch splash (src/components/app-splash.tsx, .mk-splash) is server-rendered and shown by CSS only in standalone display mode, once per launch via a pre-paint sessionStorage script, so browser visitors never see it and reloads do not replay it; it leaves by splashCanLeave (src/lib/app-splash.ts) once router, queries, fonts and in-flight requests are quiet, with a hard cap, so no blank screen follows it. On Android the pre-paint script adds .mk-splash-lit so the mark starts lit, continuing the system launch logo that the site cannot remove.
 - Installed-app icons use the BrandMark facet colors converted by a browser to sRGB, an opaque white square and centered inset geometry; public/crm-icon.svg is the raster master, and versioned icon URLs avoid stale installation caches. Keep legacy icon URLs available for existing installs.
