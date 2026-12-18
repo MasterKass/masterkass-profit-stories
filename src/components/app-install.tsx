@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { Download, ExternalLink, Smartphone } from "lucide-react";
+import { Download, ExternalLink, Feather, Smartphone } from "lucide-react";
 import { BrandMark } from "./brand-mark";
 import { chromeInstallLink, installMode, shortcutBrowserName, type InstallMode } from "@/lib/app-install";
 
@@ -63,6 +63,7 @@ export function AppInstall({ description = 'Следите за статусом
   return <section className="mk-card mk-acc-block mk-app-install" aria-label="Установка приложения">
     <div className="mk-app-install-head"><span className="mk-app-install-mark"><BrandMark size={44} /></span><div className="min-w-0"><p className="mk-app-install-eyebrow"><Smartphone size={14} aria-hidden="true" />Всегда под рукой</p><h2>МастерКасс на вашем телефоне</h2></div></div>
     <p className="mk-app-install-copy">{description}</p>
+    <p className="mk-app-install-weight"><Feather size={14} aria-hidden="true" />Весит меньше 2 МБ — легче одной фотографии. Не занимает память, не сажает батарею в фоне и открывается мгновенно.</p>
     {chrome ? <>
       <a href={chrome} className="mk-onb-btn mk-app-install-button"><ExternalLink size={18} aria-hidden="true" />Открыть в Chrome и установить</a>
       <p className="mk-app-install-note">{browser} сохраняет только ярлык, который открывает сайт во вкладке. В Chrome МастерКасс ставится как приложение: откроется страница установки, останется нажать «Установить».</p>

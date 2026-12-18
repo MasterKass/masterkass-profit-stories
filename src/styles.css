@@ -11,6 +11,8 @@
 .mk-app-install-eyebrow { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mk-muted); margin-bottom: 5px; }
 .mk-app-install h2 { font-size: 20px; font-weight: 600; line-height: 1.3; }
 .mk-app-install-copy { margin-top: 18px; line-height: 1.65; }
+.mk-app-install-weight { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; font-size: 13px; line-height: 1.55; color: var(--mk-muted); }
+.mk-app-install-weight svg { flex: none; margin-top: 2px; }
 .mk-app-install-button { width: 100%; margin-top: 20px; gap: 8px; padding-inline: 12px; }
 .mk-app-install-guide { margin-top: 20px; border-top: 1px solid var(--mk-border); padding-top: 18px; }
 .mk-app-install-guide-title { font-weight: 600; margin-bottom: 10px; }
