@@ -587,7 +587,8 @@ export function AskAi({ title = "Задайте вопрос нашему ИИ �
 /* 12. Подвал — карточка с разделами (часть слов ведёт на готовые страницы) */
 /** Слова подвала, у которых уже есть адрес: «Тарифы» открывают блок тарифов на странице сервиса.
  *  Темы госрегулирования берутся из PULSE_FOOTER_LINKS в src/lib/pulse.ts. */
-const FOOTER_ROUTES: Record<string, { to: "/" | "/service" | "/support" | "/partners" | "/loyalty" | "/stories" | "/pulse" | "/catalog" | "/contacts"; hash?: string }> = {
+const FOOTER_ROUTES: Record<string, { to: "/" | "/service" | "/support" | "/partners" | "/loyalty" | "/stories" | "/pulse" | "/catalog" | "/contacts" | "/blog"; hash?: string }> = {
+  "Блог": { to: "/blog" },
   "Как устроен сервис": { to: "/service" },
   "AI-сотрудник 24/7": { to: "/service", hash: "ai" },
   "Фонд амортизации": { to: "/service", hash: "fund" },
@@ -608,7 +609,7 @@ const FOOTER_COLUMNS: { title: string; links: string[] }[] = [
   { title: "Оборудование", links: ["Кассы и оборудование", "Замена фискального накопителя", "Диагностика сбоев"] },
   { title: "Пульс Гос.регулирования", links: ["54-ФЗ", "Маркировка", "ЕГАИС", "Меркурий", "ЭДО и ЭЦП"] },
   { title: "Решения", links: ["Онлайн-касса в Ростове-на-Дону", "Касса для кофейни", "Подключение маркировки", "Программа лояльности", "Обучение кассиров", "Кассы на юге России"] },
-  { title: "Компания", links: ["Наши клиенты", "Истории клиентов", "Партнёрам", "Контакты"] },
+  { title: "Компания", links: ["Наши клиенты", "Истории клиентов", "Блог", "Партнёрам", "Контакты"] },
 ];
 
 export function SiteFooter() {

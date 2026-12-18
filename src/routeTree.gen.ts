@@ -20,6 +20,7 @@ import { Route as ClientRegisterRouteImport } from './routes/client-register'
 import { Route as ContactsRouteImport } from './routes/contacts'
 import { Route as DigestRouteImport } from './routes/digest'
 import { Route as EngineerRouteImport } from './routes/engineer'
+import { Route as FeedDotxmlRouteImport } from './routes/feed[.]xml'
 import { Route as InstallRouteImport } from './routes/install'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LoyaltyRouteImport } from './routes/loyalty'
@@ -34,6 +35,8 @@ import { Route as ServiceRouteImport } from './routes/service'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StoriesRouteImport } from './routes/stories'
 import { Route as SupportRouteImport } from './routes/support'
+import { Route as BlogIndexRouteImport } from './routes/blog.index'
+import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as ApiPublicCronCrmPushRouteImport } from './routes/api/public/cron/crm-push'
 import { Route as ApiPublicCronLinkCheckRouteImport } from './routes/api/public/cron/link-check'
 import { Route as ApiPublicEvotorDevicesRouteImport } from './routes/api/public/evotor/devices'
@@ -96,6 +99,11 @@ const DigestRoute = DigestRouteImport.update({
 const EngineerRoute = EngineerRouteImport.update({
   id: '/engineer',
   path: '/engineer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FeedDotxmlRoute = FeedDotxmlRouteImport.update({
+  id: '/feed.xml',
+  path: '/feed.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InstallRoute = InstallRouteImport.update({
@@ -168,6 +176,16 @@ const SupportRoute = SupportRouteImport.update({
   path: '/support',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BlogIndexRoute = BlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/blog/$slug',
+  path: '/blog/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCronCrmPushRoute = ApiPublicCronCrmPushRouteImport.update({
   id: '/api/public/cron/crm-push',
   path: '/api/public/cron/crm-push',
@@ -222,6 +240,7 @@ export interface FileRoutesByFullPath {
   '/contacts': typeof ContactsRoute
   '/digest': typeof DigestRoute
   '/engineer': typeof EngineerRoute
+  '/feed.xml': typeof FeedDotxmlRoute
   '/install': typeof InstallRoute
   '/login': typeof LoginRoute
   '/loyalty': typeof LoyaltyRoute
@@ -236,6 +255,8 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stories': typeof StoriesRoute
   '/support': typeof SupportRoute
+  '/blog/$slug': typeof BlogSlugRoute
+  '/blog/': typeof BlogIndexRoute
   '/api/public/cron/crm-push': typeof ApiPublicCronCrmPushRoute
   '/api/public/cron/link-check': typeof ApiPublicCronLinkCheckRoute
   '/api/public/evotor/devices': typeof ApiPublicEvotorDevicesRoute
@@ -257,6 +278,7 @@ export interface FileRoutesByTo {
   '/contacts': typeof ContactsRoute
   '/digest': typeof DigestRoute
   '/engineer': typeof EngineerRoute
+  '/feed.xml': typeof FeedDotxmlRoute
   '/install': typeof InstallRoute
   '/login': typeof LoginRoute
   '/loyalty': typeof LoyaltyRoute
@@ -271,6 +293,8 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stories': typeof StoriesRoute
   '/support': typeof SupportRoute
+  '/blog/$slug': typeof BlogSlugRoute
+  '/blog': typeof BlogIndexRoute
   '/api/public/cron/crm-push': typeof ApiPublicCronCrmPushRoute
   '/api/public/cron/link-check': typeof ApiPublicCronLinkCheckRoute
   '/api/public/evotor/devices': typeof ApiPublicEvotorDevicesRoute
@@ -293,6 +317,7 @@ export interface FileRoutesById {
   '/contacts': typeof ContactsRoute
   '/digest': typeof DigestRoute
   '/engineer': typeof EngineerRoute
+  '/feed.xml': typeof FeedDotxmlRoute
   '/install': typeof InstallRoute
   '/login': typeof LoginRoute
   '/loyalty': typeof LoyaltyRoute
@@ -307,6 +332,8 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stories': typeof StoriesRoute
   '/support': typeof SupportRoute
+  '/blog/$slug': typeof BlogSlugRoute
+  '/blog/': typeof BlogIndexRoute
   '/api/public/cron/crm-push': typeof ApiPublicCronCrmPushRoute
   '/api/public/cron/link-check': typeof ApiPublicCronLinkCheckRoute
   '/api/public/evotor/devices': typeof ApiPublicEvotorDevicesRoute
@@ -330,6 +357,7 @@ export interface FileRouteTypes {
     | '/contacts'
     | '/digest'
     | '/engineer'
+    | '/feed.xml'
     | '/install'
     | '/login'
     | '/loyalty'
@@ -344,6 +372,8 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/stories'
     | '/support'
+    | '/blog/$slug'
+    | '/blog/'
     | '/api/public/cron/crm-push'
     | '/api/public/cron/link-check'
     | '/api/public/evotor/devices'
@@ -365,6 +395,7 @@ export interface FileRouteTypes {
     | '/contacts'
     | '/digest'
     | '/engineer'
+    | '/feed.xml'
     | '/install'
     | '/login'
     | '/loyalty'
@@ -379,6 +410,8 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/stories'
     | '/support'
+    | '/blog/$slug'
+    | '/blog'
     | '/api/public/cron/crm-push'
     | '/api/public/cron/link-check'
     | '/api/public/evotor/devices'
@@ -400,6 +433,7 @@ export interface FileRouteTypes {
     | '/contacts'
     | '/digest'
     | '/engineer'
+    | '/feed.xml'
     | '/install'
     | '/login'
     | '/loyalty'
@@ -414,6 +448,8 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/stories'
     | '/support'
+    | '/blog/$slug'
+    | '/blog/'
     | '/api/public/cron/crm-push'
     | '/api/public/cron/link-check'
     | '/api/public/evotor/devices'
@@ -436,6 +472,7 @@ export interface RootRouteChildren {
   ContactsRoute: typeof ContactsRoute
   DigestRoute: typeof DigestRoute
   EngineerRoute: typeof EngineerRoute
+  FeedDotxmlRoute: typeof FeedDotxmlRoute
   InstallRoute: typeof InstallRoute
   LoginRoute: typeof LoginRoute
   LoyaltyRoute: typeof LoyaltyRoute
@@ -450,6 +487,8 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StoriesRoute: typeof StoriesRoute
   SupportRoute: typeof SupportRoute
+  BlogSlugRoute: typeof BlogSlugRoute
+  BlogIndexRoute: typeof BlogIndexRoute
   ApiPublicCronCrmPushRoute: typeof ApiPublicCronCrmPushRoute
   ApiPublicCronLinkCheckRoute: typeof ApiPublicCronLinkCheckRoute
   ApiPublicEvotorDevicesRoute: typeof ApiPublicEvotorDevicesRoute
@@ -537,6 +576,13 @@ declare module '@tanstack/react-router' {
       path: '/engineer'
       fullPath: '/engineer'
       preLoaderRoute: typeof EngineerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/feed.xml': {
+      id: '/feed.xml'
+      path: '/feed.xml'
+      fullPath: '/feed.xml'
+      preLoaderRoute: typeof FeedDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/install': {
@@ -637,6 +683,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/blog/': {
+      id: '/blog/'
+      path: '/blog'
+      fullPath: '/blog/'
+      preLoaderRoute: typeof BlogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/$slug': {
+      id: '/blog/$slug'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/crm-push': {
       id: '/api/public/cron/crm-push'
       path: '/api/public/cron/crm-push'
@@ -708,6 +768,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactsRoute: ContactsRoute,
   DigestRoute: DigestRoute,
   EngineerRoute: EngineerRoute,
+  FeedDotxmlRoute: FeedDotxmlRoute,
   InstallRoute: InstallRoute,
   LoginRoute: LoginRoute,
   LoyaltyRoute: LoyaltyRoute,
@@ -722,6 +783,8 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StoriesRoute: StoriesRoute,
   SupportRoute: SupportRoute,
+  BlogSlugRoute: BlogSlugRoute,
+  BlogIndexRoute: BlogIndexRoute,
   ApiPublicCronCrmPushRoute: ApiPublicCronCrmPushRoute,
   ApiPublicCronLinkCheckRoute: ApiPublicCronLinkCheckRoute,
   ApiPublicEvotorDevicesRoute: ApiPublicEvotorDevicesRoute,

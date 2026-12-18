@@ -9,6 +9,8 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
+- Blog content lives in mk_blog_posts, not bundled code; read bounded pages and individual articles via blog*.ts using the existing Selectel/Cloud split, because the publication collection keeps growing. Store only public editorial text here; reviewed gates search metadata, sitemap and RSS until the intended author approves.
+
 - Keep the welcome photo scene in a browser-safe standalone React component with CSS perspective and scroll effects; it remains replaceable without changing the lower page sections.
 - Bundle the real welcome-scene photographs (five now) as local JPEG imports; self-hosted deployments cannot serve Lovable's relative asset endpoints.
 - Scope welcome-screen colors to semantic CSS tokens so its light palette does not recolor the existing service and pricing sections.

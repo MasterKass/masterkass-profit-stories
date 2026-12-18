@@ -155,6 +155,20 @@
       "when": 1797373054046,
       "tag": "0021_add_connect_support_category",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797618262777,
+      "tag": "0022_create_public_blog",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797618505071,
+      "tag": "0023_restrict_blog_to_public_reads",
+      "breakpoints": true
     }
   ]
 }
