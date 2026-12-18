@@ -67,7 +67,7 @@ export function OneTimeServices() {
   ];
   return <section id="one-time-services" className="mk-section mk-home-commerce" aria-labelledby="one-time-title">
     <div className="mk-home-heading"><div><p className="mk-home-kicker">Разовые работы · без подписки</p><h2 id="one-time-title" className="mk-h2">Нужна конкретная услуга?</h2></div><p className="mk-home-intro">Поможем с отдельной задачей. Итоговую стоимость согласуем с вами после уточнения модели кассы и объёма работ.</p></div>
-    <div className="mk-home-service-list">{services.map(s => <article key={s.name} className="mk-home-service-row"><div><h3>{s.name}</h3><p>{s.detail}</p></div><div className="mk-home-service-price"><span>Пример цены</span><b>от {s.price} ₽</b></div></article>)}</div>
+    <div className="mk-home-service-list">{services.map(s => <article key={s.name} className="mk-home-service-row"><div><h3>{s.name}</h3><p>{s.detail}</p></div><div className="mk-home-service-price"><b>от {s.price} ₽</b></div></article>)}</div>
     <div className="mk-home-help-foot"><span>Не нашли свою задачу? Принимаем первичные обращения по любым кассам.</span><Link to="/support" className="mk-tile-btn">Уточнить стоимость <ArrowUpRight size={16} aria-hidden="true" /></Link></div>
   </section>;
 }
