@@ -6,7 +6,7 @@ import { BackHome, LogoutButton } from "@/components/back-home";
 import { OwnerBoard } from "@/components/owner-dashboards";
 import { EventCalendar } from "@/components/event-calendar";
 import { BreakevenPanel } from "@/components/breakeven-panel";
-import { DataPathDoc, FileDownload, ARCH_DOC_NAME, LINK_DOC_NAME, ACCOUNTING_DOC_NAME, AUTH_DOC_NAME, REREG_DOC_NAME, AGENT_DOC_NAME, DIAG_DOC_NAME, LOYALTY_DOC_NAME, DATA_PATH_DOC_NAME, EVOTOR_DOC_NAME, FN_DOC_NAME, OFD_DOC_NAME, LOVABLE_MOVE_DOC_NAME, AI_ROADMAP_DOC_NAME, OWNER_DOCS } from "@/components/data-path-doc";
+import { DataPathDoc, FileDownload, ARCH_DOC_NAME, LINK_DOC_NAME, ACCOUNTING_DOC_NAME, AUTH_DOC_NAME, REREG_DOC_NAME, AGENT_DOC_NAME, DIAG_DOC_NAME, LOYALTY_DOC_NAME, DATA_PATH_DOC_NAME, EVOTOR_DOC_NAME, FN_DOC_NAME, OFD_DOC_NAME, LOVABLE_MOVE_DOC_NAME, AI_ROADMAP_DOC_NAME, SITE_SEARCH_DOC_NAME, OWNER_DOCS } from "@/components/data-path-doc";
 import { useServerFn } from "@tanstack/react-start";
 import { createFnReplacementTask, createLinkSilenceTask, getEvotorCabinet, troubleshootCashRegister } from "@/lib/evotor.functions";
 import { linkStatus, linkNeedsTask } from "@/lib/evotor";
@@ -34,6 +34,7 @@ type Doc = { name: string; date: string; note: string; href?: string };
 
 const SECTIONS: Record<string, Doc[]> = {
   Маркетинг: [
+    { name: SITE_SEARCH_DOC_NAME, date: "18 дек", note: "Счётчики без нулей, карточка компании, карта сайта и паспорт сервиса для нейросетей; что дальше" },
     { name: "Фирменный стиль интерфейса.docx", date: "7 ноя", note: "Цвета, спектр, шрифт Inter, скругления, кнопки, формы, правила для касс Эвотор", href: "/downloads/stil-interfeysa-masterkass.docx" },
     { name: "Логотип МастерКасс (иконки).zip", date: "6 ноя", note: "Вектор SVG, PNG до 2048 px, иконки для кассы Android и Evotor Market, favicon", href: "/downloads/masterkass-logo.zip" },
     { name: "Кейс кофейни.pdf", date: "28 окт", note: "История владельца: от одной точки до шести" },

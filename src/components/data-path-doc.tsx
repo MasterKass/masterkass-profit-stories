@@ -412,6 +412,8 @@ import { LOVABLE_MOVE_DOC_NAME, lovableMoveSections } from "./lovable-move-doc";
 export { LOVABLE_MOVE_DOC_NAME };
 import { AI_ROADMAP_DOC_NAME, aiRoadmapSections } from "./ai-roadmap-doc";
 export { AI_ROADMAP_DOC_NAME };
+import { SITE_SEARCH_DOC_NAME, siteSearchSections } from "./site-search-doc";
+export { SITE_SEARCH_DOC_NAME };
 
 export const AUTH_DOC_NAME = "Авторизация клиентов: вход по звонку и постоянная сессия";
 
@@ -456,6 +458,7 @@ const authSections: { n: string; items: string[] }[] = [
 ];
 
 export const OWNER_DOCS: Record<string, Doc> = {
+  [SITE_SEARCH_DOC_NAME]: { title: SITE_SEARCH_DOC_NAME, meta: "Отчёт о проделанной работе «Мастер Касс». Версия 1.0, 18 декабря 2026.", sections: siteSearchSections },
   [AI_ROADMAP_DOC_NAME]: { title: AI_ROADMAP_DOC_NAME, meta: "Рабочий документ «Мастер Касс». Черновик 1.1, 9 декабря 2026, дополнен 16 декабря 2026.", sections: aiRoadmapSections },
   [LOVABLE_MOVE_DOC_NAME]: { title: LOVABLE_MOVE_DOC_NAME, meta: "Инструкция «Мастер Касс». Версия 1.0, 10 декабря 2026.", sections: lovableMoveSections },
   [LINK_DOC_NAME]: { title: LINK_DOC_NAME, meta: "Решение «Мастер Касс». Версия 1.0, 2 декабря 2026.", sections: linkSections },
