@@ -5,7 +5,7 @@ import { WelcomeHero } from "@/components/welcome-hero";
 import { BrandMark } from "@/components/brand-mark";
 import { Button } from "@/components/ui/button";
 import { companyJsonLd } from "@/lib/company";
-import { AiReveal, AskAi, Benefit, ClientStories, GeoMap, JoinCta, Partners, QuickActions, ServiceFaq, SiteFooter } from "@/components/home-sections";
+import { AiReveal, AskAi, Benefit, CashHelp, ClientStories, GeoMap, HomeTariffs, JoinCta, OneTimeServices, Partners, QuickActions, ServiceFaq, SiteFooter } from "@/components/home-sections";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
@@ -35,6 +35,9 @@ function Index() {
       <WelcomeHero />
       <AiReveal />
       <QuickActions />
+      <CashHelp />
+      <HomeTariffs />
+      <OneTimeServices />
       <Benefit />
       <JoinCta />
       <GeoMap />

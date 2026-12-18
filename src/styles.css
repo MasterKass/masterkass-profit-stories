@@ -382,6 +382,53 @@ body { font-family: var(--font-sans); }
 
 
 .mk-section { max-width: 72rem; margin-inline: auto; padding: 6rem 1.5rem; }
+.mk-home-commerce { scroll-margin-top: 90px; }
+.mk-home-heading { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 3rem; align-items: end; margin-bottom: 2rem; }
+.mk-home-kicker { color: var(--mk-muted); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 16px; }
+.mk-home-intro { color: var(--mk-muted); font-size: 16px; line-height: 1.65; max-width: 360px; }
+.mk-home-free { color: var(--mk-fg); font-weight: 600; margin-top: 12px; }
+.mk-home-problems { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.mk-card.mk-home-problem { display: flex; flex-direction: column; padding: 28px; }
+.mk-home-problem-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 32px; }
+.mk-home-number { font-size: 26px; letter-spacing: -.04em; color: var(--mk-muted); }
+.mk-home-tag { border: 1px solid var(--mk-border); border-radius: 999px; padding: 5px 10px; font-size: 11px; color: var(--mk-muted); }
+.mk-home-problem h3 { font-size: 24px; font-weight: 600; line-height: 1.25; letter-spacing: -.025em; }
+.mk-home-problem > p { color: var(--mk-muted); font-size: 15px; line-height: 1.65; margin-block: 14px 28px; max-width: 420px; }
+.mk-home-text-link { display: inline-flex; align-items: center; gap: 8px; width: fit-content; font-size: 14px; font-weight: 600; }
+.mk-home-text-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.mk-home-text-link:focus-visible { outline: 2px solid var(--mk-fg); outline-offset: 4px; border-radius: 3px; }
+.mk-home-problem .mk-home-text-link { margin-top: auto; }
+.mk-home-help-foot { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-top: 24px; font-size: 13px; color: var(--mk-muted); line-height: 1.6; }
+.mk-home-help-foot b, .mk-home-help-foot .mk-home-text-link { color: var(--mk-fg); }
+.mk-home-tariffs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.mk-card.mk-home-tariff { display: flex; flex-direction: column; padding: 26px; }
+.mk-home-tariff h3 { font-size: 24px; letter-spacing: -.025em; font-weight: 600; }
+.mk-home-tariff-who { color: var(--mk-muted); font-size: 13px; line-height: 1.6; margin-top: 10px; min-height: 64px; }
+.mk-home-price { font-size: 42px; font-weight: 600; letter-spacing: -.04em; margin-top: 22px; white-space: nowrap; }
+.mk-home-price span { font-size: 15px; font-weight: 500; letter-spacing: 0; }
+.mk-home-features { display: grid; gap: 12px; font-size: 14px; line-height: 1.45; padding-block: 26px; }
+.mk-home-features li { padding-left: 15px; position: relative; }
+.mk-home-features li::before { content: ''; position: absolute; left: 0; top: .5em; width: 5px; height: 5px; border-radius: 50%; background: var(--mk-tariff-deep); }
+.mk-home-tariff .mk-tariff-cta { margin-top: auto; font-size: 13px; }
+.mk-home-price-draft { border: 1px dashed var(--mk-warn-ink); background: var(--mk-warn-soft); border-radius: 12px; padding: 16px 20px; color: var(--mk-fg); font-size: 13px; line-height: 1.6; margin-bottom: 24px; }
+.mk-home-price-draft p { color: var(--mk-muted); margin-top: 4px; }
+.mk-home-service-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; padding: 24px 0; border-bottom: 1px solid var(--mk-border); align-items: center; }
+.mk-home-service-row h3 { font-size: 19px; font-weight: 600; letter-spacing: -.02em; }
+.mk-home-service-row p { font-size: 13px; color: var(--mk-muted); margin-top: 6px; line-height: 1.6; }
+.mk-home-service-price { text-align: right; }
+.mk-home-service-price span { display: block; font-size: 11px; color: var(--mk-muted); margin-bottom: 4px; }
+.mk-home-service-price b { font-size: 23px; letter-spacing: -.02em; white-space: nowrap; }
+@media (max-width: 767px) {
+  .mk-home-heading { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .mk-home-intro { max-width: none; font-size: 15px; }
+  .mk-home-problems, .mk-home-tariffs { grid-template-columns: minmax(0, 1fr); }
+  .mk-card.mk-home-problem, .mk-card.mk-home-tariff { padding: 24px; }
+  .mk-home-help-foot { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .mk-home-service-row { gap: 14px; }
+  .mk-home-service-row h3 { font-size: 16px; }
+  .mk-home-service-price b { font-size: 19px; }
+  .mk-home-tariff-who { min-height: 0; }
+}
 .mk-h2 { font-size: clamp(2rem, 4.5vw, 3.5rem); font-weight: 700; line-height: 1.05; letter-spacing: -0.05em; }
 .mk-reveal { max-width: 60rem; margin-inline: auto; font-size: clamp(1.9rem, 4.6vw, 3.4rem); font-weight: 700; line-height: 1.2; letter-spacing: -0.04em; }
 .mk-page p { letter-spacing: -0.015em; }

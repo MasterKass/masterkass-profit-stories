@@ -13,6 +13,65 @@ import salon from "@/assets/team-salon.jpg";
 import { BrandMark } from "@/components/brand-mark";
 import { pulseFooterRoute } from "@/lib/pulse";
 import { ASK_DEMO, ASK_QUICK } from "@/lib/ask-ai";
+import { AMORTIZATION_FUND, FIRST_MONTH_NOTE, SERVICE_TARIFFS, unitsLabel } from "@/lib/tariffs";
+
+export function CashHelp() {
+  const problems = [
+    { title: "Не уходят чеки в ОФД", text: "Проверим связь кассы с ОФД и причину задержки передачи чеков. Подскажем, что делать дальше.", tag: "Связь и чеки" },
+    { title: "Заканчивается срок ФН", text: "Поможем подобрать накопитель и согласовать замену с перерегистрацией кассы.", tag: "Фискальный накопитель" },
+    { title: "Касса зависла или не печатает", text: "Разберём ошибку, определим необходимость ремонта и согласуем дальнейшие работы.", tag: "Диагностика и ремонт" },
+    { title: "Не получается продать маркировку", text: "Проверим настройки кассы, сканера и обмен с «Честным ЗНАКом».", tag: "Маркировка" },
+  ];
+  return <section id="cash-help" className="mk-section mk-home-commerce" aria-labelledby="cash-help-title">
+    <div className="mk-home-heading">
+      <div><p className="mk-home-kicker">Первичная помощь · любые кассы</p><h2 id="cash-help-title" className="mk-h2">Касса мешает работать?<br />Давайте разберёмся.</h2></div>
+      <p className="mk-home-intro">Принимаем обращения владельцев любых касс. Не нужно оформлять подписку, чтобы обратиться за помощью.</p>
+    </div>
+    <div className="mk-home-problems">
+      {problems.map((p, i) => <article key={p.title} className="mk-card mk-home-problem">
+        <div className="mk-home-problem-top"><span className="mk-home-number">0{i + 1}</span><span className="mk-home-tag">{p.tag}</span></div>
+        <h3>{p.title}</h3><p>{p.text}</p>
+        <Link to="/support" className="mk-home-text-link">Обратиться в сервис <ArrowUpRight size={17} aria-hidden="true" /></Link>
+      </article>)}
+    </div>
+    <div className="mk-home-help-foot"><span><b>24/7</b> — работаем круглосуточно</span><span>Стоимость и сроки согласуем до начала работ.</span></div>
+  </section>;
+}
+
+export function HomeTariffs() {
+  return <section id="tariffs" className="mk-section mk-home-commerce" aria-labelledby="home-tariffs-title">
+    <div className="mk-home-heading">
+      <div><p className="mk-home-kicker">Регулярное сопровождение · только Эвотор</p><h2 id="home-tariffs-title" className="mk-h2">Не разовая помощь.<br />Постоянная забота.</h2></div>
+      <div className="mk-home-intro"><p>Три тарифа для разных задач бизнеса.</p><p className="mk-home-free">{FIRST_MONTH_NOTE}</p></div>
+    </div>
+    <div className="mk-home-tariffs">
+      {SERVICE_TARIFFS.map(t => <article key={t.name} className={`mk-card mk-tariff mk-tariff-${t.tone} mk-home-tariff`}>
+        <h3>{t.name}</h3><p className="mk-home-tariff-who">{t.who}</p>
+        <p className="mk-home-price">{t.price} <span>₽/мес</span></p>
+        <div className="mk-tariff-units"><b>{unitsLabel(t.units)} AI-юнитов в месяц</b><span>{t.unitsNote}</span></div>
+        <ul className="mk-home-features">{t.items.map(item => <li key={item}>{item}</li>)}</ul>
+        <Link to="/onboarding" search={{ tariff: t.tone, ref: undefined }} className="mk-tariff-cta">Попробовать «{t.name}»</Link>
+      </article>)}
+    </div>
+    <div className="mk-home-help-foot"><span>{AMORTIZATION_FUND}.</span><Link to="/service" hash="tariffs" className="mk-home-text-link">Все условия тарифов <ArrowUpRight size={17} aria-hidden="true" /></Link></div>
+  </section>;
+}
+
+export function OneTimeServices() {
+  const services = [
+    { name: "Замена ФН на 15 месяцев", detail: "Накопитель, работа и перерегистрация", price: "12 500" },
+    { name: "Замена ФН на 36 месяцев", detail: "Накопитель, работа и перерегистрация", price: "17 500" },
+    { name: "Диагностика и ремонт", detail: "Объём работ — после диагностики", price: "1 500" },
+    { name: "Регистрация и перерегистрация", detail: "Помощь с оформлением кассы в ФНС", price: "1 500" },
+    { name: "Настройка маркировки", detail: "Касса, сканер и «Честный ЗНАК»", price: "2 000" },
+  ];
+  return <section id="one-time-services" className="mk-section mk-home-commerce" aria-labelledby="one-time-title">
+    <div className="mk-home-heading"><div><p className="mk-home-kicker">Разовые работы · без подписки</p><h2 id="one-time-title" className="mk-h2">Нужна конкретная услуга?</h2></div><p className="mk-home-intro">Поможем с отдельной задачей. Итоговую стоимость согласуем с вами после уточнения модели кассы и объёма работ.</p></div>
+    <div className="mk-home-price-draft"><b>Макет прайса: цены не утверждены</b><p>Суммы ниже — примеры для согласования оформления, не действующее предложение сервиса.</p></div>
+    <div className="mk-home-service-list">{services.map(s => <article key={s.name} className="mk-home-service-row"><div><h3>{s.name}</h3><p>{s.detail}</p></div><div className="mk-home-service-price"><span>Пример цены</span><b>от {s.price} ₽</b></div></article>)}</div>
+    <div className="mk-home-help-foot"><span>Не нашли свою задачу? Принимаем первичные обращения по любым кассам.</span><Link to="/support" className="mk-tile-btn">Уточнить стоимость <ArrowUpRight size={16} aria-hidden="true" /></Link></div>
+  </section>;
+}
 
 export function useInView<T extends HTMLElement>(opts: IntersectionObserverInit = { threshold: 0.3 }) {
   const ref = useRef<T>(null);
