@@ -412,8 +412,6 @@ body { font-family: var(--font-sans); }
 .mk-home-features li { padding-left: 15px; position: relative; }
 .mk-home-features li::before { content: ''; position: absolute; left: 0; top: .5em; width: 5px; height: 5px; border-radius: 50%; background: var(--mk-tariff-deep); }
 .mk-home-tariff .mk-tariff-cta { margin-top: auto; font-size: 13px; }
-.mk-home-price-draft { border: 1px dashed var(--mk-warn-ink); background: var(--mk-warn-soft); border-radius: 12px; padding: 16px 20px; color: var(--mk-fg); font-size: 13px; line-height: 1.6; margin-bottom: 24px; }
-.mk-home-price-draft p { color: var(--mk-muted); margin-top: 4px; }
 .mk-home-service-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; padding: 24px 0; border-bottom: 1px solid var(--mk-border); align-items: center; }
 .mk-home-service-row h3 { font-size: 19px; font-weight: 600; letter-spacing: -.02em; }
 .mk-home-service-row p { font-size: 13px; color: var(--mk-muted); margin-top: 6px; line-height: 1.6; }
