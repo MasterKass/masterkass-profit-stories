@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { completionSchema, eventIdSchema, eventSchema, rangeSchema } from "./calendar";
+import { taskCalendarRange } from "./calendar-tasks";
 
 /** Календарь привязан к номеру из сессии, а не из запроса: у человека он один во всех его кабинетах. */
 async function me() {
@@ -16,6 +17,17 @@ export const calendarEvents = createServerFn({ method: "POST" })
     const { phone } = await me();
     const { listEvents } = await import("./calendar.server");
     return listEvents(phone, data.from, data.to);
+  });
+
+export const calendarTaskEvents = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => taskCalendarRange.parse(d))
+  .handler(async ({ data }) => {
+    const { cabinet, phone } = await me();
+    if (cabinet !== "owner" && cabinet !== "engineer") return [];
+    const { setResponseHeader } = await import("@tanstack/react-start/server");
+    setResponseHeader("Cache-Control", "no-store");
+    const { listTaskCalendar } = await import("./calendar-tasks.server");
+    return listTaskCalendar(phone, data.from, data.to, data.timeZone);
   });
 
 export const addCalendarEvent = createServerFn({ method: "POST" })

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ session: vi.fn(), list: vi.fn(), add: vi.fn(), update: vi.fn(), complete: vi.fn(), remove: vi.fn() }));
+const mocks = vi.hoisted(() => ({ session: vi.fn(), list: vi.fn(), tasks: vi.fn(), add: vi.fn(), update: vi.fn(), complete: vi.fn(), remove: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
   let validate = (v: unknown): unknown => v;
   const builder = {
@@ -10,12 +10,34 @@ vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
   return builder;
 } }));
 vi.mock("./session.server", () => ({ readSession: mocks.session }));
+vi.mock("@tanstack/react-start/server", () => ({ setResponseHeader: vi.fn() }));
+vi.mock("./calendar-tasks.server", () => ({ listTaskCalendar: mocks.tasks }));
 vi.mock("./calendar.server", () => ({ listEvents: mocks.list, addEvent: mocks.add, updateEvent: mocks.update, setEventCompleted: mocks.complete, deleteEvent: mocks.remove }));
-import { completeCalendarEvent, addCalendarEvent, calendarEvents, deleteCalendarEvent, updateCalendarEvent } from "./calendar.functions";
+import { completeCalendarEvent, addCalendarEvent, calendarEvents, calendarTaskEvents, deleteCalendarEvent, updateCalendarEvent } from "./calendar.functions";
 
 const range = { from: "2026-12-01", to: "2026-12-31" };
 const id = "3f2b8c1e-6a4d-4e2b-9a57-0c1d2e3f4a5b";
 beforeEach(() => { vi.clearAllMocks(); mocks.list.mockResolvedValue([]); mocks.remove.mockResolvedValue(true); mocks.update.mockResolvedValue(true); });
+
+describe("заявки календаря ограничены сессией", () => {
+  const data = { ...range, timeZone: "Europe/Moscow" };
+  it("гость не может читать заявки", async () => {
+    mocks.session.mockResolvedValue(null);
+    await expect(calendarTaskEvents({ data })).rejects.toThrow("Нет доступа");
+    expect(mocks.tasks).not.toHaveBeenCalled();
+  });
+  it.each(["owner", "engineer"])("%s читает только заявки своего номера, не подставленного в запрос", async (role) => {
+    mocks.session.mockResolvedValue({ role, phone: "+79034021777" });
+    mocks.tasks.mockResolvedValue([]);
+    await calendarTaskEvents({ data: { ...data, phone: "+79000000006" } as typeof data });
+    expect(mocks.tasks).toHaveBeenCalledWith("79034021777", range.from, range.to, "Europe/Moscow");
+  });
+  it.each(["accountant", "director"])("%s сохраняет личные события, но не получает служебные заявки", async (role) => {
+    mocks.session.mockResolvedValue({ role, phone: "+79000000006" });
+    expect(await calendarTaskEvents({ data })).toEqual([]);
+    expect(mocks.tasks).not.toHaveBeenCalled();
+  });
+});
 
 describe("доступ к личным календарям", () => {
   it("закрыт для гостя и ролей без календаря", async () => {

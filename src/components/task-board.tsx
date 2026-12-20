@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
+import { useSearch } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, CheckCircle2, History, Plus, X } from "lucide-react";
 import { demoTasks, demoTaskHistory } from "@/lib/task-board-demo";
 import { TaskNarrative } from "@/components/task-narrative";
@@ -27,6 +29,8 @@ const rub = (n: number) => `${n.toLocaleString("ru-RU")} ₽`;
 /** Доска задач мастера: заявки с сайта и служебные задачи из очереди mk_tasks плюс собственные задачи.
  * notifySlot — узел внизу страницы, куда переносится блок уведомлений (колокольчик). */
 export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | null }) {
+  const requestedTask = useSearch({ from: "/engineer" }).task;
+  const qc = useQueryClient();
   const list = useServerFn(myTasks);
   const find = useServerFn(findMyTask);
   const add = useServerFn(addMyTask);
@@ -39,7 +43,7 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
   const [masters, setMasters] = useState<Master[]>(TASK_MASTERS);
   const [isOwner, setIsOwner] = useState(true);
   const [me, setMe] = useState("");
-  const openedFromPush = useRef(false);
+  const openedFromPush = useRef<string | null>(null);
   const [events, setEvents] = useState<TaskEvent[]>([]);
   const [knownHistory, setKnownHistory] = useState<Record<string, TaskEvent[]>>({});
   const [aiNotes, setAiNotes] = useState<Record<string, string>>({});
@@ -86,7 +90,7 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
 
   const load = async () => {
     const r = await list();
-    if (r.ok) { setTasks(r.tasks); setMasters(r.masters); setIsOwner(r.owner); setMe(r.me); setErr(null); setDemo(false); }
+    if (r.ok) { setTasks(r.tasks); setMasters(r.masters); setIsOwner(r.owner); setMe(r.me); setErr(null); setDemo(false); void qc.invalidateQueries({ queryKey: ["calendar-tasks"] }); }
     else if (r.error.includes("В предпросмотре")) { setDemo(true); setErr(null); setTasks((x) => (x.length ? x : demoTasks())); }
     else setErr(r.error);
   };
@@ -112,11 +116,19 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
     if (r.ok) { setEvents(r.events); setKnownHistory((current) => ({ ...current, [t.id]: r.events })); }
   };
   useEffect(() => {
-    if (openedFromPush.current || !tasks.length) return;
-    const id = new URLSearchParams(window.location.search).get("task");
-    const task = tasks.find((t) => t.id === id);
-    if (task) { openedFromPush.current = true; void openTask(task); }
-  }, [tasks]);
+    if (!requestedTask) { openedFromPush.current = null; return; }
+    if (openedFromPush.current === requestedTask) return;
+    const task = tasks.find((t) => t.id === requestedTask);
+    if (task) { openedFromPush.current = requestedTask; void openTask(task); return; }
+    if (demo || !me) return;
+    let cancelled = false;
+    void find({ data: { id: requestedTask } }).then((r) => {
+      if (cancelled) return;
+      openedFromPush.current = requestedTask;
+      if (r.task) void openTask(r.task); else setErr("Заявка не найдена или больше не доступна.");
+    }).catch(() => { if (!cancelled) setErr("Не удалось открыть заявку. Повторите попытку."); });
+    return () => { cancelled = true; };
+  }, [tasks, requestedTask, me, demo]);
   const demoLog = (id: string, text: string) =>
     setDemoEvents((x) => ({ ...x, [id]: [{ at: new Date().toISOString(), by: "Вы (предпросмотр)", text }, ...(x[id] ?? [])] }));
   const reassign = async (t: BoardTask, phone: string) => {

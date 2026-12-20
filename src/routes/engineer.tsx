@@ -10,8 +10,10 @@ import { clientCardsOptions } from "@/lib/client-cards.query";
 
 export const Route = createFileRoute("/engineer")({
   staticData: { sitemap: false },
-  validateSearch: (search: Record<string, unknown>): { clientSearch?: string } =>
-    typeof search["clientSearch"] === "string" && search["clientSearch"] ? { clientSearch: search["clientSearch"] } : {},
+  validateSearch: (search: Record<string, unknown>): { clientSearch?: string; task?: string } => ({
+    ...(typeof search["clientSearch"] === "string" && search["clientSearch"] ? { clientSearch: search["clientSearch"] } : {}),
+    ...(typeof search["task"] === "string" && /^\d+$/.test(search["task"]) ? { task: search["task"] } : {}),
+  }),
   loaderDeps: ({ search }) => ({ q: search.clientSearch ?? "" }),
   // Проверка входа идёт в браузере: в предпросмотре Lovable ключ входа есть только там (заголовок X-MK-Session).
   ssr: false,

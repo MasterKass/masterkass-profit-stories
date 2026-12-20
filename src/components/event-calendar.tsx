@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { Link } from "@tanstack/react-router";
 import { Check, CalendarDays, ChevronLeft, ChevronRight, Pencil, Plus, Trash2, X } from "lucide-react";
-import { completeCalendarEvent, addCalendarEvent, calendarEvents, deleteCalendarEvent, updateCalendarEvent } from "@/lib/calendar.functions";
-import { pendingEventCount, dayKey, eventSchema, monthGrid, type CalendarEvent } from "@/lib/calendar";
+import { completeCalendarEvent, addCalendarEvent, calendarEvents, calendarTaskEvents, deleteCalendarEvent, updateCalendarEvent } from "@/lib/calendar.functions";
+import { pendingEventCount, dayKey, eventSchema, monthGrid, sortEvents, type CalendarEvent } from "@/lib/calendar";
+import type { TaskCalendarEvent } from "@/lib/calendar-tasks";
 
 const WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 const noon = (day: string) => new Date(`${day}T12:00:00`);
@@ -21,6 +23,7 @@ export function EventCalendar() {
   const [open, setOpen] = useState(false);
   // Сегодняшний день известен только в браузере: на сервере другой часовой пояс.
   const [today, setToday] = useState<string | null>(null);
+  const [timeZone, setTimeZone] = useState<string | null>(null);
   const [cursor, setCursor] = useState<{ y: number; m: number } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -31,9 +34,14 @@ export function EventCalendar() {
     setToday(dayKey(now));
     setSelected(dayKey(now));
     setCursor({ y: now.getFullYear(), m: now.getMonth() });
+    setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    const refreshDay = () => setToday(dayKey(new Date()));
+    const timer = setInterval(refreshDay, 30_000);
+    return () => clearInterval(timer);
   }, []);
 
   const load = useServerFn(calendarEvents);
+  const loadTasks = useServerFn(calendarTaskEvents);
   const add = useServerFn(addCalendarEvent);
   const update = useServerFn(updateCalendarEvent);
   const remove = useServerFn(deleteCalendarEvent);
@@ -53,6 +61,18 @@ export function EventCalendar() {
     queryKey: ["calendar", from, to],
     queryFn: () => load({ data: { from, to } }),
     enabled: open && !!from && !!to,
+  });
+  const todayTasks = useQuery({
+    queryKey: ["calendar-tasks", today, today, timeZone],
+    queryFn: () => loadTasks({ data: { from: today!, to: today!, timeZone: timeZone! } }),
+    enabled: !!today && !!timeZone,
+    refetchInterval: 30_000,
+  });
+  const monthTasks = useQuery({
+    queryKey: ["calendar-tasks", from, to, timeZone],
+    queryFn: () => loadTasks({ data: { from: from!, to: to!, timeZone: timeZone! } }),
+    enabled: open && !!from && !!to && !!timeZone,
+    refetchInterval: 30_000,
   });
 
   const save = useMutation({
@@ -84,10 +104,10 @@ export function EventCalendar() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["calendar"] }),
   });
 
-  const events = monthQuery.data ?? [];
+  const events = sortEvents<CalendarEvent | TaskCalendarEvent>([...(monthQuery.data ?? []), ...(monthTasks.data ?? [])]);
   const busy = useMemo(() => new Set(events.map((e) => e.day)), [events]);
   const dayEvents = events.filter((e) => e.day === selected);
-  const todayCount = pendingEventCount(todayQuery.data ?? []);
+  const todayCount = pendingEventCount([...(todayQuery.data ?? []), ...(todayTasks.data ?? [])]);
 
   const shift = (step: number) => setCursor((c) => (c ? { y: c.y + Math.floor((c.m + step) / 12), m: (((c.m + step) % 12) + 12) % 12 } : c));
   const goToday = () => {
@@ -184,13 +204,23 @@ export function EventCalendar() {
               )}
 
               {monthQuery.isError && <p className="mk-field-error" role="alert">Не удалось загрузить события. Закройте календарь и откройте снова.</p>}
+              {monthTasks.isError && <p className="mk-field-error" role="alert">Не удалось загрузить заявки. Личные события показаны отдельно. Закройте календарь и откройте снова.</p>}
               {monthQuery.isPending && <p className="mk-cal-empty">Загружаем события…</p>}
-              {monthQuery.isSuccess && dayEvents.length === 0 && !draft && <p className="mk-cal-empty">На этот день событий нет.</p>}
+              {monthQuery.isSuccess && monthTasks.isSuccess && dayEvents.length === 0 && !draft && <p className="mk-cal-empty">На этот день событий нет.</p>}
               {completion.isError && <p className="mk-field-error" role="alert">Не удалось изменить отметку. Попробуйте ещё раз.</p>}
               {del.isError && <p className="mk-field-error" role="alert">Не удалось удалить событие. Попробуйте ещё раз.</p>}
               <ul className="mk-cal-list">
                 {dayEvents.filter((e) => e.id !== draft?.id).map((e) => (
                   <li key={e.id} data-completed={e.completed || undefined}>
+                    {"taskId" in e ? <>
+                      <CalendarDays size={18} className="mk-cal-check" aria-hidden="true" />
+                      <span className="mk-cal-time">{e.time ?? "Весь день"}</span>
+                      <div className="mk-cal-body">
+                        <p className="mk-cal-name">{e.title}</p>
+                        {e.note && <p className="mk-cal-note">{e.note}</p>}
+                        <Link to="/engineer" search={{ task: e.taskId }} className="mk-home-text-link" onClick={() => setOpen(false)}>Открыть заявку</Link>
+                      </div>
+                    </> : <>
                     <button type="button" className="mk-cal-check" role="checkbox" aria-checked={e.completed}
                       aria-label={`${e.completed ? "Вернуть в активные" : "Отметить выполненным"} «${e.title}»`}
                       disabled={completion.isPending} onClick={() => completion.mutate(e)}>
@@ -204,6 +234,7 @@ export function EventCalendar() {
                     <button type="button" className="mk-cal-icon" onClick={() => startEdit(e)} aria-label={`Изменить «${e.title}»`}><Pencil size={16} aria-hidden="true" /></button>
                     <button type="button" className="mk-cal-icon" disabled={del.isPending}
                       onClick={() => { if (window.confirm(`Удалить событие «${e.title}»?`)) del.mutate(e.id); }} aria-label={`Удалить «${e.title}»`}><Trash2 size={16} aria-hidden="true" /></button>
+                    </>}
                   </li>
                 ))}
               </ul>
