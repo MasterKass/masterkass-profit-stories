@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { completionSchema, pendingEventCount, eventSchema, monthGrid, sortEvents } from "./calendar";
+import { calendarDayStates, completionSchema, pendingEventCount, eventSchema, monthGrid, sortEvents } from "./calendar";
 
 describe("календарь событий", () => {
   it("строит месяц целыми неделями с понедельника", () => {
@@ -47,5 +47,27 @@ describe("отметки выполнения", () => {
     const id = "3f2b8c1e-6a4d-4e2b-9a57-0c1d2e3f4a5b";
     expect(completionSchema.parse({ id, completed: true })).toEqual({ id, completed: true });
     expect(completionSchema.safeParse({ id, completed: "false" }).success).toBe(false);
+  });
+});
+
+describe("состояние дня календаря", () => {
+  it("остаётся незавершённым, если хотя бы одно событие или задача не выполнены", () => {
+    for (const completed of [[true, false], [false, true]]) {
+      expect(calendarDayStates(completed.map((value) => ({ day: "2026-12-20", completed: value }))).get("2026-12-20")).toBe("pending");
+    }
+  });
+  it("становится выполненным только после всех отметок и возвращается при снятии отметки", () => {
+    const events = [{ day: "2026-12-20", completed: true }, { day: "2026-12-20", completed: true }];
+    expect(calendarDayStates(events).get("2026-12-20")).toBe("completed");
+    events[1]!.completed = false;
+    expect(calendarDayStates(events).get("2026-12-20")).toBe("pending");
+  });
+  it("не отмечает пустой день и считает дни независимо, включая задачи", () => {
+    const events = [{ day: "2026-12-20", completed: true }, { day: "2026-12-21", completed: false, taskId: "13" }];
+    const states = calendarDayStates(events);
+    expect(states.get("2026-12-20")).toBe("completed");
+    expect(states.get("2026-12-21")).toBe("pending");
+    expect(states.has("2026-12-22")).toBe(false);
+    expect(calendarDayStates([]).size).toBe(0);
   });
 });

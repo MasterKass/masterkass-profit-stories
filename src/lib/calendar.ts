@@ -38,3 +38,13 @@ export const completionSchema = eventIdSchema.extend({ completed: z.boolean() })
 export function pendingEventCount(events: Pick<CalendarEvent, "completed">[]): number {
   return events.filter((e) => !e.completed).length;
 }
+
+/** An empty day has no dot; any unfinished item takes precedence. */
+export function calendarDayStates(events: Pick<CalendarEvent, "day" | "completed">[]): Map<string, "pending" | "completed"> {
+  const states = new Map<string, "pending" | "completed">();
+  for (const event of events) {
+    if (!event.completed) states.set(event.day, "pending");
+    else if (!states.has(event.day)) states.set(event.day, "completed");
+  }
+  return states;
+}

@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
 import { Check, CalendarDays, ChevronLeft, ChevronRight, Pencil, Plus, Trash2, X } from "lucide-react";
 import { completeCalendarEvent, addCalendarEvent, calendarEvents, calendarTaskEvents, deleteCalendarEvent, updateCalendarEvent } from "@/lib/calendar.functions";
-import { pendingEventCount, dayKey, eventSchema, monthGrid, sortEvents, type CalendarEvent } from "@/lib/calendar";
+import { calendarDayStates, pendingEventCount, dayKey, eventSchema, monthGrid, sortEvents, type CalendarEvent } from "@/lib/calendar";
 import type { TaskCalendarEvent } from "@/lib/calendar-tasks";
 
 const WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
@@ -105,7 +105,7 @@ export function EventCalendar() {
   });
 
   const events = sortEvents<CalendarEvent | TaskCalendarEvent>([...(monthQuery.data ?? []), ...(monthTasks.data ?? [])]);
-  const busy = useMemo(() => new Set(events.map((e) => e.day)), [events]);
+  const dayStates = calendarDayStates(events);
   const dayEvents = events.filter((e) => e.day === selected);
   const todayCount = pendingEventCount([...(todayQuery.data ?? []), ...(todayTasks.data ?? [])]);
 
@@ -162,13 +162,15 @@ export function EventCalendar() {
                 {WEEKDAYS.map((w) => <span key={w} className="mk-cal-wd" aria-hidden="true">{w}</span>)}
                 {grid.map((day) => {
                   const d = noon(day);
+                  const state = dayStates.get(day);
                   return (
                     <button key={day} type="button" className="mk-cal-day" onClick={() => pick(day)}
                       aria-pressed={day === selected} aria-current={day === today ? "date" : undefined}
                       data-outside={d.getMonth() !== cursor.m || undefined}
-                      aria-label={`${dayTitle(day)}${busy.has(day) ? ", есть события" : ""}`}>
+                      data-event-state={state}
+                      aria-label={`${dayTitle(day)}${state === "pending" ? ", есть невыполненные события" : state === "completed" ? ", все события выполнены" : ""}`}>
                       {d.getDate()}
-                      {busy.has(day) && <i aria-hidden="true" />}
+                      {state && <i aria-hidden="true" />}
                     </button>
                   );
                 })}
