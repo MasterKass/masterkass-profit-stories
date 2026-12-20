@@ -49,7 +49,7 @@ export function OwnerBlog() {
       <form className="mk-blogtab-new" onSubmit={submit}>
         <Label htmlFor="blogtab-new">Новая тема</Label>
         <div>
-          <Input id="blogtab-new" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="Например: касса не печатает чек после обновления" />
+          <Input id="blogtab-new" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
           <Button type="submit" disabled={create.isPending}><Plus aria-hidden="true" />Добавить тему</Button>
         </div>
         {error && <p className="mk-staff-error" role="alert">{error}</p>}
@@ -135,9 +135,7 @@ function TopicEditor({ topic, onDeleted }: { topic: BlogTopic; onDeleted: () => 
       </div>
       <div className="mk-blogtab-field">
         <Label htmlFor={`${base}-notes`}>Рассказ Дениса</Label>
-        <Textarea id={`${base}-notes`} value={notes} onChange={(e) => setNotes(e.target.value)} rows={8} maxLength={8000}
-          placeholder="Что увидел клиент на кассе? В чём оказалась причина? Что вы сделали по шагам? Что посоветовать, чтобы не повторилось?" />
-        <small>Удобнее голосом: нажмите микрофон на клавиатуре телефона и рассказывайте как коллеге.</small>
+        <Textarea id={`${base}-notes`} value={notes} onChange={(e) => setNotes(e.target.value)} rows={8} maxLength={8000} />
       </div>
       <div className="mk-blogtab-field">
         <Label htmlFor={`${base}-status`}>Статус</Label>
