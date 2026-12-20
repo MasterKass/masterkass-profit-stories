@@ -183,7 +183,17 @@ CREATE TABLE IF NOT EXISTS mk_calendar_events (
 );
 ALTER TABLE mk_calendar_events ADD COLUMN IF NOT EXISTS completed boolean NOT NULL DEFAULT false;
 CREATE INDEX IF NOT EXISTS mk_calendar_events_day_idx ON mk_calendar_events (cabinet, created_by_phone, day);
-CREATE INDEX IF NOT EXISTS mk_calendar_events_phone_day_idx ON mk_calendar_events (created_by_phone, day);`;
+CREATE INDEX IF NOT EXISTS mk_calendar_events_phone_day_idx ON mk_calendar_events (created_by_phone, day);
+CREATE TABLE IF NOT EXISTS mk_blog_topics (
+  id bigserial PRIMARY KEY,
+  title text NOT NULL CHECK (char_length(title) BETWEEN 3 AND 200),
+  notes text NOT NULL DEFAULT '' CHECK (char_length(notes) <= 8000),
+  status text NOT NULL DEFAULT 'idea' CHECK (status IN ('idea','notes','draft','review','published')),
+  created_by_phone text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS mk_blog_topics_updated_idx ON mk_blog_topics (updated_at DESC, id DESC);`;
 
 export const usesLocalDb = () => !!process.env["DATABASE_URL"];
 

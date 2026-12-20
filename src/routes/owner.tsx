@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { OwnerEmployees } from "@/components/owner-employees";
+import { OwnerBlog } from "@/components/owner-blog";
 import { FileText, Keyboard, Mic, Paperclip, Plus, Send, X } from "lucide-react";
 import { BackHome, LogoutButton } from "@/components/back-home";
 import { OwnerBoard } from "@/components/owner-dashboards";
@@ -40,6 +41,7 @@ const SECTIONS: Record<string, Doc[]> = {
     { name: "Кейс кофейни.pdf", date: "28 окт", note: "История владельца: от одной точки до шести" },
     { name: "План рилсов на ноябрь.docx", date: "30 окт", note: "Зоопарк программ, будни кассира" },
   ],
+  Блог: [],
   Финансы: [
     { name: "Расчёт стоимости Яндекс AI Studio.xlsx", date: "18 дек", note: "Лимиты 100 / 200 / 350, контуры ИИ, сценарии затрат на лидов и бесплатный месяц", href: "/downloads/raschet-stoimosti-yandex-ai-masterkass-v2.xlsx" },
     { name: "Финмодель: затраты на сервер.pdf", date: "25 ноя", note: "Сервер Selectel 3 253,51 ₽/мес, маржа тарифов, точка безубыточности", href: "/downloads/finmodel-masterkass.pdf" },
@@ -196,13 +198,14 @@ function OwnerPage() {
         <nav className="mk-own-tabs" aria-label="Разделы">
           {Object.keys(docs).map((s) => (
             <button key={s} type="button" aria-pressed={tab === s} onClick={() => setTab(s)}>
-              {s} <span>{(docs[s] ?? []).length}</span>
+              {s}{s !== "Блог" && <> <span>{(docs[s] ?? []).length}</span></>}
             </button>
           ))}
         </nav>
 
         {tab !== "Сотрудники" && <OwnerBoard section={tab} />}
         {tab === "Сотрудники" && <Suspense fallback={<p className="mk-staff">Загружаем сотрудников…</p>}><OwnerEmployees /></Suspense>}
+        {tab === "Блог" && <OwnerBlog />}
         {tab === "Финансы" && <BreakevenPanel />}
 
         {tab === "Сервис" && <LinkRadar />}
@@ -222,7 +225,7 @@ function OwnerPage() {
           </section>
         )}
 
-        <section className="mk-card mk-own-files" aria-label={`Файлы: ${tab}`}>
+        {tab !== "Блог" && <section className="mk-card mk-own-files" aria-label={`Файлы: ${tab}`}>
           {(docs[tab] ?? []).map((d) => (
             <div
               key={d.name}
@@ -255,7 +258,7 @@ function OwnerPage() {
               e.target.value = "";
             }}
           />
-        </section>
+        </section>}
 
         <section className="mk-account-access" aria-label="Выход">
           <LogoutButton className="mk-account-logout" />

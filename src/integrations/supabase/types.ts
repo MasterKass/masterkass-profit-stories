@@ -60,6 +60,37 @@ export type Database = {
         }
         Relationships: []
       }
+      mk_blog_topics: {
+        Row: {
+          created_at: string
+          created_by_phone: string
+          id: number
+          notes: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by_phone: string
+          id?: number
+          notes?: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by_phone?: string
+          id?: number
+          notes?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       mk_bonus_ops: {
         Row: {
           amount: number
