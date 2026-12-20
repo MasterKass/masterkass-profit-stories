@@ -9,6 +9,8 @@ import { Textarea } from "./ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { TOPIC_STATUSES, newTopicSchema, topicBrief, topicSchema, topicStatusLabel, type BlogTopic, type TopicStatus } from "@/lib/blog-topics";
 import { addBlogTopic, deleteBlogTopic, listBlogTopics, saveBlogTopic } from "@/lib/blog-topics.functions";
+import { BlogVoice } from "./blog-voice";
+import { appendStory } from "@/lib/blog-voice";
 
 const KEY = ["owner-blog-topics"];
 
@@ -41,7 +43,7 @@ export function OwnerBlog() {
       <h2 id="blogtab-title" className="text-lg font-semibold">Блог: темы и рассказы</h2>
       <ol className="mk-blogtab-steps">
         <li>Запишите тему — одной строкой, как только случай вспомнился.</li>
-        <li>Денис рассказывает случай: голосом через микрофон на клавиатуре телефона или текстом.</li>
+        <li>Денис рассказывает случай: нажимает «Записать голосом» или пишет текстом.</li>
         <li>«Скопировать для Lovable» — вставьте текст в чат Lovable, там соберётся статья.</li>
         <li>Анастасия проверяет, Денис утверждает — статья появляется на сайте.</li>
       </ol>
@@ -90,6 +92,7 @@ function TopicEditor({ topic, onDeleted }: { topic: BlogTopic; onDeleted: () => 
   const [error, setError] = useState("");
   const [manual, setManual] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [voiceBusy, setVoiceBusy] = useState(false);
   const saving = useMutation({
     mutationFn: (input: { id: number; title: string; notes: string; status: TopicStatus }) => save({ data: input }),
     onSuccess: async (result) => {
@@ -107,7 +110,7 @@ function TopicEditor({ topic, onDeleted }: { topic: BlogTopic; onDeleted: () => 
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (saving.isPending) return;
+    if (saving.isPending || voiceBusy) return;
     setError(""); setMessage("");
     const parsed = topicSchema.safeParse({ id: topic.id, title, notes, status });
     if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Проверьте поля"); return; }
@@ -136,6 +139,7 @@ function TopicEditor({ topic, onDeleted }: { topic: BlogTopic; onDeleted: () => 
       <div className="mk-blogtab-field">
         <Label htmlFor={`${base}-notes`}>Рассказ Дениса</Label>
         <Textarea id={`${base}-notes`} value={notes} onChange={(e) => setNotes(e.target.value)} rows={8} maxLength={8000} />
+        <BlogVoice onText={(text) => { setNotes((current) => appendStory(current, text)); setMessage(""); }} onBusy={setVoiceBusy} disabled={saving.isPending || deleting.isPending} />
       </div>
       <div className="mk-blogtab-field">
         <Label htmlFor={`${base}-status`}>Статус</Label>
@@ -145,11 +149,11 @@ function TopicEditor({ topic, onDeleted }: { topic: BlogTopic; onDeleted: () => 
         </Select>
       </div>
       <div className="mk-blogtab-actions">
-        <Button type="submit" disabled={saving.isPending}>Сохранить</Button>
-        <Button type="button" variant="outline" onClick={copy}><Copy aria-hidden="true" />Скопировать для Lovable</Button>
+        <Button type="submit" disabled={saving.isPending || voiceBusy}>Сохранить</Button>
+        <Button type="button" variant="outline" onClick={copy} disabled={voiceBusy}><Copy aria-hidden="true" />Скопировать для Lovable</Button>
         {confirmDelete
-          ? <Button type="button" variant="destructive" disabled={deleting.isPending} onClick={() => deleting.mutate()}>Точно удалить</Button>
-          : <Button type="button" variant="ghost" onClick={() => setConfirmDelete(true)}>Удалить</Button>}
+          ? <Button type="button" variant="destructive" disabled={deleting.isPending || voiceBusy} onClick={() => deleting.mutate()}>Точно удалить</Button>
+          : <Button type="button" variant="ghost" disabled={voiceBusy} onClick={() => setConfirmDelete(true)}>Удалить</Button>}
       </div>
       {message && <p className="mk-staff-message" role="status">{message}</p>}
       {error && <p className="mk-staff-error" role="alert">{error}</p>}

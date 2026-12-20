@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { newTopicSchema, statusAfterSave, topicIdSchema, topicSchema } from "./blog-topics";
+import { voiceInput } from "./blog-voice";
 
 /** Редакция блога открыта только владельцам: роль берётся из сессии, а не из запроса. */
 async function owner() {
@@ -39,4 +40,25 @@ export const deleteBlogTopic = createServerFn({ method: "POST" })
     await owner();
     const { deleteTopic } = await import("./blog-topics.server");
     return { ok: await deleteTopic(data.id) };
+  });
+
+export const transcribeBlogStory = createServerFn({ method: "POST" })
+  .inputValidator(voiceInput)
+  .handler(async ({ data }) => {
+    await owner();
+    const { transcribeAudio, GatewayError } = await import("@lovable.dev/ai-gateway");
+    try {
+      const result = await transcribeAudio({
+        model: "openai/gpt-transcribe", file: data, language: "ru",
+        prompt: "Рассказ мастера о кассах Эвотор, ФН, ОФД, Честном ЗНАКе и маркировке.",
+      });
+      const text = (typeof result === "string" ? result : result.text).trim();
+      return text ? { text, error: "" } : { text: "", error: "Речь не распознана. Запишите рассказ ещё раз." };
+    } catch (e) {
+      if (e instanceof GatewayError) {
+        console.error("blog transcription", e.code, e.httpStatus, e.ids);
+        if (e.httpStatus === 402) return { text: "", error: "Недостаточно средств Lovable для распознавания записи." };
+      }
+      return { text: "", error: "Не удалось распознать запись. Она осталась здесь: можно прослушать и повторить распознавание." };
+    }
   });
