@@ -18,6 +18,15 @@ import { submitClientCard, clientCards } from "./client-cards.functions";
 beforeEach(() => { vi.clearAllMocks(); mocks.session.mockResolvedValue(null); mocks.save.mockResolvedValue({ id: "1" }); mocks.list.mockResolvedValue([]); });
 const form = { companyName: "ИП Тест", contactName: "Анна", phone: "+7 900 555-12-34", registers: [{ model: "Эвотор 6" }], services: [] };
 describe("самостоятельная регистрация и доступ к клиентам", () => {
+  it("ловушка не создаёт карточку клиента", async () => {
+    expect(await submitClientCard({ data: { ...form, consent: true, company: "bot website" } })).toEqual({ ok: true, id: "0" });
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
+  it("пустая ловушка сохраняет настоящую компанию без служебного поля", async () => {
+    expect(await submitClientCard({ data: { ...form, consent: true, company: "" } })).toEqual({ ok: true, id: "1" });
+    expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({ companyName: "ИП Тест" }));
+    expect(mocks.save.mock.calls[0]?.[0]).not.toHaveProperty("company");
+  });
   it("отклоняет отсутствие согласия до записи", () => {
     for (const consent of [false, undefined]) expect(() => submitClientCard({ data: { ...form, consent } })).toThrow();
     expect(mocks.save).not.toHaveBeenCalled();

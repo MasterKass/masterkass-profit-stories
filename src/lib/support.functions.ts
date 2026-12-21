@@ -4,10 +4,13 @@ import { supportSchema } from "./support";
 import { readSession } from "./session.server";
 import { clientIntakeAllowed } from "./client-referral";
 import { attachmentError, attachmentMime } from "./task-attachments";
+import { z } from "zod";
 
 export const submitSupport = createServerFn({ method: "POST" }).inputValidator(async (input: FormData) => {
   if (!(input instanceof FormData)) throw new Error("Проверьте форму обращения.");
+  const company = z.string().max(200).parse(input.get("company") ?? "");
   const data = supportSchema.parse({ requestId: input.get("requestId"), category: input.get("category"), name: input.get("name") ?? undefined, ref: input.get("ref") ?? undefined, phone: input.get("phone"), problem: input.get("problem") ?? undefined, consent: input.get("consent") === "true" });
+  if (company.trim()) return { data, trapped: true as const };
   const file = input.get("photo");
   if (file == null) return { data };
   if (!(file instanceof File)) throw new Error("Выберите фото.");
@@ -19,6 +22,8 @@ export const submitSupport = createServerFn({ method: "POST" }).inputValidator(a
   return { data, photo: { name: file.name, mime, bytes } };
 }).handler(async ({ data }) => {
   setResponseHeader("Cache-Control", "no-store");
+  // Never save a trapped submission, resolve referrals or read its attachment.
+  if ("trapped" in data) return { ok: true as const, id: "0" };
   if (!clientIntakeAllowed((await readSession())?.role, !!data.data.ref)) return { ok: false as const, error: "Отправьте ссылку клиенту. Обращение и согласие он должен отправить самостоятельно." };
   try {
     const { resolveClientInvitation } = await import("./client-referral.server");

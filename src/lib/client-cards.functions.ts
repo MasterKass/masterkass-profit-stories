@@ -9,10 +9,12 @@ import { z } from "zod";
 
 /** Клиент сам добавляет себя в базу: вход не нужен, данные проверяются схемой. */
 export const submitClientCard = createServerFn({ method: "POST" })
-  .inputValidator((d) => clientCardSchema.parse(d))
+  .inputValidator((d) => clientCardSchema.extend({ company: z.string().max(200).optional() }).parse(d))
   .handler(async ({ data }) => {
+    if (data.company?.trim()) return { ok: true as const, id: "0" };
     if (!clientIntakeAllowed((await readSession())?.role)) return { ok: false as const, error: "Клиент заполняет карточку самостоятельно. Отправьте ему ссылку на обращение." };
-    try { return { ok: true as const, ...(await saveClientCard(data)) }; }
+    const { company: _trap, ...card } = data;
+    try { return { ok: true as const, ...(await saveClientCard(card)) }; }
     catch (e) { console.error("mk_client_cards", (e as Error).message); return { ok: false as const, error: "Не удалось сохранить. Попробуйте ещё раз." }; }
   });
 

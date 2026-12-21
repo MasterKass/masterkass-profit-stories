@@ -6,6 +6,7 @@ import { BackHome } from "@/components/back-home";
 import { PersonalDataConsent } from "@/components/personal-data-consent";
 import { CLIENT_SERVICES, EVOTOR_MODELS, clientCardSchema } from "@/lib/client-cards";
 import { submitClientCard } from "@/lib/client-cards.functions";
+import { FormHoneypot } from "@/components/form-honeypot";
 
 export const Route = createFileRoute("/client-register")({
   staticData: { sitemap: false },
@@ -37,6 +38,7 @@ function ClientRegister() {
   const [regs, setRegs] = useState<Reg[]>([emptyReg()]);
   const [services, setServices] = useState<string[]>([]);
   const [consent, setConsent] = useState(false);
+  const [honeypot, setHoneypot] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -50,7 +52,7 @@ function ClientRegister() {
     const v = clientCardSchema.safeParse(data);
     if (!v.success) { setErr(v.error.issues[0]?.message ?? "Проверьте поля"); return; }
     setBusy(true); setErr("");
-    try { const r = await submit({ data }); if (r.ok) setDone(true); else setErr(r.error); }
+    try { const r = await submit({ data: { ...data, company: honeypot } }); if (r.ok) setDone(true); else setErr(r.error); }
     catch { setErr("Нет связи с сервером. Проверьте интернет и нажмите ещё раз."); }
     finally { setBusy(false); }
   };
@@ -72,6 +74,7 @@ function ClientRegister() {
           </div>
         ) : (
           <form className="mk-card mk-acc-block mk-support-form grid gap-6" onSubmit={onSubmit} noValidate>
+            <FormHoneypot value={honeypot} onChange={setHoneypot} />
             <fieldset className="grid gap-3"><legend className="mk-cab-kicker">Компания</legend>
               {field("companyName", "Название компании или ИП", { placeholder: "ИП Иванова А.В." })}
               {field("inn", "ИНН", { inputMode: "numeric", placeholder: "10 или 12 цифр" })}

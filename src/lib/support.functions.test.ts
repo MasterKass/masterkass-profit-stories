@@ -17,6 +17,22 @@ const make = (consent = "true") => {
 };
 beforeEach(() => { vi.clearAllMocks(); mocks.save.mockResolvedValue("42"); });
 describe("Публичная отправка в сервис", () => {
+  it("ловушка не сохраняет заявку и не обрабатывает фото", async () => {
+    const data = make(); data.set("company", "spam website");
+    data.set("photo", new File(["not an image"], "photo.png"));
+    expect(await submitSupport({ data })).toEqual({ ok: true, id: "0" });
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
+  it("пустая ловушка не мешает настоящему обращению с просьбой написать в WhatsApp", async () => {
+    const data = make(); data.set("company", ""); data.set("problem", "Не печатает чек. Если не отвечаю, напишите в WhatsApp.");
+    expect(await submitSupport({ data })).toEqual({ ok: true, id: "42" });
+    expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({ problem: "Не печатает чек. Если не отвечаю, напишите в WhatsApp." }), undefined, undefined);
+  });
+  it("не принимает файл вместо текстового поля ловушки", async () => {
+    const data = make(); data.set("company", new File(["spam"], "spam.txt"));
+    await expect(submitSupport({ data })).rejects.toThrow();
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
   it("принимает короткую анкету без текстовых подробностей", async () => {
     const data = make(); data.delete("problem"); data.set("category", "new_register");
     expect(await submitSupport({ data })).toEqual({ ok: true, id: "42" });
