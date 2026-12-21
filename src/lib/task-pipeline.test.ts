@@ -37,18 +37,17 @@ describe("воронки CRM", () => {
     expect(nextActionState({ status: "in_progress", nextAction: "Позвонить", nextAt: "2026-12-11T11:00:00Z" }, now)).toBe("ok");
     expect(nextActionState({ status: "done", nextAction: null, nextAt: null }, now)).toBe("closed");
   });
-  it("список ставит просроченные и ближайшие шаги выше выполненных", () => {
+  it("список ставит последнюю поступившую заявку первой, а выполненные — в конце", () => {
     const now = new Date("2026-12-10T12:00:00Z");
-    const task = (id: string, status: string, nextAt: string | null, doneAt: string | null = null) => ({
-      id, status, nextAction: nextAt ? "Позвонить" : null, nextAt, doneAt, createdAt: "2026-12-10T09:00:00Z",
+    const task = (id: string, status: string, createdAt: string, nextAt: string | null, doneAt: string | null = null) => ({
+      id, status, nextAction: nextAt ? "Позвонить" : null, nextAt, doneAt, createdAt,
     });
     const sorted = sortTasksForList([
-      task("closed", "done", null, "2026-12-10T11:00:00Z"),
-      task("later", "in_progress", "2026-12-10T15:00:00Z"),
-      task("missing", "new", null),
-      task("soon", "in_progress", "2026-12-10T13:00:00Z"),
-      task("overdue", "in_progress", "2026-12-10T10:00:00Z"),
+      task("closed", "done", "2026-12-10T11:30:00Z", null, "2026-12-10T11:40:00Z"),
+      task("oldest-overdue", "in_progress", "2026-12-10T08:00:00Z", "2026-12-10T10:00:00Z"),
+      task("middle-missing", "new", "2026-12-10T09:30:00Z", null),
+      task("newest-lead", "new", "2026-12-10T11:55:00Z", "2026-12-10T12:25:00Z"),
     ], now);
-    expect(sorted.map((t) => t.id)).toEqual(["overdue", "missing", "soon", "later", "closed"]);
+    expect(sorted.map((t) => t.id)).toEqual(["newest-lead", "middle-missing", "oldest-overdue", "closed"]);
   });
 });

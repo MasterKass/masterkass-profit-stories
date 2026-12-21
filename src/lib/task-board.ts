@@ -170,19 +170,20 @@ export function nextActionState(t: { status: string; nextAction: string | null; 
   return new Date(t.nextAt).getTime() < now.getTime() ? "overdue" : "ok";
 }
 
-/** Список: сначала просроченные, затем без шага и ближайшие планы; закрытые — в конце. */
-export function sortTasksForList<T extends { status: string; nextAction: string | null; nextAt: string | null; createdAt: string; doneAt: string | null }>(tasks: T[], now = new Date()): T[] {
-  const rank = { overdue: 0, missing: 1, ok: 2, closed: 3 } as const;
+/** Список: сначала самые свежие активные заявки; закрытые — в конце (от последних завершённых). */
+export function sortTasksForList<T extends { status: string; nextAction: string | null; nextAt: string | null; createdAt: string; doneAt: string | null }>(tasks: T[], _now = new Date()): T[] {
+  const ts = (iso: string | null) => {
+    const n = iso ? Date.parse(iso) : Number.NaN;
+    return Number.isFinite(n) ? n : 0;
+  };
   return [...tasks].sort((a, b) => {
-    const aState = nextActionState(a, now);
-    const bState = nextActionState(b, now);
-    if (rank[aState] !== rank[bState]) return rank[aState] - rank[bState];
-    if (aState === "closed" && bState === "closed") {
-      return Date.parse(b.doneAt ?? b.createdAt) - Date.parse(a.doneAt ?? a.createdAt);
+    const aDone = a.status === "done";
+    const bDone = b.status === "done";
+    if (aDone !== bDone) return aDone ? 1 : -1;
+    if (aDone && bDone) {
+      return ts(b.doneAt ?? b.createdAt) - ts(a.doneAt ?? a.createdAt);
     }
-    const aAt = a.nextAt ? Date.parse(a.nextAt) : Number.POSITIVE_INFINITY;
-    const bAt = b.nextAt ? Date.parse(b.nextAt) : Number.POSITIVE_INFINITY;
-    return aAt - bAt || Date.parse(a.createdAt) - Date.parse(b.createdAt);
+    return ts(b.createdAt) - ts(a.createdAt);
   });
 }
 
