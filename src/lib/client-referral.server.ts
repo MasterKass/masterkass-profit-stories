@@ -1,4 +1,5 @@
 import { listMasters } from "./task-board.server";
+import { DENIS_WORK_PHONE, DENIS_PERSONAL_PHONE } from "./login";
 import { loginSecret } from "./session.server";
 import { getDisplayName, getLoginRole } from "./employees.server";
 import { contactPhoneKey } from "./task-board";
@@ -18,8 +19,12 @@ export async function makeClientInvitation(phone: string, role: string) {
 }
 export async function resolveClientInvitation(token: string): Promise<ClientReferral> {
   const secret = loginSecret();
-  const master = /^[a-f0-9]{64}$/.test(token) ? await matchReferral(secret, token, await listMasters()) : null;
+  const masters = await listMasters();
+  const master = /^[a-f0-9]{64}$/.test(token) ? await matchReferral(secret, token, masters) : null;
   if (master) return master;
+  // Printed invitations must survive the work-phone replacement; resolve only to the current active master.
+  const denis = masters.find((m) => m.phone === DENIS_WORK_PHONE);
+  if (denis && /^[a-f0-9]{64}$/.test(token) && await matchReferral(secret, token, [{ ...denis, phone: DENIS_PERSONAL_PHONE }])) return denis;
   const sealed = await openReferral(secret, token);
   // Приглашение действует, пока у пригласившего сохраняется тот же доступ.
   if (!sealed || (await getLoginRole(sealed.phone)) !== sealed.kind) throw new Error("Invalid invitation");

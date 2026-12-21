@@ -9,13 +9,14 @@ describe("регистрация инженера", () => {
     expect(newEmployeeSchema.safeParse({ name: "Иван", phone: "918123" }).success).toBe(false);
   });
   it("не заменяет роли хозяев или демонстрационных учётных записей", () => {
-    for (const phone of ["+79064525200", "+79034021777", "+79000000006"]) {
+    for (const phone of ["+79064525200", "+79034021777", "+79614223383", "+79000000006"]) {
       expect(newEmployeeSchema.safeParse({ name: "Иван", phone }).success).toBe(false);
     }
   });
   it("разрешает добавление только настоящим хозяевам с подтверждённой ролью", () => {
     expect(isEmployeeManager({ phone: "+79064525200", role: "owner" })).toBe(true);
     expect(isEmployeeManager({ phone: "+79034021777", role: "owner" })).toBe(true);
+    expect(isEmployeeManager({ phone: "+79614223383", role: "owner" })).toBe(true);
     expect(isEmployeeManager(null)).toBe(false);
     expect(isEmployeeManager({ phone: "+79000000007", role: "owner" })).toBe(false);
     expect(isEmployeeManager({ phone: "+79064525200", role: "engineer" })).toBe(false);
@@ -40,6 +41,13 @@ describe("вход зарегистрированного инженера", () 
   });
   it("запись сотрудника не может назначить хозяина", async () => {
     expect(await resolveLoginRole("+79181234567", async () => ({ active: true, role: "owner" }))).toBeNull();
+  });
+  it("рабочий и запасной вход Дениса сохраняют доступ хозяина независимо от сотрудников", async () => {
+    const lookup = vi.fn(async () => null);
+    for (const phone of ["+79614223383", "79614223383", "+79034021777"]) {
+      expect(await resolveLoginRole(phone, lookup)).toBe("owner");
+    }
+    expect(lookup).not.toHaveBeenCalled();
   });
   it("существующий вход хозяина не зависит от базы сотрудников", async () => {
     const lookup = vi.fn(async () => null);

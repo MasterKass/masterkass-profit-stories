@@ -32,12 +32,17 @@ export const DEMO_ACCOUNTS: { phone: string; role: Role }[] = [
   { phone: "+79000000006", role: "engineer" },
 ];
 
-/** Скрытый доступ владельца: ровно эти два номера. Нигде на экране не показываются. */
-export const OWNER_PHONES: string[] = ["+79034021777", "+79064525200"];
+/** Рабочий номер Дениса и личный номер для запасного входа в «Хозяин». */
+export const DENIS_WORK_PHONE = "+79614223383";
+export const DENIS_PERSONAL_PHONE = "+79034021777";
 
-/** Имена владельцев для шапки кабинета: те же два номера, что и OWNER_PHONES. */
+/** Скрытый доступ владельцев, включая запасной личный вход Дениса. */
+export const OWNER_PHONES: string[] = [DENIS_WORK_PHONE, DENIS_PERSONAL_PHONE, "+79064525200"];
+
+/** Имена владельцев для шапки кабинета: те же номера, что и OWNER_PHONES. */
 export const OWNER_NAMES: Record<string, string> = {
-  "+79034021777": "Денис Иващенко",
+  [DENIS_WORK_PHONE]: "Денис Иващенко",
+  [DENIS_PERSONAL_PHONE]: "Денис Иващенко",
   "+79064525200": "Анастасия Иващенко",
 };
 
@@ -50,7 +55,7 @@ export const PREVIEW_OWNER_PHONE = "+79064525200";
 /** Именные кнопки «Хозяин» в предпросмотре: демо-номер → настоящий номер владельца. */
 export const PREVIEW_OWNERS = [
   { demo: DEMO_OWNER_PHONE, phone: PREVIEW_OWNER_PHONE, name: "Анастасия" },
-  { demo: "+79000000008", phone: "+79034021777", name: "Денис" },
+  { demo: "+79000000008", phone: DENIS_WORK_PHONE, name: "Денис" },
 ] as const;
 
 /** Настоящий номер владельца для демо-кнопки или сам номер. */

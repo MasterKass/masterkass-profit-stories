@@ -53,7 +53,7 @@ describe("история работ клиента", () => {
       if (text.includes("UPDATE mk_tasks")) return Promise.resolve([{ id: 1048 }]);
       return Promise.resolve([]);
     });
-    expect(await setStage("1048", "service", "closed", "+79034021777", "Заменён ФН, проверен чек", "visit", true)).toBe(true);
+    expect(await setStage("1048", "service", "closed", "+79614223383", "Заменён ФН, проверен чек", "visit", true)).toBe(true);
     const works = await listClientWork("+79185550101");
     expect(works?.[0]?.id).toBe("1048");
     expect(works?.[0]?.result).toBe("Заменён ФН, проверен чек");
@@ -69,7 +69,7 @@ describe("ответственный и история передачи", () => 
     db.query.mockResolvedValue([{ id: 1048 }]);
     expect(await createOwnTask({ title: "Выезд" }, "+79064525200", true)).toBe("1048");
     const insert = db.query.mock.calls.find((c) => Array.from(c[0] as TemplateStringsArray).join("").includes("INSERT INTO mk_tasks"));
-    expect(insert?.[8]).toBe("+79034021777");
+    expect(insert?.[8]).toBe("+79614223383");
   });
   it("при создании другим мастером назначает ответственным его, а не Дениса", async () => {
     db.query.mockResolvedValue([{ id: 1049 }]);
@@ -79,7 +79,7 @@ describe("ответственный и история передачи", () => 
     expect(insert?.[9]).toBe("+79181234567");
   });
   it("передача на выезд записывается с мастером и автором, не меняя ответственного", async () => {
-    db.query.mockImplementation((parts?: TemplateStringsArray) => Promise.resolve(Array.from(parts ?? []).join("").includes("UPDATE mk_tasks") ? [{ id: 1048, assignee_phone: "+79034021777" }] : []));
+    db.query.mockImplementation((parts?: TemplateStringsArray) => Promise.resolve(Array.from(parts ?? []).join("").includes("UPDATE mk_tasks") ? [{ id: 1048, assignee_phone: "+79614223383" }] : []));
     expect(await setStage("1048", "service", "visit", "+79064525200", undefined, "new", false)).toBe(true);
     const event = db.query.mock.calls.find((c) => Array.from((c[0] ?? []) as TemplateStringsArray).join("").includes("INSERT INTO mk_task_events"));
     expect(event?.slice(1)).toContain("+79064525200");

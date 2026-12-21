@@ -44,9 +44,10 @@ describe("вход по SMS", () => {
     expect(DEMO_ACCOUNTS.map((a) => a.role)).toEqual(["director", "administrator", "accountant", "cashier", "partner", "engineer"]);
     expect(DEMO_ACCOUNTS.some((a) => a.role === "owner")).toBe(false);
   });
-  it("хозяин скрыт: открывается ровно двумя номерами", () => {
-    expect(OWNER_PHONES).toHaveLength(2);
+  it("хозяин скрыт: рабочий и запасной номера Дениса и номер Анастасии", () => {
+    expect(OWNER_PHONES).toEqual(["+79614223383", "+79034021777", "+79064525200"]);
     expect(roleForPhone("+79000000007")).toBe("owner");
+    expect(roleForPhone("+79614223383")).toBe("owner");
     expect(roleForPhone("+79034021777")).toBe("owner");
     expect(roleForPhone("+79064525200")).toBe("owner");
     expect(DEMO_OWNER_PHONE).toBe("+79000000007");

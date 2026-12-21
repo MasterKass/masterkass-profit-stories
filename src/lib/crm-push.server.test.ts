@@ -4,7 +4,7 @@ import { generateKeyPairSync, randomBytes, webcrypto } from "node:crypto";
 import { demoTasks } from "./task-board-demo";
 const mocks = vi.hoisted(() => ({ sql: vi.fn(), board: vi.fn(), role: vi.fn() }));
 vi.mock("./staff-db.server", () => ({ local: async () => Object.assign(mocks.sql, { json: (x: unknown) => x }), usesLocalDb: () => true }));
-vi.mock("./task-board.server", () => ({ listBoard: mocks.board, listMasters: async () => [{ phone: "+79034021777", name: "Денис Иващенко" }] }));
+vi.mock("./task-board.server", () => ({ listBoard: mocks.board, listMasters: async () => [{ phone: "+79614223383", name: "Денис Иващенко" }] }));
 vi.mock("./employees.server", () => ({ getLoginRole: mocks.role }));
 import { deliverTaskPush } from "./crm-push.server";
 const base = demoTasks()[0];
@@ -15,7 +15,7 @@ beforeEach(() => {
   vi.clearAllMocks(); ledger = new Map(); deleted = false;
   vi.stubGlobal("crypto", webcrypto);
   mocks.role.mockResolvedValue("engineer");
-  mocks.board.mockResolvedValue([{ ...base, id: "123", assigneePhone: "+79034021777", createdAt: new Date().toISOString(), nextAt: new Date(Date.now() - 1000).toISOString() }]);
+  mocks.board.mockResolvedValue([{ ...base, id: "123", pipeline: "service", stage: "assigned", status: "in_progress", assigneePhone: "+79614223383", createdAt: new Date().toISOString(), nextAt: new Date(Date.now() - 1000).toISOString() }]);
   const key = generateKeyPairSync("ec", { namedCurve: "prime256v1" }).privateKey.export({ format: "jwk" });
   const device = generateKeyPairSync("ec", { namedCurve: "prime256v1" }).publicKey.export({ format: "jwk" });
   if (!key.x || !key.y || !key.d || !device.x || !device.y) throw new Error("Key generation failed");
@@ -25,7 +25,7 @@ beforeEach(() => {
   mocks.sql.mockImplementation((strings: TemplateStringsArray | string[], ...values: unknown[]) => {
     if (!Array.isArray(strings) || typeof strings[0] !== "string") return [];
     const query = strings.join("?");
-    if (query.includes("SELECT * FROM mk_push_subscriptions")) return deleted ? [] : [{ endpoint: subscription.endpoint, phone: "+79034021777", subscription, created_at: new Date(Date.now() - 60_000).toISOString() }];
+    if (query.includes("SELECT * FROM mk_push_subscriptions")) return deleted ? [] : [{ endpoint: subscription.endpoint, phone: "+79614223383", subscription, created_at: new Date(Date.now() - 60_000).toISOString() }];
     if (query.includes("DISTINCT ON")) return [];
     if (query.includes("INSERT INTO mk_push_deliveries")) {
       const id = String(values[1]);
@@ -51,6 +51,11 @@ describe("доставка push без открытого кабинета", () 
     expect(deleted).toBe(true);
     await deliverTaskPush();
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+  it("не отправляет назначение пока заявка остаётся на обработке AI", async () => {
+    mocks.board.mockResolvedValue([{ ...base, id: "123", assigneePhone: "+79614223383", nextAt: new Date(Date.now() - 1000).toISOString() }]);
+    expect(await deliverTaskPush()).toEqual({ ok: true, sent: 0, failed: 0 });
+    expect(fetch).not.toHaveBeenCalled();
   });
   it("не отправляет уведомления сотруднику с закрытым доступом", async () => {
     mocks.role.mockResolvedValue(null);

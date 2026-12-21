@@ -16,7 +16,7 @@ describe("Сохранение обращения", () => {
     mocks.query.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ n: 0 }]).mockResolvedValueOnce([{ id: 7, company_id: 3, known: true }]).mockResolvedValueOnce([{ id: 42 }]).mockResolvedValue([]);
     expect(await saveSupport(form, { name: "ошибка.png", mime: "image/png", bytes: new Uint8Array([1,2]) })).toBe("42");
     const calls = mocks.query.mock.calls;
-    expect(calls[4]?.slice(1)).toContain("+79034021777");
+    expect(calls[4]?.slice(1)).toContain("+79614223383");
     expect(calls[4]?.slice(1)).toContain(form.problem);
     expect(calls[4]?.slice(1)).toContain(form.requestId);
     expect(Array.from(calls[4]?.[0] as TemplateStringsArray).join("")).toContain("consent_at");
@@ -49,7 +49,7 @@ describe("Сохранение обращения", () => {
   it("черновик использует постоянное хранилище, а не фиктивный успех", async () => {
     mocks.local = false; mocks.rpc.mockResolvedValue({ data: 42, error: null });
     expect(await saveSupport(form)).toBe("42");
-    expect(mocks.rpc).toHaveBeenCalledWith("mk_submit_support_category", expect.objectContaining({ p_request: form.requestId, p_problem: form.problem, p_assignee: "+79034021777" }));
+    expect(mocks.rpc).toHaveBeenCalledWith("mk_submit_support_category", expect.objectContaining({ p_request: form.requestId, p_problem: form.problem, p_assignee: "+79614223383" }));
     mocks.rpc.mockResolvedValue({ data: null, error: { message: "offline" } });
     await expect(saveSupport(form)).rejects.toThrow("offline");
   });
@@ -78,7 +78,7 @@ it("по ссылке партнёра задачу получает масте�
   const referral = { phone: "+79005557788", name: "Елена Иванова", kind: "partner" as const };
   await saveSupport({ ...form, name: "", category: "connect" }, undefined, referral);
   const task = mocks.query.mock.calls[4]?.slice(1);
-  expect(task).toContain("+79034021777");
+  expect(task).toContain("+79614223383");
   expect(task).not.toContain(referral.phone);
   expect(String(mocks.query.mock.calls[5]?.[2])).toContain("По персональной ссылке партнёра: Елена Иванова.");
   expect(mocks.client).toHaveBeenCalledWith({ phone: form.phone, name: "", source: JSON.stringify({ kind: "site", referral }) });

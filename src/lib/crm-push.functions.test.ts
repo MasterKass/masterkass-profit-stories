@@ -10,7 +10,7 @@ vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
 } }));
 vi.mock("@tanstack/react-start/server", () => ({ setResponseHeader: vi.fn() }));
 vi.mock("./session.server", () => ({ readSession: mocks.read }));
-vi.mock("./task-board.server", () => ({ listMasters: async () => [{ phone: "+79034021777", name: "Денис Иващенко" }] }));
+vi.mock("./task-board.server", () => ({ listMasters: async () => [{ phone: "+79614223383", name: "Денис Иващенко" }] }));
 vi.mock("./staff-db.server", () => ({ usesLocalDb: () => true }));
 vi.mock("./crm-push.server", () => ({ savePush: mocks.save, removePush: mocks.remove, hasPush: mocks.has, pushConfig: mocks.config }));
 import { subscribeCrmPush, unsubscribeCrmPush, getCrmPushState } from "./crm-push.functions";
@@ -23,9 +23,9 @@ describe("подписка телефона мастера", () => {
     expect(mocks.save).not.toHaveBeenCalled();
   });
   it("подписывает телефон Дениса по сессии, без номера из браузера", async () => {
-    mocks.read.mockResolvedValue({ role: "owner", phone: "+79034021777" });
+    mocks.read.mockResolvedValue({ role: "owner", phone: "+79614223383" });
     expect((await subscribeCrmPush({ data: subscription })).ok).toBe(true);
-    expect(mocks.save).toHaveBeenCalledWith("+79034021777", subscription);
+    expect(mocks.save).toHaveBeenCalledWith("+79614223383", subscription);
   });
   it("Анастасия не подписывается как мастер", async () => {
     mocks.read.mockResolvedValue({ role: "owner", phone: "+79064525200" });
@@ -33,10 +33,10 @@ describe("подписка телефона мастера", () => {
     expect(mocks.save).not.toHaveBeenCalled();
   });
   it("отключает и проверяет только подписку текущего номера", async () => {
-    mocks.read.mockResolvedValue({ role: "engineer", phone: "+79034021777" });
+    mocks.read.mockResolvedValue({ role: "engineer", phone: "+79614223383" });
     await unsubscribeCrmPush({ data: { endpoint: subscription.endpoint } });
-    expect(mocks.remove).toHaveBeenCalledWith("+79034021777", subscription.endpoint);
+    expect(mocks.remove).toHaveBeenCalledWith("+79614223383", subscription.endpoint);
     expect((await getCrmPushState({ data: { endpoint: subscription.endpoint } })).active).toBe(true);
-    expect(mocks.has).toHaveBeenCalledWith("+79034021777", subscription.endpoint);
+    expect(mocks.has).toHaveBeenCalledWith("+79614223383", subscription.endpoint);
   });
 });

@@ -5,8 +5,13 @@ import { activeTasks, canMove, completedTasks, doneThisMonth, initialTaskMaster,
 describe("первичная обработка и передача мастеру", () => {
   const initial = { pipeline: "service" as const, stage: "new", status: "new", assigneePhone: "+79034021777" };
   it("новая заявка закрепляется за Денисом без передачи в ручную работу", () => {
-    expect(initialTaskMaster()).toBe("+79034021777");
+    expect(initialTaskMaster()).toBe("+79614223383");
     expect(taskNeedsMaster(initial)).toBe(false);
+  });
+  it("старое назначение Дениса переводится на рабочий номер, но не создаёт второго мастера", () => {
+    expect(initialTaskMaster("+79034021777")).toBe("+79614223383");
+    expect(initialTaskMaster("79034021777")).toBe("+79614223383");
+    expect(mergeMasters([{ phone: "79034021777", name: "Денис" }])).toEqual([{ phone: "+79614223383", name: "Денис Иващенко" }]);
   });
   it("сохраняет выбранного ответственного вместо замены на мастера по умолчанию", () => {
     expect(initialTaskMaster("+79181234567")).toBe("+79181234567");
@@ -113,7 +118,12 @@ describe("ответственный мастер и история", () => {
     const m = mergeMasters([{ phone: "79181234567", name: "Иван" }]);
     expect(m.map((x) => x.name)).toEqual(["Денис Иващенко", "Иван"]);
     expect(m.some((x) => x.phone === "+79064525200")).toBe(false);
+    expect(m.find((x) => x.name === "Денис Иващенко")?.phone).toBe("+79614223383");
+    expect(m.some((x) => x.phone === "+79034021777")).toBe(false);
     expect(masterName(m, "+79181234567")).toBe("Иван");
+  });
+  it("история старых заявок не раскрывает личный телефон Дениса клиенту", () => {
+    expect(masterName(mergeMasters([]), "79034021777")).toBe("Денис Иващенко");
   });
   it("перенос этапа записывается как «откуда → куда»", () => {
     expect(stageMoveText("service", "new", "visit")).toMatch(/^Этап: .+ → .+$/);
