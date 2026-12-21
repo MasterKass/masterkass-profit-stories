@@ -204,6 +204,16 @@ export const nextActionSchema = z.object({
   action: z.string().trim().min(2).max(300),
   at: z.string().datetime({ offset: true }),
 });
+/** Одна запись мастера по заявке: с датой это запланированное действие, без даты — отметка о сделанном. */
+export function taskEntry(text: string, at: string): { kind: "plan"; action: string; at: string } | { kind: "note"; note: string } | { kind: "error"; error: string } {
+  const value = text.trim();
+  if (value.length < 2) return { kind: "error", error: "Напишите, что сделано или что запланировано." };
+  if (!at) return { kind: "note", note: value };
+  const when = new Date(at);
+  if (Number.isNaN(when.getTime())) return { kind: "error", error: "Проверьте дату и время." };
+  if (value.length > 300) return { kind: "error", error: "Для запланированного действия нужен короткий текст: до 300 символов." };
+  return { kind: "plan", action: value, at: when.toISOString() };
+}
 export const stageMoveSchema = z.object({ id: z.string().regex(/^\d+$/), stage: z.string().max(40), note: z.string().trim().max(2000).optional() });
 
 /** Официальные мастера, которых можно назначить ответственными, кроме зарегистрированных мастеров. Анастасия — не мастер, она только смотрит и ставит задачи. */

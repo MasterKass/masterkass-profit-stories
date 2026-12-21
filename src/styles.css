@@ -1340,6 +1340,15 @@ a.mk-tariff-cta { text-decoration: none; }
 .mk-crm-next { display: flex; align-items: center; gap: .3rem; margin-top: .3rem; font-size: .72rem; }
 .mk-crm-next[data-state="missing"], .mk-crm-next[data-state="overdue"] { color: var(--mk-warn-ink); font-weight: 600; }
 .mk-crm-plan { margin-top: .9rem; border-radius: .8rem; padding: .7rem; background: color-mix(in oklab, oklch(0.55 0.2 265) 8%, transparent); }
+.mk-crm-planned { display: flex; align-items: flex-start; gap: .4rem; margin-bottom: .6rem; font-size: .88rem; font-weight: 600; overflow-wrap: anywhere; }
+.mk-crm-planned svg { flex-shrink: 0; margin-top: .2rem; }
+.mk-crm-planrow { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: .6rem; margin-top: .5rem; }
+.mk-crm-planrow input { width: 100%; min-width: 0; }
+.mk-crm-callbtn { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; margin-bottom: .7rem; padding: .5rem 1rem; border-radius: .8rem; background: oklch(0.48 0.14 155); color: oklch(0.99 0 0); font-size: 1rem; font-weight: 700; text-align: center; }
+.mk-crm-steps { display: flex; gap: .4rem; overflow-x: auto; margin-top: .9rem; padding-bottom: .3rem; }
+.mk-crm-step { flex-shrink: 0; border: 1px solid color-mix(in oklab, currentColor 22%, transparent); border-radius: 999px; padding: .5rem .85rem; font-size: .78rem; white-space: nowrap; }
+.mk-crm-step[data-state="past"] { opacity: .6; }
+.mk-crm-step[data-state="current"] { background: oklch(0.55 0.2 265); border-color: transparent; color: oklch(0.99 0 0); font-weight: 600; }
 .mk-crm-listhead { display: none; }
 .mk-crm-tasklist { display: grid; gap: .5rem; margin: .75rem 0 0; padding: 0; list-style: none; max-height: 34.5rem; overflow-y: auto; overscroll-behavior: contain; }
 .mk-crm-taskrow { display: grid; grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "main amount" "stage stage" "next next"; gap: .5rem .75rem; width: 100%; padding: .75rem; text-align: left; border: 1px solid color-mix(in oklab, currentColor 12%, transparent); border-left: 4px solid oklch(0.6 0.15 155); border-radius: .8rem; background: oklch(1 0 0 / .9); }

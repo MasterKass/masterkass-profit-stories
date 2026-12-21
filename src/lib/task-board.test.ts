@@ -146,3 +146,18 @@ describe("цвет полоски задачи", () => {
     expect(taskTone({ pipeline: "service", stage: "assigned", status: "done" })).toBe("done");
   });
 });
+
+describe("запись мастера по заявке", () => {
+  it("без даты становится отметкой о сделанном", async () => {
+    const { taskEntry } = await import("./task-board");
+    expect(taskEntry("  Позвонил, клиент ждёт выезда ", "")).toEqual({ kind: "note", note: "Позвонил, клиент ждёт выезда" });
+  });
+  it("с датой становится запланированным действием", async () => {
+    const { taskEntry } = await import("./task-board");
+    expect(taskEntry("Выезд на замену ФН", "2026-12-23T11:00:00+03:00")).toEqual({ kind: "plan", action: "Выезд на замену ФН", at: "2026-12-23T08:00:00.000Z" });
+  });
+  it("без текста не сохраняется даже с датой", async () => {
+    const { taskEntry } = await import("./task-board");
+    expect(taskEntry(" ", "2026-12-23T11:00").kind).toBe("error");
+  });
+});
