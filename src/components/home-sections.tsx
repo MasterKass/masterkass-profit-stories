@@ -6,7 +6,7 @@ import { askSiteAi } from "@/lib/site-ai.functions";
 import { SITE_AI_MAX_TEXT } from "@/lib/site-ai";
 import { answerBlocks } from "@/lib/site-ai-kb";
 import { shrinkPhoto } from "@/lib/site-ai-photo";
-import { ArrowUpRight, ChevronDown, Plus, ShieldCheck, MessageCircleMore, Keyboard, Mic, ArrowUp, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Plus, ShieldCheck, MessageCircleMore, Keyboard, Mic, ArrowUp, X, Pause, Play } from "lucide-react";
 import cafe from "@/assets/team-cafe.jpg";
 import florist from "@/assets/team-florist.jpg";
 import bakery from "@/assets/team-bakery.jpg";
@@ -14,7 +14,6 @@ import boutique from "@/assets/team-boutique.jpg";
 import salon from "@/assets/team-salon.jpg";
 import { BrandMark } from "@/components/brand-mark";
 import { pulseFooterRoute } from "@/lib/pulse";
-import { ASK_DEMO, ASK_QUICK } from "@/lib/ask-ai";
 import { AMORTIZATION_FUND, FIRST_MONTH_NOTE, SERVICE_TARIFFS, unitsLabel } from "@/lib/tariffs";
 
 export function CashHelp() {
@@ -447,8 +446,8 @@ export function ServiceFaq() {
   );
 }
 
-/* 11. Диалог с AI-помощником: ответы выбирает src/lib/ask-ai.ts */
-const PROMPTS = Object.keys(ASK_DEMO);
+/* 11. Диалог с AI-помощником */
+const PROMPTS = ["Не работает касса Эвотор 7.2", "Не печатается чек на кассе Эвотор 5", "Как закрыть смену?"];
 type AskMsg = { from: "me" | "ai"; text: string; photo?: string; photoText?: string };
 const PHOTO_ONLY = "Отправляю фото экрана кассы или чека.";
 
@@ -500,11 +499,12 @@ export function AskAi({ title = "Задайте вопрос нашему ИИ �
   const askServer = useServerFn(askSiteAi);
   const reply = useMutation({ mutationFn: askServer, retry: false });
   const [voice, setVoice] = useState(false);
+  const [promptsPaused, setPromptsPaused] = useState(false);
   const [photo, setPhoto] = useState<{ name: string; url: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const promptLines = useMemo(() => (prompt ? [prompt] : PROMPTS), [prompt]);
-  const typed = useTypewriter(promptLines, !text && !voice);
+  const typed = useTypewriter(promptLines, !text && !voice && !promptsPaused);
   // Прокручиваем только ленту диалога, чтобы страница не прыгала.
   useEffect(() => { const el = log.current; if (el) el.scrollTop = el.scrollHeight; }, [msgs]);
   const ask = async (question: string) => {
@@ -549,15 +549,8 @@ export function AskAi({ title = "Задайте вопрос нашему ИИ �
           <p className="mx-auto mt-4 max-w-2xl text-left text-sm text-[var(--mk-muted)]">Нужен специалист? <Link to="/support" className="font-semibold text-[var(--mk-fg)] underline underline-offset-4">Перейти в поддержку</Link></p>
         </>
       )}
-      {!prompt && (
-        <div className="mx-auto mt-8 flex max-w-2xl flex-wrap justify-center gap-2" aria-label="Частые вопросы">
-          {ASK_QUICK.map((p) => (
-            <button key={p} type="button" disabled={reply.isPending} onClick={() => void ask(p)} className="min-h-11 rounded-full border border-[var(--mk-border)] bg-[var(--mk-surface)] px-4 py-2 text-sm transition hover:bg-[var(--mk-bubble)]">{p}</button>
-          ))}
-        </div>
-      )}
       <form
-        className={`mx-auto ${prompt ? "mt-8" : "mt-4"} max-w-2xl rounded-2xl border border-[var(--mk-border)] bg-[var(--mk-surface)] px-5 pb-3 pt-4 text-left shadow-lg`}
+        className="mx-auto mt-8 max-w-2xl rounded-2xl border border-[var(--mk-border)] bg-[var(--mk-surface)] px-5 pb-3 pt-4 text-left shadow-lg"
         onSubmit={(e) => {
           e.preventDefault();
           const v = text.trim();
@@ -597,6 +590,7 @@ export function AskAi({ title = "Задайте вопрос нашему ИИ �
         <div className="mt-3 flex items-center justify-between">
           <button type="button" onClick={() => fileRef.current?.click()} aria-label="Прикрепить фото экрана кассы или чека" disabled={reply.isPending} className="mk-icon-btn mk-icon-plain"><Plus className="h-5 w-5" /></button>
           <div className="flex items-center gap-1">
+            {!text && !voice && <button type="button" onClick={() => setPromptsPaused((paused) => !paused)} aria-label={promptsPaused ? "Продолжить подсказки" : "Приостановить подсказки"} className="mk-icon-btn mk-icon-plain opacity-60">{promptsPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</button>}
             <button type="button" onClick={() => setVoice(false)} aria-label="Ввести текстом" className={`mk-icon-btn mk-icon-plain ${voice ? "opacity-50" : ""}`}><Keyboard className="h-5 w-5" /></button>
             <button type="button" onClick={() => setVoice(true)} aria-label="Задать вопрос голосом" className={`mk-icon-btn mk-icon-plain ${voice ? "" : "opacity-60"}`}><Mic className="h-5 w-5" /></button>
             <button type="submit" disabled={reply.isPending || (!text.trim() && !photo)} aria-label="Отправить вопрос" className="ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--mk-fg)] text-[var(--mk-bg)] transition hover:opacity-85 disabled:opacity-40"><ArrowUp className="h-5 w-5" /></button>
@@ -604,7 +598,6 @@ export function AskAi({ title = "Задайте вопрос нашему ИИ �
         </div>
       </form>
       {error && <p role="alert" className="mx-auto mt-3 max-w-2xl text-left text-sm">{error} <Link to="/support" className="underline">Перейти в поддержку</Link></p>}
-      <p className="mx-auto mt-3 max-w-2xl text-left text-xs text-[var(--mk-muted)]">Ответы формирует нейросеть через Lovable AI. Не отправляйте имена, телефоны, адреса, пароли и другие личные данные. Можно приложить фото экрана кассы или чека: нейросеть читает с него только текст, на сайте фото не сохраняется. Переписка сохраняется лишь пока открыта эта страница.</p>
     </section>
   );
 }
