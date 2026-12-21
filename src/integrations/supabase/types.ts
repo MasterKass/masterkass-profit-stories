@@ -393,6 +393,46 @@ export type Database = {
         }
         Relationships: []
       }
+      mk_kb_chunks: {
+        Row: {
+          body: string
+          id: string
+          official: boolean
+          part: number
+          search: unknown
+          section: string
+          source_url: string
+          title: string
+          title_search: unknown
+          topic: number
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          id: string
+          official: boolean
+          part: number
+          search?: never
+          section?: string
+          source_url: string
+          title: string
+          title_search?: never
+          topic: number
+        }
+        Update: {
+          body?: string
+          id?: string
+          official?: boolean
+          part?: number
+          search?: never
+          section?: string
+          source_url?: string
+          title?: string
+          title_search?: never
+          topic?: number
+        }
+        Relationships: []
+      }
       mk_points: {
         Row: {
           address: string | null
@@ -736,6 +776,18 @@ export type Database = {
           p_store_id: string
         }
         Returns: number
+      }
+      mk_kb_search: {
+        Args: { n?: number; q: string }
+        Returns: {
+          body: string
+          id: string
+          official: boolean
+          part: number
+          source_url: string
+          title: string
+          topic: number
+        }[]
       }
       mk_redeem_bonus: {
         Args: {

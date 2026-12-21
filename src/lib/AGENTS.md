@@ -34,3 +34,6 @@
 - The owner opens the client cabinet through canOpenClientCabinet, reading and submitting only for the session phone like any client, so owners can see the service as a customer without a second account; engineers and partners stay excluded. The director example (DemoCabinet) opens only by an explicit preview-only button, never as a default view.
 
 - Blog topics (blog-topics*.ts, mk_blog_topics) hold only the topic, the author's raw story and a status, owner-session-checked; article text stays in content/blog, and topicBrief is the copy-paste bridge to Lovable, because Lovable cannot read the Selectel store.
+
+- Assistant knowledge base: article text is authored only in content/kb/*.md and stored as parts in mk_kb_chunks; scripts/sync-kb.mjs (postbuild) owns the Selectel copy, Cloud rows are loaded with psql (docs/kb-assistant.md), and both are read only through mk_kb_search, because the collection is too large for code. site-ai-kb.ts gives the model short image labels and resolves them back, so only pictures from found fragments or earlier answers reach the visitor.
+- A visitor's photo is read to text by the provider that runs the conversation (Yandex Vision OCR on Selectel, Gateway in preview), never stored and never sent across providers; later turns carry only that text.

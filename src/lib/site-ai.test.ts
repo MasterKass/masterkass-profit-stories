@@ -17,4 +17,15 @@ describe("Текстовый диалог с ИИ", () => {
     const input = siteAiInput.parse({ messages: [{ role: "user", content: "Эвотор 7.2, +7 (900) 123-45-67, test@example.com" }] });
     expect(siteAiMessages(input)[0]?.content).toBe("Эвотор 7.2, [телефон скрыт], [почта скрыта]");
   });
+  it("принимает к вопросу только фото JPEG или PNG и только от клиента", () => {
+    const messages = [{ role: "user" as const, content: "Вот экран" }];
+    expect(siteAiInput.safeParse({ messages, photo: "data:image/jpeg;base64,AAAA" }).success).toBe(true);
+    expect(siteAiInput.safeParse({ messages, photo: "data:application/pdf;base64,AAAA" }).success).toBe(false);
+    expect(siteAiInput.safeParse({ messages, photo: "https://example.com/a.jpg" }).success).toBe(false);
+    expect(siteAiInput.safeParse({ messages: [{ role: "assistant", content: "Ответ", photoText: "x" }, ...messages] }).success).toBe(false);
+  });
+  it("помнит текст с прошлого фото и скрывает в нём телефон", () => {
+    const input = siteAiInput.parse({ messages: [{ role: "user", content: "Фото чека", photoText: "ОШИБКА 3924 тел. +7 (900) 123-45-67" }, { role: "assistant", content: "Какая модель?" }, { role: "user", content: "Эвотор 7.3" }] });
+    expect(siteAiMessages(input)[0]?.content).toBe("Фото чека\n[Клиент приложил фото. Текст на фото: «ОШИБКА 3924 тел. [телефон скрыт]»]");
+  });
 });

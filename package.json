@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
-    "postbuild": "node scripts/sync-blog.mjs",
+    "postbuild": "node scripts/sync-blog.mjs && node scripts/sync-kb.mjs",
     "blog:sync": "node scripts/sync-blog.mjs",
+    "kb:sync": "node scripts/sync-kb.mjs",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",

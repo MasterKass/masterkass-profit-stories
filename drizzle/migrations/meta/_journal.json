@@ -183,6 +183,27 @@
       "when": 1797759447252,
       "tag": "0025_blog_topics",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797819814516,
+      "tag": "0026_create_kb_chunks",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797819885471,
+      "tag": "0027_kb_search_skip_common_words",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797820328795,
+      "tag": "0028_kb_search_keep_visitor_words",
+      "breakpoints": true
     }
   ]
 }

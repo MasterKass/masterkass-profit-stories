@@ -4,7 +4,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
 import { askSiteAi } from "@/lib/site-ai.functions";
 import { SITE_AI_MAX_TEXT } from "@/lib/site-ai";
-import { ArrowUpRight, ChevronDown, Plus, ShieldCheck, MessageCircleMore, Keyboard, Mic, ArrowUp, X, Paperclip } from "lucide-react";
+import { answerBlocks } from "@/lib/site-ai-kb";
+import { shrinkPhoto } from "@/lib/site-ai-photo";
+import { ArrowUpRight, ChevronDown, Plus, ShieldCheck, MessageCircleMore, Keyboard, Mic, ArrowUp, X } from "lucide-react";
 import cafe from "@/assets/team-cafe.jpg";
 import florist from "@/assets/team-florist.jpg";
 import bakery from "@/assets/team-bakery.jpg";
@@ -447,7 +449,21 @@ export function ServiceFaq() {
 
 /* 11. Диалог с AI-помощником: ответы выбирает src/lib/ask-ai.ts */
 const PROMPTS = Object.keys(ASK_DEMO);
-type AskMsg = { from: "me" | "ai"; text: string; files?: string[] };
+type AskMsg = { from: "me" | "ai"; text: string; photo?: string; photoText?: string };
+const PHOTO_ONLY = "Отправляю фото экрана кассы или чека.";
+
+/** Ответ помощника: шаги текстом и картинки из базы знаний сразу под своим шагом. */
+function AiAnswer({ text }: { text: string }) {
+  return (
+    <>
+      {answerBlocks(text).map((b, i) => b.kind === "image" ? (
+        <img key={i} src={b.url} alt={b.alt} loading="lazy" referrerPolicy="no-referrer" className="my-2 block max-h-96 w-auto max-w-full rounded-xl border border-[var(--mk-border)] bg-white" />
+      ) : (
+        <p key={i} className="whitespace-pre-line">{b.text.split(/\*\*(.+?)\*\*/g).map((part, j) => j % 2 ? <strong key={j}>{part}</strong> : part)}</p>
+      ))}
+    </>
+  );
+}
 
 function useTypewriter(lines: string[], active: boolean) {
   const [txt, setTxt] = useState("");
@@ -484,7 +500,7 @@ export function AskAi({ title = "Задайте вопрос нашему ИИ �
   const askServer = useServerFn(askSiteAi);
   const reply = useMutation({ mutationFn: askServer, retry: false });
   const [voice, setVoice] = useState(false);
-  const [files, setFiles] = useState<File[]>([]);
+  const [photo, setPhoto] = useState<{ name: string; url: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const promptLines = useMemo(() => (prompt ? [prompt] : PROMPTS), [prompt]);
@@ -493,19 +509,27 @@ export function AskAi({ title = "Задайте вопрос нашему ИИ �
   useEffect(() => { const el = log.current; if (el) el.scrollTop = el.scrollHeight; }, [msgs]);
   const ask = async (question: string) => {
     if (sending.current) return;
-    if (files.length) { setError("Сейчас помощник читает только текст. Уберите вложения; файлы можно отправить через поддержку."); return; }
     if (msgs.length >= 20) { setError("Для нового вопроса начните новый разговор."); return; }
     sending.current = true;
     setError("");
     const previous = msgs;
-    setMsgs([...previous, { from: "me", text: question }]);
+    const sent = photo;
+    setMsgs([...previous, { from: "me", text: question, ...(sent ? { photo: sent.url } : {}) }]);
     setText("");
+    setPhoto(null);
+    // При ошибке вопрос и фото возвращаются в поле, чтобы их не пришлось набирать и выбирать заново.
+    const restore = (message: string) => { setMsgs(previous); setText(question === PHOTO_ONLY ? "" : question); setPhoto(sent); setError(message); };
     try {
-      const result = await reply.mutateAsync({ data: { messages: [...previous.map((m) => ({ role: m.from === "me" ? "user" as const : "assistant" as const, content: m.text })), { role: "user", content: question }] } });
-      if (result.ok) setMsgs((cur) => [...cur, { from: "ai", text: result.text }]);
-      else { setMsgs(previous); setText(question); setError(result.error); }
+      const history = previous.map((m) => m.from === "me"
+        ? { role: "user" as const, content: m.text, ...(m.photoText !== undefined ? { photoText: m.photoText } : {}) }
+        : { role: "assistant" as const, content: m.text });
+      const result = await reply.mutateAsync({ data: { messages: [...history, { role: "user", content: question }], ...(sent ? { photo: sent.url } : {}) } });
+      if (result.ok) {
+        const seen = result.photoText;
+        setMsgs((cur) => [...cur.map((m, i) => (i === previous.length && seen !== undefined ? { ...m, photoText: seen } : m)), { from: "ai", text: result.text }]);
+      } else restore(result.error);
     } catch {
-      setMsgs(previous); setText(question); setError("Не удалось отправить вопрос. Текст сохранён — попробуйте позже или перейдите в поддержку.");
+      restore("Не удалось отправить вопрос. Текст сохранён — попробуйте позже или перейдите в поддержку.");
     } finally { sending.current = false; }
   };
   return (
@@ -515,9 +539,9 @@ export function AskAi({ title = "Задайте вопрос нашему ИИ �
         <>
           <div ref={log} aria-live="polite" aria-label="Диалог с ИИ-помощником" className="mx-auto mt-10 flex max-h-[60vh] max-w-2xl flex-col gap-3 overflow-y-auto text-left text-sm">
             {msgs.map((m, i) => m.from === "me" ? (
-              <div key={i} className="ml-auto w-fit max-w-[85%] whitespace-pre-line rounded-2xl bg-[var(--mk-fg)] p-3 text-[var(--mk-bg)]">{m.text}{m.files && <span className="mt-2 block text-xs opacity-80">📎 {m.files.join(", ")}</span>}</div>
+              <div key={i} className="ml-auto w-fit max-w-[85%] whitespace-pre-line rounded-2xl bg-[var(--mk-fg)] p-3 text-[var(--mk-bg)]">{m.photo && <img src={m.photo} alt="Ваше фото" className="mb-2 block max-h-48 w-auto max-w-full rounded-xl" />}{m.text}</div>
             ) : (
-              <div key={i} className="w-fit max-w-[85%] whitespace-pre-line rounded-2xl bg-[var(--mk-bubble)] p-3 leading-relaxed">{m.text}</div>
+              <div key={i} className="w-fit max-w-[85%] space-y-2 rounded-2xl bg-[var(--mk-bubble)] p-3 leading-relaxed"><AiAnswer text={m.text} /></div>
             ))}
             {reply.isPending && <p role="status" className="animate-pulse text-[var(--mk-muted)]">ИИ отвечает…</p>}
           </div>
@@ -537,8 +561,8 @@ export function AskAi({ title = "Задайте вопрос нашему ИИ �
         onSubmit={(e) => {
           e.preventDefault();
           const v = text.trim();
-          if (!v) return;
-          void ask(v);
+          if (!v && !photo) return;
+          void ask(v || PHOTO_ONLY);
         }}
       >
         <div className="relative min-h-12">
@@ -556,29 +580,31 @@ export function AskAi({ title = "Задайте вопрос нашему ИИ �
             </>
           )}
         </div>
-        {files.length > 0 && (
-          <ul className="mt-2 flex flex-wrap gap-2" aria-label="Прикреплённые файлы">
-            {files.map((f, i) => (
-              <li key={`${f.name}-${i}`} className="flex min-w-0 max-w-full items-center gap-1 rounded-full bg-[var(--mk-bubble)] py-1 pl-3 pr-1 text-xs">
-                <Paperclip className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="min-w-0 truncate">{f.name}</span>
-                <button type="button" aria-label={`Убрать файл ${f.name}`} onClick={() => setFiles((cur) => cur.filter((_, j) => j !== i))} className="shrink-0 rounded-full p-1 hover:bg-black/10"><X className="h-3.5 w-3.5" /></button>
-              </li>
-            ))}
-          </ul>
+        {photo && (
+          <div className="mt-2 flex min-w-0 max-w-full items-center gap-2 rounded-2xl bg-[var(--mk-bubble)] p-1.5 pr-1 text-xs">
+            <img src={photo.url} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" />
+            <span className="min-w-0 flex-1 truncate">{photo.name}</span>
+            <button type="button" aria-label="Убрать фото" onClick={() => setPhoto(null)} className="shrink-0 rounded-full p-2 hover:bg-black/10"><X className="h-3.5 w-3.5" /></button>
+          </div>
         )}
-        <input ref={fileRef} type="file" multiple hidden accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv" onChange={(e) => { const list = Array.from(e.target.files ?? []); if (list.length) setFiles((cur) => [...cur, ...list].slice(0, 5)); e.target.value = ""; }} />
+        <input ref={fileRef} type="file" hidden accept="image/*" onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (!file) return;
+          setError("");
+          shrinkPhoto(file).then((url) => setPhoto({ name: file.name, url })).catch(() => setError("Не получилось открыть это фото. Попробуйте другой снимок или опишите словами, что написано на экране."));
+        }} />
         <div className="mt-3 flex items-center justify-between">
-          <button type="button" onClick={() => fileRef.current?.click()} aria-label="Прикрепить файл" className="mk-icon-btn mk-icon-plain"><Plus className="h-5 w-5" /></button>
+          <button type="button" onClick={() => fileRef.current?.click()} aria-label="Прикрепить фото экрана кассы или чека" disabled={reply.isPending} className="mk-icon-btn mk-icon-plain"><Plus className="h-5 w-5" /></button>
           <div className="flex items-center gap-1">
             <button type="button" onClick={() => setVoice(false)} aria-label="Ввести текстом" className={`mk-icon-btn mk-icon-plain ${voice ? "opacity-50" : ""}`}><Keyboard className="h-5 w-5" /></button>
             <button type="button" onClick={() => setVoice(true)} aria-label="Задать вопрос голосом" className={`mk-icon-btn mk-icon-plain ${voice ? "" : "opacity-60"}`}><Mic className="h-5 w-5" /></button>
-            <button type="submit" disabled={reply.isPending || !text.trim()} aria-label="Отправить вопрос" className="ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--mk-fg)] text-[var(--mk-bg)] transition hover:opacity-85 disabled:opacity-40"><ArrowUp className="h-5 w-5" /></button>
+            <button type="submit" disabled={reply.isPending || (!text.trim() && !photo)} aria-label="Отправить вопрос" className="ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--mk-fg)] text-[var(--mk-bg)] transition hover:opacity-85 disabled:opacity-40"><ArrowUp className="h-5 w-5" /></button>
           </div>
         </div>
       </form>
       {error && <p role="alert" className="mx-auto mt-3 max-w-2xl text-left text-sm">{error} <Link to="/support" className="underline">Перейти в поддержку</Link></p>}
-      <p className="mx-auto mt-3 max-w-2xl text-left text-xs text-[var(--mk-muted)]">Ответы формирует нейросеть через Lovable AI. Не отправляйте имена, телефоны, адреса, пароли и другие личные данные. Сейчас доступен только текст; переписка сохраняется лишь пока открыта эта страница.</p>
+      <p className="mx-auto mt-3 max-w-2xl text-left text-xs text-[var(--mk-muted)]">Ответы формирует нейросеть через Lovable AI. Не отправляйте имена, телефоны, адреса, пароли и другие личные данные. Можно приложить фото экрана кассы или чека: нейросеть читает с него только текст, на сайте фото не сохраняется. Переписка сохраняется лишь пока открыта эта страница.</p>
     </section>
   );
 }

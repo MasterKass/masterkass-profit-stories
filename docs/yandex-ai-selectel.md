@@ -44,3 +44,5 @@ cd /var/www/masterkass; bun --env-file=.env -e 'if (!process.env.YANDEX_API_KEY 
 
 - [Официальный контракт генерации](https://github.com/yandex-cloud/cloudapi/blob/master/yandex/cloud/ai/foundation_models/v1/text_generation/text_generation_service.proto)
 - [Сообщения, параметры и статусы](https://github.com/yandex-cloud/cloudapi/blob/master/yandex/cloud/ai/foundation_models/v1/text_common.proto)
+
+Чат на сайте читает фото экрана кассы и чека через Яндекс Vision OCR тем же ключом; какие права для этого нужны, описано в `docs/kb-assistant.md`.
