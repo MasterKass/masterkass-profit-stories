@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowUpRight, Rss } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { BackHome } from "@/components/back-home";
 import { SiteFooter } from "@/components/home-sections";
 import { BlogCard, BlogEmpty } from "@/components/blog-cards";
+import { BlogRss } from "@/components/blog-rss";
 import { blogPageOptions } from "@/lib/blog.query";
 import { SITE_URL } from "@/lib/company";
 
@@ -32,7 +33,7 @@ function BlogPage() {
   const { data } = useSuspenseQuery(blogPageOptions(page));
   return <div className="mk-page min-h-screen"><BackHome brand />
     <main className="mk-blog-main"><nav className="mk-blog-breadcrumbs" aria-label="Навигация"><Link to="/">Главная</Link><span>/</span><span>Блог</span></nav>
-      <header className="mk-blog-heading"><div><p className="mk-home-kicker">Знания, которые помогают работать</p><h1>Инженерный<br /><em>блог.</em></h1></div><div className="mk-blog-heading-aside"><p>Что происходит с кассой, почему это важно и что делать дальше. Объясняем по делу.</p><a href="/feed.xml" className="mk-home-text-link"><Rss size={16} aria-hidden="true" /> RSS опубликованных статей</a></div></header>
+      <header className="mk-blog-heading"><div><p className="mk-home-kicker">Знания, которые помогают работать</p><h1>Инженерный<br /><em>блог.</em></h1></div><div className="mk-blog-heading-aside"><p>Что происходит с кассой, почему это важно и что делать дальше. Объясняем по делу.</p><BlogRss /></div></header>
       <div className="mk-blog-topics"><span>Кассы и сервис</span><span>ОФД</span><span>54-ФЗ</span><span>Маркировка</span></div>
       <div className="mk-blog-list-label"><h2>Инженерные разборы</h2><span>Безопасные шаги · проверенные источники</span></div>
       {data.posts.length ? <div className="mk-blog-list">{data.posts.map(p => <BlogCard key={p.slug} post={p} />)}</div> : <BlogEmpty />}
