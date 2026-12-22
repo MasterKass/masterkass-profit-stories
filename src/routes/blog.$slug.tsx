@@ -42,7 +42,7 @@ function BlogArticle() {
         {post.category === "ОФД" ? (
           <aside className="mk-blog-callout"><div><p className="mk-home-kicker">Помощь с вашей кассой</p><h2>Не передаются чеки?</h2><p>Расскажите о проблеме. Стоимость и сроки согласуем до начала работ.</p></div><Link to="/support" className="mk-tile-btn">Обратиться в сервис <ArrowUpRight size={18} aria-hidden="true" /></Link></aside>
         ) : (
-          <aside className="mk-blog-callout"><div><p className="mk-home-kicker">Запуск торговой точки</p><h2>Хотите запустить свой магазин?</h2><p>Обращайтесь к нам: в форме выберите вид «Комплексная услуга «Подготовка магазина к работе»».</p></div><Link to="/support" className="mk-tile-btn">Оставить заявку <ArrowUpRight size={18} aria-hidden="true" /></Link></aside>
+          <aside className="mk-blog-callout"><div><p className="mk-home-kicker">Запуск торговой точки</p><h2>Хотите запустить свой магазин?</h2><p>Обращайтесь к нам. В форме выберите вид — комплексная услуга "Подготовка магазина к работе", подскажем и рассчитаем проект запуска.</p></div><Link to="/support" className="mk-tile-btn">Оставить заявку <ArrowUpRight size={18} aria-hidden="true" /></Link></aside>
         )}
         <Link to="/blog" className="mk-home-text-link"><ArrowLeft size={16} aria-hidden="true" /> Все статьи блога</Link>
       </article></div></main><SiteFooter /></div>;
