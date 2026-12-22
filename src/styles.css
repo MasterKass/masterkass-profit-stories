@@ -892,6 +892,11 @@ a.mk-tariff-cta { text-decoration: none; }
 .mk-blogtab-field { display: grid; gap: .5rem; min-width: 0; }
 .mk-blogtab-field small { font-size: 13px; color: var(--mk-muted); }
 .mk-blogtab-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.mk-blogtab-dzen { display: grid; gap: .75rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--mk-border); font-size: 14px; }
+.mk-blogtab-dzen a { text-decoration: underline; }
+.mk-blogtab-dzen ul { padding-left: 1.25rem; list-style: disc; display: grid; gap: .25rem; color: var(--mk-muted); }
+.mk-blogtab-dzen-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+@media (min-width: 640px) { .mk-blogtab-dzen-row { grid-template-columns: minmax(0, 1fr) auto; } }
 .mk-staff { padding: 1.5rem 0; margin-top: 1rem; border-block: 1px solid var(--mk-border); }
 .mk-staff, .mk-staff p { letter-spacing: 0; }
 .mk-staff h2 { display: flex; align-items: center; gap: .5rem; font-size: 22px; font-weight: 700; }

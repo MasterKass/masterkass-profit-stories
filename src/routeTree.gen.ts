@@ -19,6 +19,7 @@ import { Route as CatalogRouteImport } from './routes/catalog'
 import { Route as ClientRegisterRouteImport } from './routes/client-register'
 import { Route as ContactsRouteImport } from './routes/contacts'
 import { Route as DigestRouteImport } from './routes/digest'
+import { Route as DzenDotxmlRouteImport } from './routes/dzen[.]xml'
 import { Route as EngineerRouteImport } from './routes/engineer'
 import { Route as FeedDotxmlRouteImport } from './routes/feed[.]xml'
 import { Route as InstallRouteImport } from './routes/install'
@@ -94,6 +95,11 @@ const ContactsRoute = ContactsRouteImport.update({
 const DigestRoute = DigestRouteImport.update({
   id: '/digest',
   path: '/digest',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DzenDotxmlRoute = DzenDotxmlRouteImport.update({
+  id: '/dzen.xml',
+  path: '/dzen.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EngineerRoute = EngineerRouteImport.update({
@@ -239,6 +245,7 @@ export interface FileRoutesByFullPath {
   '/client-register': typeof ClientRegisterRoute
   '/contacts': typeof ContactsRoute
   '/digest': typeof DigestRoute
+  '/dzen.xml': typeof DzenDotxmlRoute
   '/engineer': typeof EngineerRoute
   '/feed.xml': typeof FeedDotxmlRoute
   '/install': typeof InstallRoute
@@ -277,6 +284,7 @@ export interface FileRoutesByTo {
   '/client-register': typeof ClientRegisterRoute
   '/contacts': typeof ContactsRoute
   '/digest': typeof DigestRoute
+  '/dzen.xml': typeof DzenDotxmlRoute
   '/engineer': typeof EngineerRoute
   '/feed.xml': typeof FeedDotxmlRoute
   '/install': typeof InstallRoute
@@ -316,6 +324,7 @@ export interface FileRoutesById {
   '/client-register': typeof ClientRegisterRoute
   '/contacts': typeof ContactsRoute
   '/digest': typeof DigestRoute
+  '/dzen.xml': typeof DzenDotxmlRoute
   '/engineer': typeof EngineerRoute
   '/feed.xml': typeof FeedDotxmlRoute
   '/install': typeof InstallRoute
@@ -356,6 +365,7 @@ export interface FileRouteTypes {
     | '/client-register'
     | '/contacts'
     | '/digest'
+    | '/dzen.xml'
     | '/engineer'
     | '/feed.xml'
     | '/install'
@@ -394,6 +404,7 @@ export interface FileRouteTypes {
     | '/client-register'
     | '/contacts'
     | '/digest'
+    | '/dzen.xml'
     | '/engineer'
     | '/feed.xml'
     | '/install'
@@ -432,6 +443,7 @@ export interface FileRouteTypes {
     | '/client-register'
     | '/contacts'
     | '/digest'
+    | '/dzen.xml'
     | '/engineer'
     | '/feed.xml'
     | '/install'
@@ -471,6 +483,7 @@ export interface RootRouteChildren {
   ClientRegisterRoute: typeof ClientRegisterRoute
   ContactsRoute: typeof ContactsRoute
   DigestRoute: typeof DigestRoute
+  DzenDotxmlRoute: typeof DzenDotxmlRoute
   EngineerRoute: typeof EngineerRoute
   FeedDotxmlRoute: typeof FeedDotxmlRoute
   InstallRoute: typeof InstallRoute
@@ -569,6 +582,13 @@ declare module '@tanstack/react-router' {
       path: '/digest'
       fullPath: '/digest'
       preLoaderRoute: typeof DigestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dzen.xml': {
+      id: '/dzen.xml'
+      path: '/dzen.xml'
+      fullPath: '/dzen.xml'
+      preLoaderRoute: typeof DzenDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/engineer': {
@@ -767,6 +787,7 @@ const rootRouteChildren: RootRouteChildren = {
   ClientRegisterRoute: ClientRegisterRoute,
   ContactsRoute: ContactsRoute,
   DigestRoute: DigestRoute,
+  DzenDotxmlRoute: DzenDotxmlRoute,
   EngineerRoute: EngineerRoute,
   FeedDotxmlRoute: FeedDotxmlRoute,
   InstallRoute: InstallRoute,

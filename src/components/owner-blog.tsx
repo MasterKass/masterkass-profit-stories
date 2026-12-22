@@ -11,6 +11,9 @@ import { TOPIC_STATUSES, newTopicSchema, topicBrief, topicSchema, topicStatusLab
 import { addBlogTopic, deleteBlogTopic, listBlogTopics, saveBlogTopic } from "@/lib/blog-topics.functions";
 import { BlogVoice } from "./blog-voice";
 import { appendStory } from "@/lib/blog-voice";
+import { blogPageOptions } from "@/lib/blog.query";
+import { DZEN_CHANNEL_URL, DZEN_MIN_ITEMS } from "@/lib/blog";
+import { SITE_URL } from "@/lib/company";
 
 const KEY = ["owner-blog-topics"];
 
@@ -77,7 +80,42 @@ export function OwnerBlog() {
           })}
         </ul>
       )}
+      <DzenFeed />
     </section>
+  );
+}
+
+/** Адрес ленты для канала в Дзене и условия, при которых Дзен её принимает. */
+function DzenFeed() {
+  const feedUrl = `${SITE_URL}/dzen.xml`;
+  const { data } = useQuery(blogPageOptions(1));
+  const [message, setMessage] = useState("");
+  const approved = data ? data.posts.filter((p) => p.reviewed).length : null;
+  async function copy() {
+    try { await navigator.clipboard.writeText(feedUrl); setMessage("Адрес ленты скопирован."); }
+    catch { setMessage("Не получилось скопировать само — выделите адрес в поле и скопируйте."); }
+  }
+  return (
+    <div className="mk-blogtab-dzen" aria-labelledby="blogtab-dzen-title">
+      <h3 id="blogtab-dzen-title" className="text-base font-semibold">Лента для Дзена</h3>
+      <p>Утверждённые статьи попадают в ленту сами, целиком и со ссылкой на сайт. Канал: <a href={DZEN_CHANNEL_URL} target="_blank" rel="noopener noreferrer">dzen.ru/masterkass</a>.</p>
+      <div className="mk-blogtab-field">
+        <Label htmlFor="blogtab-dzen-url">Адрес ленты</Label>
+        <div className="mk-blogtab-dzen-row">
+          <Input id="blogtab-dzen-url" readOnly value={feedUrl} onFocus={(e) => e.currentTarget.select()} />
+          <Button type="button" variant="outline" onClick={copy}><Copy aria-hidden="true" />Скопировать</Button>
+        </div>
+      </div>
+      {message && <p className="mk-staff-message" role="status">{message}</p>}
+      <p><b>Что нужно Дзену, чтобы принять ленту</b></p>
+      <ul>
+        <li>На канале не меньше 10 подписчиков.</li>
+        <li>В ленте не меньше {DZEN_MIN_ITEMS} статей при первом подключении{approved !== null && <> — сейчас утверждено: {approved}{data?.hasMore ? "+" : ""}</>}.</li>
+        <li>На сайте не меньше 3 новых статей за последний месяц.</li>
+        <li>Адрес сайта латиницей: адреса в зоне .рф Дзен не подключает.</li>
+      </ul>
+      <p>Подключение: Студия Дзена → Настройки → Свой сайт → подтвердить сайт → «Настроить трансляцию материалов сайта в Дзен» → вставить адрес ленты.</p>
+    </div>
   );
 }
 
