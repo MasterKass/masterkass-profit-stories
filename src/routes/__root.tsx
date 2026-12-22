@@ -84,6 +84,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#ffffff" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      // Подтверждение прав на сайт для канала в Дзене (Студия → Настройки → Сайт).
+      { name: "zen-verification", content: "f8jPUXKJJzxvzlIdtLDnS14Ixx6ZNiF18vXsh4UaTpAZ91lqIrghGR04DpNwYiKY" },
     ],
     links: [
       {
