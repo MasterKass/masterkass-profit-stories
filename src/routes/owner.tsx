@@ -2,6 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { OwnerEmployees } from "@/components/owner-employees";
 import { OwnerBlog } from "@/components/owner-blog";
+import { OwnerBilling, OWNER_BILLING_KEY } from "@/components/owner-billing";
+import { getOwnerBilling } from "@/lib/billing.functions";
+import { rub } from "@/lib/billing";
 import { FileText, Keyboard, Mic, Paperclip, Plus, Send, X } from "lucide-react";
 import { BackHome, LogoutButton } from "@/components/back-home";
 import { OwnerBoard } from "@/components/owner-dashboards";
@@ -49,6 +52,7 @@ const SECTIONS: Record<string, Doc[]> = {
     { name: "Тарифы и юниты.xlsx", date: "25 окт", note: "1 950 / 3 850 / 5 650 ₽, себестоимость AI" },
     { name: "Фонд «Новая касса».pdf", date: "20 окт", note: "Модель накопления 750 ₽ в месяц" },
   ],
+  Оплаты: [],
   Интеграции: [
     { name: LINK_DOC_NAME, date: "2 дек", note: "Код на экране кассы, сверка ИНН через Эвотор, привязка инженером по серийнику" },
     { name: ARCH_DOC_NAME, date: "2 дек", note: "Утверждено: своя сервисная среда, 3 потока продаж, 4 этапа внедрения" },
@@ -107,7 +111,13 @@ const SECTIONS: Record<string, Doc[]> = {
   ],
 };
 
+/** Разделы без списка файлов: у них свой рабочий экран. */
+const NO_FILES = ["Блог", "Оплаты"];
+
 function OwnerPage() {
+  const loadBilling = useServerFn(getOwnerBilling);
+  const { data: billing } = useQuery({ queryKey: OWNER_BILLING_KEY, queryFn: () => loadBilling() });
+  const paid = billing?.summary;
   const loadTrials = useServerFn(getOwnerTrialCounts);
   const { data: trialRes } = useQuery({ queryKey: ["owner-trials"], queryFn: () => loadTrials(), refetchInterval: 60000 });
   const trials = trialRes?.counts;
@@ -140,12 +150,12 @@ function OwnerPage() {
 
         <section className="mk-card mk-cab-pulse" aria-label="Выручка компании">
           <p className="mk-cab-kicker">Выручка за месяц · все клиенты</p>
-          <p className="mk-cab-big">0 ₽</p>
-          <p className="mk-cab-up">Оплат пока нет: приём оплат по карте подключается</p>
+          <p className="mk-cab-big">{rub(paid?.paidMonth ?? 0)}</p>
+          <p className="mk-cab-up">{paid?.paidMonth ? "По подтверждённым оплатам счетов" : "Оплат пока нет: приём оплат по карте подключается"}</p>
           <dl className="mk-cab-stats">
-            <div><dt>Сегодня</dt><dd>0 ₽</dd></div>
+            <div><dt>Сегодня</dt><dd>{rub(paid?.paidToday ?? 0)}</dd></div>
             <div><dt>План месяца</dt><dd>0%</dd></div>
-            <div><dt>Платящих клиентов</dt><dd>0</dd></div>
+            <div><dt>Платящих клиентов</dt><dd>{paid?.payingClients ?? 0}</dd></div>
           </dl>
           <p className="mk-cab-kicker mt-5">На бесплатном периоде</p>
           <dl className="mk-cab-stats mt-2">
@@ -202,7 +212,7 @@ function OwnerPage() {
         <nav className="mk-own-tabs" aria-label="Разделы">
           {Object.keys(docs).map((s) => (
             <button key={s} type="button" aria-pressed={tab === s} onClick={() => setTab(s)}>
-              {s}{s !== "Блог" && <> <span>{(docs[s] ?? []).length}</span></>}
+              {s}{!NO_FILES.includes(s) && <> <span>{(docs[s] ?? []).length}</span></>}
             </button>
           ))}
         </nav>
@@ -210,6 +220,7 @@ function OwnerPage() {
         {tab !== "Сотрудники" && <OwnerBoard section={tab} />}
         {tab === "Сотрудники" && <Suspense fallback={<p className="mk-staff">Загружаем сотрудников…</p>}><OwnerEmployees /></Suspense>}
         {tab === "Блог" && <OwnerBlog />}
+        {tab === "Оплаты" && <OwnerBilling />}
         {tab === "Финансы" && <BreakevenPanel />}
 
         {tab === "Сервис" && <LinkRadar />}
@@ -229,7 +240,7 @@ function OwnerPage() {
           </section>
         )}
 
-        {tab !== "Блог" && <section className="mk-card mk-own-files" aria-label={`Файлы: ${tab}`}>
+        {!NO_FILES.includes(tab) && <section className="mk-card mk-own-files" aria-label={`Файлы: ${tab}`}>
           {(docs[tab] ?? []).map((d) => (
             <div
               key={d.name}

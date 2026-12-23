@@ -1642,3 +1642,34 @@ a.mk-tariff-cta { text-decoration: none; }
   .mk-blog-text-section h2 { font-size: 26px; }
   .mk-blog-text-section > p { font-size: 15px; line-height: 1.85; }
 }
+
+/* Прайс и счета: «Хозяин → Оплаты» и «Счета и оплата» в кабинете клиента */
+.mk-bill-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-top: .75rem; }
+.mk-bill-nav button { padding: 7px 11px; border-radius: 999px; border: 1px solid var(--mk-border); background: transparent; font-size: 13px; cursor: pointer; }
+.mk-bill-nav button[aria-pressed="true"] { border-color: var(--mk-fg); font-weight: 600; }
+.mk-bill .mk-blogtab-row b { display: grid; gap: 2px; }
+.mk-bill .mk-blogtab-row b small { font-size: 13px; font-weight: 400; color: var(--mk-muted); }
+.mk-bill .mk-blogtab-row b .mk-bill-sum { font-size: 15px; font-weight: 600; color: var(--mk-fg); }
+.mk-bill-status { padding: 3px 9px; border-radius: 999px; background: var(--mk-bubble); font-size: 12px; }
+.mk-bill-status[data-status="issued"] { background: var(--mk-warn-soft); color: var(--mk-fg); }
+.mk-bill-status[data-status="paid"], .mk-bill-note[data-status="paid"] { background: color-mix(in oklch, oklch(0.62 0.18 145) 22%, transparent); color: var(--mk-fg); font-weight: 600; }
+.mk-bill-status[data-status="cancelled"] { text-decoration: line-through; }
+.mk-bill-detail { display: grid; gap: 1rem; padding: .25rem 0 1.25rem; justify-items: start; }
+.mk-bill-detail > * { max-width: 100%; }
+.mk-bill-note { padding: .6rem .8rem; border-radius: 12px; background: var(--mk-bubble); font-size: 14px; }
+.mk-bill-lines { width: 100%; display: grid; gap: .5rem; }
+.mk-bill-lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; padding: .55rem 0; border-top: 1px solid var(--mk-border); font-size: 14px; }
+.mk-bill-lines li div { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.mk-bill-lines small { font-size: 12px; color: var(--mk-muted); }
+.mk-bill-lines b, .mk-bill-total b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mk-bill-total { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; padding-top: .6rem; border-top: 1px solid var(--mk-fg); font-size: 14px; }
+.mk-bill-total b { font-size: 16px; }
+.mk-bill-qr { display: grid; gap: .5rem; max-width: 260px; font-size: 13px; color: var(--mk-muted); }
+.mk-bill-qr img { border-radius: 12px; background: white; padding: 8px; width: 240px; height: 240px; }
+.mk-bill-form { display: grid; gap: 1rem; width: 100%; padding: 1rem 0; }
+.mk-bill-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+@media (min-width: 640px) { .mk-bill-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.mk-bill-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: .5rem; align-items: end; padding: .75rem 0; border-top: 1px solid var(--mk-border); }
+.mk-bill-line > p { grid-column: 1 / -1; font-size: 14px; overflow-wrap: anywhere; }
+.mk-bill-line > p small { display: block; font-size: 12px; color: var(--mk-muted); }
+.mk-bill-group { margin-top: 1.25rem; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--mk-muted); }

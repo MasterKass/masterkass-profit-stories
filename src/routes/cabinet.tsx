@@ -8,6 +8,7 @@ import { DirectorFinance, useStoreCosts } from "@/components/director-finance";
 import { storeBreakeven, breakevenDay } from "@/lib/store-breakeven";
 import { CareHistory } from "@/components/care-history";
 import { ClientWorkHistory } from "@/components/client-work-history";
+import { ClientInvoices } from "@/components/client-invoices";
 import { BackHome } from "@/components/back-home";
 import { EventCalendar } from "@/components/event-calendar";
 import { Button } from "@/components/ui/button";
@@ -97,6 +98,7 @@ function ServiceCabinet({ client, onExample }: { client: Client; onExample?: () 
     <div className="mx-auto max-w-3xl px-5 pb-20 pt-24">
       <header className="mk-cab-head"><div className="flex min-w-0 items-center gap-3"><BrandMark /><div className="min-w-0"><h1 className="text-2xl font-semibold">Кабинет клиента</h1><p className="mk-cab-org break-words">{client.company || client.name || client.phone}</p><p className="mk-cab-muted">{client.phone}</p></div></div><Button asChild variant="ghost" size="icon"><Link to="/account" aria-label="Учётная запись"><UserRound /></Link></Button></header>
       <section className="mk-card mk-cab-pulse" aria-label="Обслуживание"><p className="mk-cab-kicker">Разовые услуги · без тарифа</p><p className="mk-cab-muted">Здесь сохраняются ваши обращения и результаты работ.</p></section>
+      <ClientInvoices />
       <ClientWorkHistory />
       <div className="mt-6"><ClientSupportForm phone={client.phone} /></div>
       <ClientTariffLink client={client} />
@@ -158,6 +160,7 @@ function RealCabinet({ point, client, onExample }: { point: MyPoint; client: Cli
           ) : <p className="mk-cab-muted">Эвотор ещё не прислал список касс. Он появится после синхронизации терминала с облаком.</p>}
         </section>
 
+        <ClientInvoices />
         <ClientWorkHistory />
         <div className="mt-6"><ClientSupportForm phone={client.phone} /></div>
         {client.subscriptionStatus !== "active" && <ClientTariffLink client={client} />}

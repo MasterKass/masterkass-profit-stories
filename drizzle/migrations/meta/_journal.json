@@ -211,6 +211,13 @@
       "when": 1798019673388,
       "tag": "0029_client_card_contact_details_and_register_brand",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798026395346,
+      "tag": "0030_billing_catalog_and_invoices",
+      "breakpoints": true
     }
   ]
 }

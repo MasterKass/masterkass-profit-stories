@@ -1,4 +1,5 @@
 import type { Employee } from "./employees";
+import { BILLING_SCHEMA } from "./billing-schema.server";
 
 /**
  * Хранилище сотрудников и сеансов входа.
@@ -205,7 +206,7 @@ export async function local(): Promise<Sql> {
     sqlPromise = (async () => {
       const postgres = (await import("postgres")).default;
       const sql = postgres(process.env["DATABASE_URL"]!, { max: 5, idle_timeout: 30, connect_timeout: 5 });
-      await sql.unsafe(SCHEMA);
+      await sql.unsafe(SCHEMA + BILLING_SCHEMA);
       return sql;
     })().catch((e) => { sqlPromise = null; throw e; });
   }
