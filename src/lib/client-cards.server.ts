@@ -138,7 +138,7 @@ export async function editClientCard(d: ClientCardEdit): Promise<boolean> {
   }
   const patch = d.section === "contact"
     ? { contact_name: d.contactName, email: d.email, contact_address: d.contactAddress, contact_note: d.contactNote }
-    : { company_name: d.companyName, inn: d.inn, address: d.address, note: d.note, registers: d.registers as unknown as Json, services: d.services };
+    : { company_name: d.companyName, inn: d.inn, address: d.address, note: d.note, registers: d.registers as unknown as Json[], services: d.services };
   const { data, error } = await (await cloud()).from("mk_client_cards").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", Number(d.id)).select("id").maybeSingle();
   if (error) throw new Error(error.message);
   return !!data;

@@ -1,7 +1,7 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { answerBlocks, kbContext, kbQuery, resolveImages, type KbChunk } from "./site-ai-kb";
-import { loadKb, splitParts } from "../../scripts/kb-content.mjs";
+import { loadKb, parseTopic, splitParts } from "../../scripts/kb-content.mjs";
 
 const chunk = (over: Partial<KbChunk>): KbChunk => ({ id: "t05-a001-p01", topic: 5, official: true, title: "Ошибка ФН 212", source_url: "https://support.evotor.ru/article/1", part: 1, body: "", ...over });
 const shot = "https://support.evotor.ru/api/article/file/4523";
@@ -39,12 +39,25 @@ describe("База знаний помощника", () => {
 });
 
 describe("Файлы базы знаний", () => {
-  it("разобраны все 695 статей, у каждой части есть название и адрес источника", () => {
+  it("разобраны 695 статей и практический кейс, источники не выдуманы", () => {
     const { articles, rows } = loadKb(path.resolve(__dirname, "../../content/kb") + "/");
-    expect(articles).toBe(695);
+    expect(articles).toBe(696);
     expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length);
-    expect(rows.every((r) => r.title && r.source_url.startsWith("https://") && r.body)).toBe(true);
-    expect(rows.filter((r) => !r.official).every((r) => r.source_url.startsWith("https://evo-store.ru/"))).toBe(true);
+    expect(rows.every((r) => r.title && r.body)).toBe(true);
+    expect(rows.filter((r) => r.topic <= 13).every((r) => r.source_url.startsWith("https://"))).toBe(true);
+    expect(rows.filter((r) => r.topic === 13).every((r) => !r.official && r.source_url.startsWith("https://evo-store.ru/"))).toBe(true);
+    const cases = rows.filter((r) => r.topic === 14);
+    expect(cases).toHaveLength(1);
+    expect(cases[0]?.official).toBe(false);
+    expect(cases[0]?.source_url).toBe("");
+    expect(cases[0]?.body).toContain("java.lang.Object.getClass()' on a null object reference");
+  });
+  it("случаи мастера без ссылки не становятся официальными инструкциями", () => {
+    const { rows } = parseTopic("14-kejsy-masterkass.md", "## Случай\n\nИсточник: Мастер Денис\n\nРешение.");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.official).toBe(false);
+    expect(rows[0]?.source_url).toBe("");
+    expect(rows[0]?.body).toBe("Решение.");
   });
   it("не отрывает картинку от шага при делении статьи на части", () => {
     expect(splitParts(`${"а".repeat(30)}\n\n1. Шаг.\n\n![Иллюстрация](${shot})\n\n2. Шаг.`, 40)).toEqual([`${"а".repeat(30)}\n\n1. Шаг.\n\n![Иллюстрация](${shot})`, "2. Шаг."]);

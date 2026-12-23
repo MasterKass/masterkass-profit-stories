@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-// База знаний помощника лежит в content/kb/*.md (темы 1–12 — support.evotor.ru, тема 13 — дополнения evo-store.ru).
+// База знаний помощника лежит в content/kb/*.md (темы 1–12 — support.evotor.ru, тема 13 — дополнения evo-store.ru, тема 14 — случаи МастерКасс).
 // Отсюда она попадает в базу сайта (scripts/sync-kb.mjs) частями, а в код страниц не входит.
 export const KB_PART_CHARS = 3200;
 
@@ -26,7 +26,7 @@ export function splitParts(text, limit = KB_PART_CHARS) {
 
 export function parseTopic(file, text) {
   const topic = Number(file.slice(0, 2));
-  const official = topic !== 13;
+  const official = topic >= 1 && topic <= 12;
   const lines = text.split("\n");
   const articles = [];
   let current = null;
@@ -34,20 +34,21 @@ export function parseTopic(file, text) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const head = /^(#{2,6}) (.+)$/.exec(line);
-    // Статья — заголовок, под которым указан адрес исходной страницы; уровень зависит от вложенности разделов.
+    // Статья — заголовок с источником; практический случай может не иметь опубликованной страницы.
     const next = lines.slice(i + 1, i + 6);
     const stop = next.findIndex((l) => l.startsWith("#"));
-    const source = head ? (stop < 0 ? next : next.slice(0, stop)).find((l) => l.startsWith("Источник: http")) : undefined;
+    const source = head ? (stop < 0 ? next : next.slice(0, stop)).find((l) => l.startsWith("Источник: ")) : undefined;
     if (head && source) {
       level = head[1].length;
-      current = { title: head[2].trim(), section: "", source_url: source.slice("Источник: ".length).trim(), body: [] };
+      const origin = source.slice("Источник: ".length).trim();
+      current = { title: head[2].trim(), section: "", source_url: /^https?:\/\//.test(origin) ? origin : "", body: [] };
       articles.push(current);
       continue;
     }
     if (!current) continue;
     if (head && head[1].length <= level) { current = null; continue; }
     if (line.startsWith("Раздел: ")) { current.section = line.slice("Раздел: ".length).trim(); continue; }
-    if (line.startsWith("Источник: http") || line.startsWith("В официальной базе Эвотора:")) continue;
+    if (line.startsWith("Источник: ") || line.startsWith("В официальной базе Эвотора:")) continue;
     current.body.push(line);
   }
   const rows = [];
