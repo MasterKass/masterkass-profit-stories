@@ -1,0 +1,1 @@
+ALTER TABLE public.mk_client_cards ADD COLUMN IF NOT EXISTS contact_address text; ALTER TABLE public.mk_client_cards ADD COLUMN IF NOT EXISTS contact_note text; ALTER TABLE public.mk_tasks ADD COLUMN IF NOT EXISTS register_brand text;

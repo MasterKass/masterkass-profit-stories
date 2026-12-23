@@ -409,7 +409,11 @@ export function TaskBoard({ notifySlot = null }: { notifySlot?: HTMLElement | nu
               <div className="min-w-0"><h3 className="mk-crm-heading"><span className="mk-crm-number">{taskNumber(open.id)}</span><span className="mk-crm-clientname text-lg">{taskClientName(open)}</span></h3></div>
               <Button variant="ghost" size="icon" type="button" aria-label="Закрыть" onClick={() => setOpen(null)}><X size={18} /></Button>
             </div>
-            <TaskClientBlock task={open} />
+            <TaskClientBlock task={open} onSaved={async () => {
+              await load();
+              const r = await find({ data: { id: open.id } });
+              if (r.task) { setOpen(r.task); setSearchHit((old) => old?.id === r.task?.id ? r.task : old); }
+            }} />
             <TaskNarrative task={open} events={events} {...(aiNotes[open.id] ? { confirmedNote: aiNotes[open.id] } : {})} />
             <p className="mk-crm-topic">{open.title}</p>
             <div ref={stepsRef} className="mk-crm-steps" role="group" aria-label={open.status === "done" ? "Этап заявки: выберите, чтобы вернуть в работу" : "Этап заявки"}>

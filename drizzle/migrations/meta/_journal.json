@@ -204,6 +204,13 @@
       "when": 1797820328795,
       "tag": "0028_kb_search_keep_visitor_words",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798019673388,
+      "tag": "0029_client_card_contact_details_and_register_brand",
+      "breakpoints": true
     }
   ]
 }

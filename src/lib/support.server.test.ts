@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ query: vi.fn(), rpc: vi.fn(), client: vi.fn(), local: true }));
+const mocks = vi.hoisted(() => ({ query: vi.fn(), rpc: vi.fn(), client: vi.fn(), from: vi.fn(), update: vi.fn(), eq: vi.fn(), local: true }));
 vi.mock("./staff-db.server", () => ({ usesLocalDb: () => mocks.local, local: async () => ({ begin: (fn: (tx: unknown) => unknown) => fn(mocks.query) }) }));
-vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { rpc: mocks.rpc } }));
+vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { rpc: mocks.rpc, from: mocks.from } }));
 vi.mock("./client-cards.server", () => ({ rememberSiteClient: mocks.client }));
 import { saveSupport } from "./support.server";
 const form = { requestId: "879e2ff4-6b6f-4dbd-af67-e5f334c41bf7", name: "Анна", phone: "+79005551234", category: "malfunction" as const, problem: "Не печатает чек", consent: true as const };
-beforeEach(() => { vi.clearAllMocks(); mocks.local = true; });
+beforeEach(() => { vi.clearAllMocks(); mocks.local = true; mocks.from.mockReturnValue({ update: mocks.update }); mocks.update.mockReturnValue({ eq: mocks.eq }); mocks.eq.mockReturnValue({ eq: mocks.eq, error: null }); });
 describe("Сохранение обращения", () => {
   it("повторная отправка возвращает ту же задачу без второй записи", async () => {
     mocks.query.mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: 42 }]);
@@ -82,4 +82,16 @@ it("по ссылке партнёра задачу получает масте�
   expect(task).not.toContain(referral.phone);
   expect(String(mocks.query.mock.calls[5]?.[2])).toContain("По персональной ссылке партнёра: Елена Иванова.");
   expect(mocks.client).toHaveBeenCalledWith({ phone: form.phone, name: "", source: JSON.stringify({ kind: "site", referral }) });
+});
+
+it("марка кассы сохраняется в задаче и передаётся в карточку в обоих хранилищах", async () => {
+  mocks.query.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ n: 0 }]).mockResolvedValueOnce([{ id: 7, company_id: null }]).mockResolvedValueOnce([{ id: 42 }]).mockResolvedValue([]);
+  await saveSupport({ ...form, registerBrand: "АТОЛ" });
+  expect(Array.from(mocks.query.mock.calls[4]?.[0] as TemplateStringsArray).join("")).toContain("register_brand");
+  expect(mocks.query.mock.calls[4]?.slice(1)).toContain("АТОЛ");
+  expect(mocks.client).toHaveBeenCalledWith(expect.objectContaining({ registerBrand: "АТОЛ" }));
+  mocks.local = false; mocks.rpc.mockResolvedValue({ data: 42, error: null });
+  await saveSupport({ ...form, registerBrand: "АТОЛ" });
+  expect(mocks.update).toHaveBeenCalledWith({ register_brand: "АТОЛ" });
+  expect(mocks.eq).toHaveBeenCalledWith("support_request_id", form.requestId);
 });

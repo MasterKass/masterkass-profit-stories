@@ -1,5 +1,5 @@
 import { local, usesLocalDb } from "./staff-db.server";
-import type { ClientCard, ClientCardData, ClientCardFields, ClientCardPatch, ClientRegister } from "./client-cards";
+import type { ClientCard, ClientCardEdit, ClientCardData, ClientCardFields, ClientCardPatch, ClientRegister } from "./client-cards";
 import { EMPTY_CLIENT_CARD, clientSearchKeys, mergeClientCard } from "./client-cards";
 import { mergeReferralSource, referralFromSource } from "./client-referral";
 import { contactPhoneKey } from "./task-board";
@@ -65,10 +65,10 @@ export async function saveClientCard(d: ClientCardData): Promise<{ id: string }>
  * Любая заявка с телефоном с сайта (формы с галочкой согласия) пополняет базу клиентов.
  * Сбой здесь не должен терять саму заявку, поэтому ошибка только пишется в журнал.
  */
-export async function rememberSiteClient(d: { phone?: string | null | undefined; name?: string | undefined; email?: string | undefined; companyName?: string | undefined; inn?: string | undefined; source?: string | undefined }): Promise<void> {
+export async function rememberSiteClient(d: { phone?: string | null | undefined; name?: string | undefined; email?: string | undefined; companyName?: string | undefined; inn?: string | undefined; source?: string | undefined; registerBrand?: string | undefined }): Promise<void> {
   const phone = contactPhoneKey(d.phone);
   if (!phone) return;
-  try { await upsertClientCard({ phone, contactName: d.name, email: d.email, companyName: d.companyName, inn: d.inn, source: d.source ?? "site" }); }
+  try { await upsertClientCard({ phone, contactName: d.name, email: d.email, companyName: d.companyName, inn: d.inn, source: d.source ?? "site", ...(d.registerBrand ? { registers: [{ model: d.registerBrand }] } : {}) }); }
   catch (e) { console.error("client card from site intake failed", (e as Error).message); }
 }
 
@@ -103,6 +103,43 @@ export async function listClientCards(q = ""): Promise<ClientCard[]> {
     id: String(r["id"]), companyName: r["company_name"], inn: r["inn"] ?? null, address: r["address"] ?? null,
     contactName: r["contact_name"], phone: r["phone"], email: r["email"] ?? null,
     registers: (r["registers"] ?? []) as unknown as ClientCard["registers"], services: (r["services"] ?? []) as string[], note: r["note"] ?? null,
+    contactAddress: r["contact_address"] ?? null, contactNote: r["contact_note"] ?? null,
     createdAt: new Date(r["created_at"]).toISOString(), referringMaster: referralFromSource(r["source"]),
   }));
+}
+
+/** Точная карточка, не ограниченная страницей поиска. Создание сотрудниками запрещено. */
+export async function readClientCard(d: { id?: string | undefined; phone?: string | undefined }): Promise<ClientCard | null> {
+  let row: CardRow | null;
+  if (usesLocalDb()) {
+    const sql = await local();
+    const rows = await sql<CardRow[]>`SELECT * FROM mk_client_cards WHERE ${d.id ? sql`id = ${d.id}` : sql`phone = ${d.phone!}`} ORDER BY id LIMIT 1`;
+    row = rows[0] ?? null;
+  } else {
+    let q = (await cloud()).from("mk_client_cards").select("*");
+    q = d.id ? q.eq("id", Number(d.id)) : q.eq("phone", d.phone!);
+    const result = await q.order("id").limit(1).maybeSingle();
+    if (result.error) throw new Error(result.error.message);
+    row = result.data;
+  }
+  if (!row) return null;
+  return { ...fieldsOf(row), id: String(row.id), phone: row.phone, contactAddress: row.contact_address, contactNote: row.contact_note,
+    createdAt: new Date(row.created_at).toISOString(), referringMaster: referralFromSource(row.source) };
+}
+
+/** Сохраняет только выбранную область, никогда не меняет телефон, источник или согласие. */
+export async function editClientCard(d: ClientCardEdit): Promise<boolean> {
+  if (usesLocalDb()) {
+    const sql = await local();
+    const rows = d.section === "contact"
+      ? await sql`UPDATE mk_client_cards SET contact_name=${d.contactName}, email=${d.email}, contact_address=${d.contactAddress}, contact_note=${d.contactNote}, updated_at=now() WHERE id=${d.id} RETURNING id`
+      : await sql`UPDATE mk_client_cards SET company_name=${d.companyName}, inn=${d.inn}, address=${d.address}, note=${d.note}, registers=${sql.json(d.registers)}, services=${d.services}, updated_at=now() WHERE id=${d.id} RETURNING id`;
+    return rows.length > 0;
+  }
+  const patch = d.section === "contact"
+    ? { contact_name: d.contactName, email: d.email, contact_address: d.contactAddress, contact_note: d.contactNote }
+    : { company_name: d.companyName, inn: d.inn, address: d.address, note: d.note, registers: d.registers as unknown as Json, services: d.services };
+  const { data, error } = await (await cloud()).from("mk_client_cards").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", Number(d.id)).select("id").maybeSingle();
+  if (error) throw new Error(error.message);
+  return !!data;
 }

@@ -6,7 +6,8 @@ import { getRouteApi } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Building2, ChevronDown, Copy, Phone, Search, Share2 } from "lucide-react";
 import { clientCardsOptions } from "@/lib/client-cards.query";
-import { cashDeviceLabel, clientCardTitle, clientNumber, serviceLabel } from "@/lib/client-cards";
+import { cashDeviceLabel, clientCardTitle, clientNumber } from "@/lib/client-cards";
+import { ClientCardDialog } from "./client-card-dialog";
 import { referrerLabel } from "@/lib/client-referral";
 
 const fmt = (p: string) => (p.length === 11 ? `+7 ${p.slice(1, 4)} ${p.slice(4, 7)}-${p.slice(7, 9)}-${p.slice(9)}` : p);
@@ -19,6 +20,7 @@ export function ClientCardsList() {
   const { data: result } = useSuspenseQuery(clientCardsOptions(q.slice(0, 200)));
   const cards = result.ok ? result.cards : [];
   const err = result.ok ? null : result.error;
+  const [editing, setEditing] = useState<{ id: string; section: "contact" | "company" } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [share, setShare] = useState("");
   const [shareError, setShareError] = useState(false);
@@ -71,9 +73,9 @@ export function ClientCardsList() {
             {open === c.id && (
               <div className="mt-2 grid gap-2 text-sm">
                 {c.referringMaster && <p><b>Клиента привёл:</b> {referrerLabel(c.referringMaster)}</p>}
-                {!c.companyName && c.registers.length === 0 && <p className="opacity-70">Добавлен по заявке с сайта. Компанию и кассы клиент укажет в анкете.</p>}
-                {(c.companyName || c.inn || c.address) && <p><b>Компания:</b> {[c.companyName, c.inn && `ИНН ${c.inn}`, c.address].filter(Boolean).join(" · ")}</p>}
-                <p><b>Контакт:</b> {[c.contactName, fmt(c.phone), c.email].filter(Boolean).join(" · ")} <a href={`tel:+${c.phone}`} className="mk-crm-call"><Phone size={12} aria-hidden="true" />Позвонить</a></p>
+                {!c.companyName && c.registers.length === 0 && <p className="opacity-70">Добавлен по заявке с сайта. Компанию и кассы можно уточнить в карточке.</p>}
+                <p><b>Компания:</b> <button type="button" className="mk-client-link" onClick={() => setEditing({ id: c.id, section: "company" })}>{c.companyName || "Указать компанию"}</button></p>
+                <p><b>Контакт:</b> <button type="button" className="mk-client-link" onClick={() => setEditing({ id: c.id, section: "contact" })}>{c.contactName || "Открыть контакт"}</button> · {fmt(c.phone)} <a href={`tel:+${c.phone}`} className="mk-crm-call"><Phone size={12} aria-hidden="true" />Позвонить</a></p>
                 {c.cash?.state === "connected" && <div><b>Касса Эвотор:</b>
                   {c.cash.devices.length > 0
                     ? <ul className="ml-4 list-disc">{c.cash.devices.map((d, i) => <li key={i}>{cashDeviceLabel(d)}</li>)}</ul>
@@ -81,10 +83,9 @@ export function ClientCardsList() {
                 </div>}
                 {c.cash?.state === "waiting" && <p><b>Касса Эвотор:</b> клиент ещё не установил приложение «Мастер Касс» на кассу</p>}
                 {c.registers.length > 0 && <div><b>Кассы в анкете:</b>
-                  <ul className="ml-4 list-disc">{c.registers.map((r, i) => <li key={i}>{[r.model, r.serial && `№ ${r.serial}`, r.place].filter(Boolean).join(" · ")}</li>)}</ul>
+                  <ul className="ml-4 list-disc">{c.registers.map((r, i) => <li key={i}>{r.model}</li>)}</ul>
                 </div>}
-                <p><b>Сервисы:</b> {c.services.length ? c.services.map(serviceLabel).join(", ") : "не отмечены"}</p>
-                {c.note && <p><b>Комментарий:</b> {c.note}</p>}
+
                 <p className="text-xs opacity-60">Добавлена {new Date(c.createdAt).toLocaleString("ru-RU")}</p>
               </div>
             )}
@@ -93,6 +94,7 @@ export function ClientCardsList() {
         {!err && cards.length === 0 && <li className="text-sm opacity-70">{q ? "Клиенты не найдены." : "Пока пусто: клиенты появятся после первой заявки с сайта."}</li>}
       </ul>
       {cards.length === 300 && <p className="text-sm opacity-70">Показаны первые 300 клиентов. Уточните поиск.</p>}
+      {editing && <ClientCardDialog id={editing.id} section={editing.section} onClose={() => setEditing(null)} />}
     </section>
   );
 }

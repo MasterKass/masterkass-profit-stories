@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-/** Модели касс Эвотор для карточки клиента. */
+export const REGISTER_BRANDS = ["Эвотор", "АТОЛ", "Кассатка", "Штрих-М", "Меркурий", "Дримкас", "Другая"] as const;
+export const registerBrandSchema = z.enum(REGISTER_BRANDS);
+
+/** Модели Эвотор для ранее заполненных анкет. */
 export const EVOTOR_MODELS = ["Эвотор 5", "Эвотор 5i", "Эвотор 6", "Эвотор 7.2", "Эвотор 7.3", "Эвотор 10", "Эвотор Power"] as const;
 
 /** Сервисы, которые клиент уже использует или хочет подключить. */
@@ -19,7 +22,9 @@ const normDigits = (v: string) => { const d = v.replace(/\D/g, ""); return d.len
 const opt = (max: number) => z.string().trim().max(max).optional().transform((v) => (v ? v : undefined));
 
 export const registerSchema = z.object({
-  model: z.enum(EVOTOR_MODELS),
+  model: z.string().trim().min(1, "Укажите марку или модель кассы").max(100),
+  brand: registerBrandSchema.optional(),
+  registrationNumber: opt(40),
   serial: opt(40),
   place: opt(200),
 });
@@ -47,6 +52,8 @@ export const cashDeviceLabel = (d: ClientCash["devices"][number]) =>
   [d.model ? `Эвотор ${d.model}`.replace(/^Эвотор Эвотор/, "Эвотор") : "Касса", d.serial ? `№ ${d.serial}` : "", d.name ?? ""].filter(Boolean).join(" · ");
 
 export type ClientCard = Omit<ClientCardData, "consent" | "inn" | "address" | "email" | "note"> & {
+  contactAddress?: string | null;
+  contactNote?: string | null;
   cash?: ClientCash | null;
   referringMaster?: { phone: string; name: string } | null;
   id: string; inn: string | null; address: string | null; email: string | null; note: string | null; createdAt: string;
@@ -67,7 +74,12 @@ export function mergeClientCard(old: ClientCardFields, add: ClientCardPatch): Cl
   const key = (r: ClientRegister) => [r.model, r.serial ?? "", r.place ?? ""].join("|").toLocaleLowerCase("ru-RU");
   const seen = new Set(old.registers.map(key));
   const registers = [...old.registers];
-  for (const r of add.registers ?? []) if (!seen.has(key(r)) && registers.length < MAX_CLIENT_REGISTERS) { seen.add(key(r)); registers.push(r); }
+  for (const r of add.registers ?? []) {
+    // Не добавляем марку из короткой заявки второй раз после уточнения модели мастером.
+    const brandOnly = REGISTER_BRANDS.some((brand) => brand === r.model) && !r.serial && !r.place && !r.registrationNumber;
+    if (brandOnly && registers.some((old) => registerBrandOf(old) === r.model)) continue;
+    if (!seen.has(key(r)) && registers.length < MAX_CLIENT_REGISTERS) { seen.add(key(r)); registers.push(r); }
+  }
   return {
     companyName: text(old.companyName, add.companyName), contactName: text(old.contactName, add.contactName),
     inn: text(old.inn, add.inn) || null, address: text(old.address, add.address) || null,
@@ -98,3 +110,20 @@ export function matchesClientCard(c: ClientCard, q = "") {
     [c.companyName, c.contactName].some((v) => v.toLocaleLowerCase("ru-RU").includes(text)) ||
     (!!digits && c.phone.includes(digits));
 }
+
+const idSchema = z.string().regex(/^[1-9]\d{0,17}$/);
+const nullableText = (max: number) => z.string().trim().max(max).nullable().transform((v) => v || null);
+export const clientCardLookupSchema = z.object({ id: idSchema.optional(), phone: z.string().regex(/^7\d{10}$/).optional() })
+  .refine((d) => !!d.id || !!d.phone, "Укажите клиента");
+export const editClientCardSchema = z.discriminatedUnion("section", [
+  z.object({ id: idSchema, section: z.literal("contact"), contactName: z.string().trim().max(100),
+    email: nullableText(255).refine((v) => !v || z.string().email().safeParse(v).success, "Проверьте почту"),
+    contactAddress: nullableText(300), contactNote: nullableText(1000) }).strict(),
+  z.object({ id: idSchema, section: z.literal("company"), companyName: z.string().trim().max(200),
+    inn: nullableText(12).refine((v) => !v || /^(?:\d{10}|\d{12})$/.test(v), "ИНН — 10 или 12 цифр"),
+    address: nullableText(300), note: nullableText(1000), registers: z.array(registerSchema).max(MAX_CLIENT_REGISTERS),
+    services: z.array(z.enum(SERVICE_IDS)).max(SERVICE_IDS.length).transform((a) => [...new Set(a)]) }).strict(),
+]);
+export type ClientCardEdit = z.output<typeof editClientCardSchema>;
+export type ClientCardSection = ClientCardEdit["section"];
+export const registerBrandOf = (r: ClientRegister): string => r.brand ?? REGISTER_BRANDS.find((b) => r.model.toLocaleLowerCase("ru-RU").startsWith(b.toLocaleLowerCase("ru-RU"))) ?? "Другая";

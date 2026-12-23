@@ -9,6 +9,7 @@ import { PersonalDataConsent } from "@/components/personal-data-consent";
 import { SUPPORT_CATEGORIES, supportSchema, type SupportContact } from "@/lib/support";
 import { submitSupport } from "@/lib/support.functions";
 import { attachmentError } from "@/lib/task-attachments";
+import { REGISTER_BRANDS } from "@/lib/client-cards";
 import { FormHoneypot } from "@/components/form-honeypot";
 
 export const Route = createFileRoute("/support")({
@@ -29,7 +30,7 @@ function Support() {
   const send = useServerFn(submitSupport);
   const cache = useQueryClient();
   const mutation = useMutation({ mutationFn: send, onSuccess: (result) => { if (result.ok) void cache.invalidateQueries({ queryKey: ["tasks"] }); } });
-  const [form, setForm] = useState({ category: "", name: "", phone: "" });
+  const [form, setForm] = useState({ category: "", name: "", phone: "", registerBrand: "" });
   const [consent, setConsent] = useState(false);
   const [honeypot, setHoneypot] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
@@ -42,11 +43,11 @@ function Support() {
     event.preventDefault();
     if (submitting.current || sent) return;
     requestId.current ||= crypto.randomUUID();
-    const parsed = supportSchema.safeParse({ ...form, ...(short ? { name: "", ref } : {}), consent, requestId: requestId.current });
+    const parsed = supportSchema.safeParse({ ...form, registerBrand: form.registerBrand || undefined, ...(short ? { name: "", ref } : {}), consent, requestId: requestId.current });
     if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Проверьте поля анкеты"); return; }
     const data = new FormData();
     data.set("company", honeypot);
-    Object.entries(parsed.data).forEach(([key, value]) => data.set(key, String(value)));
+    Object.entries(parsed.data).forEach(([key, value]) => { if (value !== undefined) data.set(key, String(value)); });
     if (photo) data.set("photo", photo);
     submitting.current = true; setError("");
     try {
@@ -69,6 +70,7 @@ function Support() {
         <div className="grid gap-5">
           <FormHoneypot value={honeypot} onChange={setHoneypot} />
           <label className="mk-field"><span className="mk-field-label">Тип обращения</span><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option value="" disabled>Выберите вид обращения</option>{SUPPORT_CATEGORIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+          <label className="mk-field"><span className="mk-field-label">Марка кассы (необязательно)</span><select value={form.registerBrand} onChange={(e) => setForm({ ...form, registerBrand: e.target.value })}><option value="">Не знаю / не указана</option>{REGISTER_BRANDS.map((brand) => <option key={brand} value={brand}>{brand}</option>)}</select></label>
           {!short && <label className="mk-field"><span className="mk-field-label">Ваше имя</span><input autoComplete="name" placeholder="Введите ваше имя" maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>}
           <label className="mk-field"><span className="mk-field-label">Телефон для связи</span><input type="tel" inputMode="tel" autoComplete="tel" maxLength={24} placeholder="+7 900 000-00-00" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
           {!short && <div className="mk-field"><span className="mk-field-label flex items-center gap-2"><Paperclip size={16} />Фото ошибки (необязательно)</span><button type="button" className="mk-support-file" onClick={() => photoInput.current?.click()}>Выбрать файл</button><input ref={photoInput} hidden aria-label="Фото ошибки (необязательно)" type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.heic,.heif" onChange={(e) => {

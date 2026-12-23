@@ -46,10 +46,10 @@ describe("идентификация клиента заявки", () => {
   const bare = { companyName: null, companyInn: null, name: "Ирина", inn: null, address: null, contactName: null, contactPhone: null, phone: "8 (906) 452-52-00" };
   it("зарегистрированный клиент с тем же телефоном даёт задаче компанию, ИНН, адрес и кассы", () => {
     expect(taskClientName({ ...bare, client: card })).toBe("ИП Смирнова");
-    expect(taskClientInfo({ ...bare, client: card })).toMatchObject({ number: "1007", company: "ИП Смирнова", inn: "616512345678", contact: "Ирина", phone: "+7 906 452-52-00", tel: "+79064525200", address: "Ростов-на-Дону, ул. Красивая, 26", registers: [{ model: "Эвотор 6" }] });
+    expect(taskClientInfo({ ...bare, client: card })).toMatchObject({ number: "1007", company: "ИП Смирнова", inn: "616512345678", contact: "Ольга", phone: "+7 906 452-52-00", tel: "+79064525200", address: "Ростов-на-Дону, ул. Красивая, 26", registers: [{ model: "Эвотор 6" }] });
   });
   it("на карточке показывает контакт и телефон, не повторяя заголовок", () => {
-    expect(taskClientLine({ ...bare, client: card })).toBe("Ирина · +7 906 452-52-00");
+    expect(taskClientLine({ ...bare, client: card })).toBe("Ольга · +7 906 452-52-00 · Эвотор 6");
     expect(taskClientLine(bare)).toBe("+7 906 452-52-00");
     expect(taskClientLine({ ...bare, name: null, phone: null })).toBe("");
   });
@@ -170,4 +170,8 @@ describe("запись мастера по заявке", () => {
     const { taskEntry } = await import("./task-board");
     expect(taskEntry(" ", "2026-12-23T11:00").kind).toBe("error");
   });
+});
+
+it("после правки контакта заголовок заявки без компании использует сохранённое имя", () => {
+  expect(taskClientName({ companyName: null, name: "Старое имя", contactName: null, contactPhone: null, phone: "79005551234", client: { number: "1", companyName: "", inn: null, address: null, contactName: "Новое имя", registers: [] } })).toBe("Новое имя");
 });

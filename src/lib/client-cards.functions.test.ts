@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ session: vi.fn(), save: vi.fn(), list: vi.fn() }));
+const mocks = vi.hoisted(() => ({ session: vi.fn(), save: vi.fn(), list: vi.fn(), read: vi.fn(), edit: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
   let validate = (v: unknown): unknown => v;
   const builder = {
@@ -11,9 +11,9 @@ vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
 } }));
 vi.mock("@tanstack/react-start/server", () => ({ setResponseHeader: vi.fn() }));
 vi.mock("./session.server", () => ({ readSession: mocks.session }));
-vi.mock("./client-cards.server", () => ({ saveClientCard: mocks.save }));
+vi.mock("./client-cards.server", () => ({ saveClientCard: mocks.save, readClientCard: mocks.read, editClientCard: mocks.edit }));
 vi.mock("./client-cash.server", () => ({ listClientsWithCash: mocks.list }));
-import { submitClientCard, clientCards } from "./client-cards.functions";
+import { submitClientCard, clientCards, getClientCard, updateClientCard } from "./client-cards.functions";
 
 beforeEach(() => { vi.clearAllMocks(); mocks.session.mockResolvedValue(null); mocks.save.mockResolvedValue({ id: "1" }); mocks.list.mockResolvedValue([]); });
 const form = { companyName: "ИП Тест", contactName: "Анна", phone: "+7 900 555-12-34", registers: [{ model: "Эвотор 6" }], services: [] };
@@ -55,5 +55,33 @@ it("мастер и хозяин не могут заполнить анкету
     mocks.session.mockResolvedValue({ role });
     expect((await submitClientCard({ data: { ...form, consent: true } })).ok).toBe(false);
   }
+  expect(mocks.save).not.toHaveBeenCalled();
+});
+
+const contactEdit = { id: "1", section: "contact", contactName: "Ольга", email: "olga@example.ru", contactAddress: "Ростов", contactNote: "Дополнительный телефон в заметке" };
+it("чтение и редактирование закрыты для гостей, клиентов и партнёров", async () => {
+  for (const role of [null, "director", "partner", "accountant", "cashier"]) {
+    mocks.session.mockResolvedValue(role ? { role } : null);
+    expect((await getClientCard({ data: { id: "1" } })).ok).toBe(false);
+    expect((await updateClientCard({ data: contactEdit })).ok).toBe(false);
+  }
+  expect(mocks.read).not.toHaveBeenCalled(); expect(mocks.edit).not.toHaveBeenCalled();
+});
+it("мастер и хозяин могут прочесть и изменить существующую карточку", async () => {
+  mocks.read.mockResolvedValue({ id: "1" }); mocks.edit.mockResolvedValue(true);
+  for (const role of ["engineer", "owner"]) {
+    mocks.session.mockResolvedValue({ role });
+    expect(await getClientCard({ data: { id: "1" } })).toEqual({ ok: true, card: { id: "1" } });
+    expect(await updateClientCard({ data: contactEdit })).toEqual({ ok: true });
+  }
+  expect(mocks.edit).toHaveBeenCalledWith(contactEdit);
+});
+it("телефон нельзя изменить даже прямым запросом", () => {
+  expect(() => updateClientCard({ data: { ...contactEdit, phone: "79005550000" } })).toThrow();
+  expect(mocks.edit).not.toHaveBeenCalled();
+});
+it("несуществующий клиент не создаётся при редактировании", async () => {
+  mocks.session.mockResolvedValue({ role: "owner" }); mocks.edit.mockResolvedValue(false);
+  expect((await updateClientCard({ data: contactEdit })).ok).toBe(false);
   expect(mocks.save).not.toHaveBeenCalled();
 });

@@ -1370,6 +1370,11 @@ a.mk-tariff-cta { text-decoration: none; }
 .mk-crm-client dt { color: var(--muted-foreground); font-size: .78rem; }
 .mk-crm-client dd { min-width: 0; overflow-wrap: anywhere; }
 .mk-crm-client .mk-crm-call { margin-top: 0; }
+.mk-client-link { display: inline-flex; align-items: center; gap: .35rem; color: var(--primary); text-align: left; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; cursor: pointer; }
+.mk-client-dialog { z-index: 70; width: calc(100% - 2rem); max-height: 90dvh; overflow-y: auto; border-radius: 12px; background: var(--card); color: var(--card-foreground); }
+.mk-client-register { min-width: 0; border: 1px solid var(--border); border-radius: 8px; padding: .8rem; }
+.mk-client-register legend { padding: 0 .25rem; font-size: .85rem; font-weight: 600; }
+
 .mk-crm-topic { display: block; margin-top: .25rem; font-size: .82rem; font-weight: 400; opacity: .75; overflow-wrap: anywhere; }
 .mk-crm-narrative { display: flex; align-items: flex-start; gap: .6rem; margin: .75rem 0; min-width: 0; color: var(--mk-fg); }
 .mk-card.mk-crm-dialog { border-radius: 8px; transition: none; }

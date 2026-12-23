@@ -39,3 +39,10 @@ it("короткий запрос требует только телефон, т
   expect(parsed.problem).toBe("Неполадки с кассой");
   expect(supportSchema.safeParse({ ...parsed, consent: false }).success).toBe(false);
 });
+
+it("марка кассы необязательна, поддерживает другие марки и отклоняет неизвестные значения", () => {
+  const form = { requestId: "879e2ff4-6b6f-4dbd-af67-e5f334c41bf7", category: "malfunction", phone: "+79005551234", consent: true };
+  expect(supportSchema.parse(form).registerBrand).toBeUndefined();
+  for (const registerBrand of ["Эвотор", "АТОЛ", "Кассатка", "Штрих-М", "Меркурий", "Дримкас", "Другая"]) expect(supportSchema.parse({ ...form, registerBrand }).registerBrand).toBe(registerBrand);
+  expect(supportSchema.safeParse({ ...form, registerBrand: "???" }).success).toBe(false);
+});

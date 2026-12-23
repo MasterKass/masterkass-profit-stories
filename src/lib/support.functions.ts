@@ -9,7 +9,7 @@ import { z } from "zod";
 export const submitSupport = createServerFn({ method: "POST" }).inputValidator(async (input: FormData) => {
   if (!(input instanceof FormData)) throw new Error("Проверьте форму обращения.");
   const company = z.string().max(200).parse(input.get("company") ?? "");
-  const data = supportSchema.parse({ requestId: input.get("requestId"), category: input.get("category"), name: input.get("name") ?? undefined, ref: input.get("ref") ?? undefined, phone: input.get("phone"), problem: input.get("problem") ?? undefined, consent: input.get("consent") === "true" });
+  const data = supportSchema.parse({ requestId: input.get("requestId"), registerBrand: input.get("registerBrand") || undefined, category: input.get("category"), name: input.get("name") ?? undefined, ref: input.get("ref") ?? undefined, phone: input.get("phone"), problem: input.get("problem") ?? undefined, consent: input.get("consent") === "true" });
   if (company.trim()) return { data, trapped: true as const };
   const file = input.get("photo");
   if (file == null) return { data };

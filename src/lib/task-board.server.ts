@@ -51,7 +51,7 @@ const map = (r: Record<string, unknown>): BoardTask => {
   id: String(r["id"]), kind: String(r["kind"]), status: String(r["status"]), title: String(r["title"]),
   description: (r["description"] as string) ?? null, source: String(r["source"]), phone: (r["phone"] as string) ?? null,
   name: (r["name"] as string) ?? null, address: (r["address"] as string) ?? null,
-  inn: (r["inn"] as string) ?? null,
+  inn: (r["inn"] as string) ?? null, registerBrand: (r["register_brand"] as string) ?? null,
   deadline: r["deadline"] ? new Date(r["deadline"] as string).toISOString().slice(0, 10) : null,
   assigneePhone: (r["assignee_phone"] as string) ?? null, doneNote: (r["done_note"] as string) ?? null,
   doneAt: r["done_at"] ? new Date(r["done_at"] as string).toISOString() : null,

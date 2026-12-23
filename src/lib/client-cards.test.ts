@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clientCardSchema, clientNumber, matchesClientCard, type ClientCard, EMPTY_CLIENT_CARD, clientCardTitle, mergeClientCard } from "./client-cards";
+import { editClientCardSchema, registerSchema, REGISTER_BRANDS, clientCardSchema, clientNumber, matchesClientCard, type ClientCard, EMPTY_CLIENT_CARD, clientCardTitle, mergeClientCard } from "./client-cards";
 
 const base = { companyName: "ИП Петрова", contactName: "Анна", phone: "8 (906) 452-52-00", registers: [{ model: "Эвотор 6" }], services: ["fn", "fn", "ofd"], consent: true };
 
@@ -68,5 +68,25 @@ describe("один телефон — один клиент", () => {
     const next = mergeClientCard(anketa, { registers: [{ model: "Эвотор 6", serial: "123" }, { model: "Эвотор 7.2" }], services: ["fn", "ofd"] });
     expect(next.registers).toEqual([{ model: "Эвотор 6", serial: "123" }, { model: "Эвотор 7.2" }]);
     expect(next.services).toEqual(["fn", "ofd"]);
+  });
+});
+
+describe("редактирование карточек", () => {
+  const company = { id: "1", section: "company", companyName: "ИП Тест", inn: "0123456789", address: "Адрес компании", note: "", services: [], registers: [] };
+  it("разрешает уточнять любую модель и оба номера кассы", () => {
+    expect(registerSchema.parse({ model: "АТОЛ 91Ф", brand: "АТОЛ", serial: "ЗН123", registrationNumber: "РНМ456" })).toMatchObject({ model: "АТОЛ 91Ф", serial: "ЗН123", registrationNumber: "РНМ456" });
+    for (const model of REGISTER_BRANDS) expect(registerSchema.safeParse({ model }).success).toBe(true);
+  });
+  it("компания может быть без касс, ИНН проверяется без потери начального нуля", () => {
+    expect(editClientCardSchema.parse(company)).toMatchObject({ inn: "0123456789", registers: [] });
+    for (const inn of ["123", "123456789x"]) expect(editClientCardSchema.safeParse({ ...company, inn }).success).toBe(false);
+  });
+  it("области контакта и компании не могут перезаписать друг друга или телефон", () => {
+    expect(editClientCardSchema.safeParse({ ...company, contactName: "Чужое" }).success).toBe(false);
+    expect(editClientCardSchema.safeParse({ ...company, phone: "79005551234" }).success).toBe(false);
+  });
+  it("повторный выбор марки не добавляет кассу после уточнения модели", () => {
+    const saved = { ...EMPTY_CLIENT_CARD, registers: [{ model: "АТОЛ 91Ф", brand: "АТОЛ" as const, serial: "123" }] };
+    expect(mergeClientCard(saved, { registers: [{ model: "АТОЛ" }] }).registers).toEqual(saved.registers);
   });
 });

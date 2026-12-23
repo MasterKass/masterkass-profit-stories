@@ -77,6 +77,7 @@ CREATE TABLE IF NOT EXISTS mk_tasks (
 CREATE INDEX IF NOT EXISTS mk_tasks_created_idx ON mk_tasks (created_at DESC);
 ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS support_request_id uuid;
 ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS consent_at timestamptz;
+ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS register_brand text;
 CREATE UNIQUE INDEX IF NOT EXISTS mk_tasks_support_request_idx ON mk_tasks(support_request_id);
 ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS assignee_phone text;
 ALTER TABLE mk_tasks ADD COLUMN IF NOT EXISTS created_by_phone text;
@@ -169,6 +170,8 @@ CREATE TABLE IF NOT EXISTS mk_client_cards (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE mk_client_cards ADD COLUMN IF NOT EXISTS contact_address text;
+ALTER TABLE mk_client_cards ADD COLUMN IF NOT EXISTS contact_note text;
 CREATE INDEX IF NOT EXISTS mk_client_cards_created_idx ON mk_client_cards (created_at DESC);
 CREATE TABLE IF NOT EXISTS mk_calendar_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
