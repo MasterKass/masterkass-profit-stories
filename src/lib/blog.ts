@@ -3,6 +3,7 @@ import { z } from "zod";
 export const blogSectionSchema = z.object({
   id: z.string(), title: z.string(), paragraphs: z.array(z.string()),
   steps: z.array(z.object({ title: z.string(), text: z.string() })).optional(),
+  table: z.object({ headers: z.array(z.string()), rows: z.array(z.array(z.string())) }).optional(),
   note: z.string().optional(),
 });
 export type BlogSection = z.infer<typeof blogSectionSchema>;
@@ -45,6 +46,8 @@ export function dzenContent(post: BlogPost, origin: string) {
   for (const s of post.sections) {
     parts.push(`<h2 id="${htmlText(s.id)}">${htmlText(s.title)}</h2>`, ...s.paragraphs.map(p => `<p>${htmlText(p)}</p>`));
     if (s.steps?.length) parts.push(`<ol>${s.steps.map(step => `<li>${htmlText(`${step.title}. ${step.text}`)}</li>`).join("")}</ol>`);
+    // Дзен не принимает table: передаём каждую строку отдельным абзацем, сохраняя название и цену.
+    if (s.table?.rows.length) parts.push(...s.table.rows.map(row => `<p><b>${htmlText(row[0] ?? "")}:</b> ${htmlText(row.slice(1).join(": "))}</p>`));
     if (s.note) parts.push(`<blockquote>${htmlText(s.note)}</blockquote>`);
   }
   if (post.sources.length) parts.push("<h3>Источники</h3>", ...post.sources.map(s => `<p><a href="${htmlText(s.url)}">${htmlText(s.title)}</a></p>`));

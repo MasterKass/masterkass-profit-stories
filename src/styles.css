@@ -1597,6 +1597,13 @@ a.mk-tariff-cta { text-decoration: none; }
 .mk-blog-section-number { color: var(--mk-muted); font-size: 12px; }
 .mk-blog-text-section h2, .mk-blog-sources h2 { font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -.03em; margin-block: 10px 22px; }
 .mk-blog-text-section > p { margin-block: 16px; font-size: 16px; line-height: 1.85; }
+.mk-blog-table-wrap { margin-block: 24px; overflow: hidden; border: 1px solid var(--mk-border); border-radius: 14px; background: var(--mk-surface); }
+.mk-blog-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 15px; line-height: 1.5; }
+.mk-blog-table th, .mk-blog-table td { padding: 15px 18px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.mk-blog-table th { background: var(--mk-blog-mint); color: var(--mk-blog-mint-ink); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.mk-blog-table tbody tr + tr { border-top: 1px solid var(--mk-border); }
+.mk-blog-table th:last-child, .mk-blog-table td:last-child { width: 34%; text-align: right; overflow-wrap: normal; font-variant-numeric: tabular-nums; }
+.mk-blog-table td:last-child { font-weight: 600; }
 .mk-blog-steps { margin-block: 24px; display: grid; gap: 0; }
 .mk-blog-steps li { display: grid; grid-template-columns: 38px minmax(0,1fr); gap: 16px; border-top: 1px solid var(--mk-border); padding-block: 20px; }
 .mk-blog-steps li > span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--mk-blog-mint); color: var(--mk-blog-mint-ink); font-size: 13px; }
@@ -1641,6 +1648,8 @@ a.mk-tariff-cta { text-decoration: none; }
   .mk-blog-quick > p:last-child { font-size: 16px; }
   .mk-blog-text-section h2 { font-size: 26px; }
   .mk-blog-text-section > p { font-size: 15px; line-height: 1.85; }
+  .mk-blog-table { font-size: 14px; }
+  .mk-blog-table th, .mk-blog-table td { padding: 12px; }
 }
 
 /* Прайс и счета: «Хозяин → Оплаты» и «Счета и оплата» в кабинете клиента */

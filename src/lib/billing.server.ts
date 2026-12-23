@@ -82,7 +82,7 @@ export async function readRequisites(): Promise<Requisites | null> {
 
 export async function saveRequisites(r: Requisites): Promise<void> {
   if (!usesLocalDb()) {
-    const { error } = await (await cloud()).from("mk_billing_settings").upsert({ id: 1, requisites: r as Json, updated_at: new Date().toISOString() });
+    const { error } = await (await cloud()).from("mk_billing_settings").upsert({ id: 1, requisites: r as NonNullable<Json>, updated_at: new Date().toISOString() });
     if (error) throw new Error(error.message);
     return;
   }
@@ -94,7 +94,7 @@ export async function saveRequisites(r: Requisites): Promise<void> {
 export async function insertInvoice(d: { clientPhone: string; buyerName: string; buyerInn: string | null; comment: string; lines: InvoiceLine[]; seller: Requisites; totalKopecks: number; createdBy: string }): Promise<Invoice> {
   const row = { client_phone: d.clientPhone, buyer_name: d.buyerName, buyer_inn: d.buyerInn, comment: d.comment, total_kopecks: d.totalKopecks, created_by_phone: d.createdBy };
   if (!usesLocalDb()) {
-    const { data, error } = await (await cloud()).from("mk_invoices").insert({ ...row, lines: d.lines as Json, seller: d.seller as Json }).select(INVOICE_COLS).single();
+    const { data, error } = await (await cloud()).from("mk_invoices").insert({ ...row, lines: d.lines as NonNullable<Json>, seller: d.seller as NonNullable<Json> }).select(INVOICE_COLS).single();
     if (error) throw new Error(error.message);
     return toInvoice(data);
   }
